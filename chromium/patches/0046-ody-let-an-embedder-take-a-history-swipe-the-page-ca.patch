@@ -1,0 +1,106 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: denchiklut <ollylut@gmail.com>
+Date: Sat, 12 Dec 2026 09:43:58 -0700
+Subject: [PATCH] ody: let an embedder take a history swipe the page can't, as
+ ArcCore does
+
+---
+ ...me_render_widget_host_view_mac_delegate.mm | 33 +++++++++++++++----
+ ...nder_widget_host_view_mac_history_swiper.h | 17 ++++++++++
+ 2 files changed, 44 insertions(+), 6 deletions(-)
+
+diff --git a/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm b/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
+index c72e8fe07d9c6d39a84731d01df7289f5b097270..0a27cb21d5ddeefb860d3cd62a0389e88c191500 100644
+--- a/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
++++ b/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
+@@ -36,6 +36,18 @@
+ #include "services/service_manager/public/cpp/interface_provider.h"
+ #include "ui/base/window_open_disposition.h"
+ 
++namespace history_swiper {
++
++namespace {
++ExternalNavigation g_external_navigation;
++}  // namespace
++
++void SetExternalNavigationForEmbedder(ExternalNavigation navigation) {
++  g_external_navigation = navigation;
++}
++
++}  // namespace history_swiper
++
+ @interface ChromeRenderWidgetHostViewMacDelegate () <HistorySwiperDelegate>
+ 
+ @property(readonly) content::WebContents* webContents;
+@@ -176,11 +188,13 @@ - (BOOL)canNavigateInDirection:(history_swiper::NavigationDirection)direction
+     return NO;
+   }
+ 
+-  if (direction == history_swiper::kForwards) {
+-    return chrome::CanGoForward(webContents);
+-  } else {
+-    return chrome::CanGoBack(webContents);
++  if (direction == history_swiper::kForwards ? chrome::CanGoForward(webContents)
++                                             : chrome::CanGoBack(webContents)) {
++    return YES;
+   }
++  return history_swiper::g_external_navigation.can_navigate &&
++         history_swiper::g_external_navigation.can_navigate(webContents,
++                                                            direction);
+ }
+ 
+ - (void)navigateInDirection:(history_swiper::NavigationDirection)direction
+@@ -191,9 +205,16 @@ - (void)navigateInDirection:(history_swiper::NavigationDirection)direction
+   }
+ 
+   if (direction == history_swiper::kForwards) {
+-    chrome::GoForward(webContents);
+-  } else {
++    if (chrome::CanGoForward(webContents)) {
++      chrome::GoForward(webContents);
++      return;
++    }
++  } else if (chrome::CanGoBack(webContents)) {
+     chrome::GoBack(webContents);
++    return;
++  }
++  if (history_swiper::g_external_navigation.will_navigate) {
++    history_swiper::g_external_navigation.will_navigate(webContents, direction);
+   }
+ }
+ 
+diff --git a/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_history_swiper.h b/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_history_swiper.h
+index eadb462900011c285a71ecd30853b41b44cfb75d..013b9b391748e8a65231ffaafe98c2c725d452a5 100644
+--- a/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_history_swiper.h
++++ b/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_history_swiper.h
+@@ -11,6 +11,10 @@ namespace blink {
+ class WebGestureEvent;
+ }  // namespace blink
+ 
++namespace content {
++class WebContents;
++}  // namespace content
++
+ namespace ui {
+ struct DidOverscrollParams;
+ }  // namespace ui
+@@ -22,6 +26,19 @@ enum NavigationDirection {
+   kForwards,
+ };
+ 
++// For an embedder whose tabs can go back or forward where a page's own history
++// can't, as Arc's app closes an opened tab back to its opener. As ArcCore's
++// CanExternallyNavigate and WillExternallyNavigate: `can_navigate` is asked
++// when the page has nowhere to go that way, and `will_navigate` runs when a
++// swipe it allowed ends. Set it before the browser starts.
++struct ExternalNavigation {
++  bool (*can_navigate)(content::WebContents* web_contents,
++                       NavigationDirection direction) = nullptr;
++  void (*will_navigate)(content::WebContents* web_contents,
++                        NavigationDirection direction) = nullptr;
++};
++void SetExternalNavigationForEmbedder(ExternalNavigation navigation);
++
+ // The states of a state machine that recognizes the history swipe gesture.
+ // When a gesture first begins, the state is reset to kPending. The state
+ // machine only applies to trackpad gestures. Magic Mouse gestures use a

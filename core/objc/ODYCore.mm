@@ -47,6 +47,8 @@
           modifierFlags:(NSEventModifierFlags)modifierFlags;
 - (void)pageFindMatches:(int)numberOfMatches
      activeMatchOrdinal:(int)activeMatchOrdinal;
+- (BOOL)pageCanNavigateExternally:(ody::NavigationDirection)direction;
+- (void)pageWillNavigateExternally:(ody::NavigationDirection)direction;
 - (void)pageCloseCancelled;
 - (void)setPage:(std::unique_ptr<ody::Page>)page;
 - (void)pageStateChanged;
@@ -206,6 +208,13 @@ ODYPageNavigationResult ToNavigationResult(ody::NavigationResult result) {
   }
 }
 
+ODYPageNavigationDirection ToNavigationDirection(
+    ody::NavigationDirection direction) {
+  return direction == ody::NavigationDirection::kForward
+             ? ODYPageNavigationDirectionForward
+             : ODYPageNavigationDirectionBack;
+}
+
 ODYPageRendererExit ToRendererExit(ody::RendererExit exit) {
   switch (exit) {
     case ody::RendererExit::kNormal:
@@ -310,6 +319,14 @@ class PageObserverBridge : public ody::Page::Observer {
                         int active_match_ordinal) override {
     [page_ pageFindMatches:number_of_matches
         activeMatchOrdinal:active_match_ordinal];
+  }
+  bool OnPageCanNavigateExternally(
+      ody::NavigationDirection direction) override {
+    return [page_ pageCanNavigateExternally:direction];
+  }
+  void OnPageWillNavigateExternally(
+      ody::NavigationDirection direction) override {
+    [page_ pageWillNavigateExternally:direction];
   }
   void OnPageCloseCancelled() override { [page_ pageCloseCancelled]; }
   void OnPageClosed(std::optional<int32_t> session_id) override {
@@ -1436,6 +1453,16 @@ ODYPageDialogKind ToDialogKind(ody::Dialog::Kind kind) {
   [self.delegate page:self
           didFindMatches:numberOfMatches
       activeMatchOrdinal:activeMatchOrdinal];
+}
+
+- (BOOL)pageCanNavigateExternally:(ody::NavigationDirection)direction {
+  return [self.delegate page:self
+       canExternallyNavigate:ToNavigationDirection(direction)];
+}
+
+- (void)pageWillNavigateExternally:(ody::NavigationDirection)direction {
+  [self.delegate page:self
+      willExternallyNavigate:ToNavigationDirection(direction)];
 }
 
 - (void)pageCloseCancelled {

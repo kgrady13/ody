@@ -50,6 +50,12 @@ enum class RendererExit {
   kEvictedForMemory,
 };
 
+// As ArcCore's ArcNavigationDirection.
+enum class NavigationDirection {
+  kBack,
+  kForward,
+};
+
 enum class StyleSheetResult {
   kInserted,
   kFrameGone,
@@ -345,6 +351,12 @@ class Page {
     // ArcCore's find completion: -1 for what it doesn't know yet.
     virtual void OnPageFindResult(int number_of_matches,
                                   int active_match_ordinal) = 0;
+    // A history swipe found nowhere to go that way in the page's own history,
+    // as ArcCore's CanExternallyNavigate: whether the app can go there itself.
+    virtual bool OnPageCanNavigateExternally(NavigationDirection direction) = 0;
+    // A swipe the app allowed has ended, as ArcCore's WillExternallyNavigate.
+    virtual void OnPageWillNavigateExternally(
+        NavigationDirection direction) = 0;
     // A beforeunload handler kept the page after Close().
     virtual void OnPageCloseCancelled() = 0;
     virtual void OnPageClosed(std::optional<int32_t> session_id) = 0;

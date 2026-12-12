@@ -20,6 +20,7 @@
 #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
 #include "chrome/browser/printing/print_view_manager_common.h"
 #include "chrome/browser/profiles/profile.h"
+#import "chrome/browser/renderer_host/chrome_render_widget_host_view_mac_history_swiper.h"
 #include "chrome/browser/sessions/tab_restore_service_factory.h"
 #include "chrome/browser/ssl/chrome_security_state_util.h"
 #include "chrome/browser/tab_contents/tab_util.h"
@@ -1440,12 +1441,47 @@ void PageImpl::OnZoomChanged(
   NotifyStateChanged();
 }
 
+namespace {
+
+NavigationDirection FromSwipe(history_swiper::NavigationDirection direction) {
+  return direction == history_swiper::kForwards ? NavigationDirection::kForward
+                                                : NavigationDirection::kBack;
+}
+
+}  // namespace
+
 // static
 void PageImpl::InstallFrameObservers() {
   content::RenderFrameMetadataProvider::SetObserverForEmbedder(
       &PageImpl::OnFrameMetadata);
   content::RenderWidgetHostView::SetFirstFrameObserverForEmbedder(
       &PageImpl::OnFirstFrame);
+  history_swiper::SetExternalNavigationForEmbedder(
+      {[](content::WebContents* web_contents,
+          history_swiper::NavigationDirection direction) {
+         return CanNavigateExternally(web_contents, FromSwipe(direction));
+       },
+       [](content::WebContents* web_contents,
+          history_swiper::NavigationDirection direction) {
+         WillNavigateExternally(web_contents, FromSwipe(direction));
+       }});
+}
+
+// static
+bool PageImpl::CanNavigateExternally(content::WebContents* web_contents,
+                                     NavigationDirection direction) {
+  PageImpl* page = FromWebContents(web_contents);
+  return page && page->observer_ &&
+         page->observer_->OnPageCanNavigateExternally(direction);
+}
+
+// static
+void PageImpl::WillNavigateExternally(content::WebContents* web_contents,
+                                      NavigationDirection direction) {
+  PageImpl* page = FromWebContents(web_contents);
+  if (page && page->observer_) {
+    page->observer_->OnPageWillNavigateExternally(direction);
+  }
 }
 
 // As ArcCore: the colour arrives with each new metadata, before the frame
