@@ -31,6 +31,12 @@ typedef NS_ENUM(NSInteger, ODYPageNavigationResult) {
   ODYPageNavigationResultFailed,
 };
 
+// As ArcCore's ArcNavigationDirection.
+typedef NS_ENUM(NSInteger, ODYPageNavigationDirection) {
+  ODYPageNavigationDirectionBack,
+  ODYPageNavigationDirectionForward,
+};
+
 typedef NS_ENUM(NSInteger, ODYPageRendererExit) {
   ODYPageRendererExitNormal,
   ODYPageRendererExitAbnormal,
@@ -258,6 +264,12 @@ typedef NS_ENUM(NSInteger, ODYPageDevToolsDisplay) {
 - (void)page:(ODYPage*)page
         didFindMatches:(int)numberOfMatches
     activeMatchOrdinal:(int)activeMatchOrdinal;
+// As ArcCore's webContents:canExternallyNavigate: and
+// webContents:willExternallyNavigate:.
+- (BOOL)page:(ODYPage*)page
+    canExternallyNavigate:(ODYPageNavigationDirection)direction;
+- (void)page:(ODYPage*)page
+    willExternallyNavigate:(ODYPageNavigationDirection)direction;
 - (void)pageDidCancelClose:(ODYPage*)page;
 // `sessionID` is -1 when Chrome kept no record of the tab.
 - (void)page:(ODYPage*)page didCloseWithSessionID:(int32_t)sessionID;

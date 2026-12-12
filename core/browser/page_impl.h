@@ -70,6 +70,11 @@ class PageImpl : public Page,
   static void CloseAll();
   // Before the browser starts.
   static void InstallFrameObservers();
+  // The history swipe's questions for the app, by the page's WebContents.
+  static bool CanNavigateExternally(content::WebContents* web_contents,
+                                    NavigationDirection direction);
+  static void WillNavigateExternally(content::WebContents* web_contents,
+                                     NavigationDirection direction);
 
   PageImpl(const PageImpl&) = delete;
   PageImpl& operator=(const PageImpl&) = delete;
