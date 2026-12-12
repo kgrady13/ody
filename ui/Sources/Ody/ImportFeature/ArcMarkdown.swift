@@ -27,16 +27,18 @@ enum ArcMarkdown {
         for line in text.split(whereSeparator: \.isNewline) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             if trimmed.hasPrefix("#") {
-                let heading = trimmed.drop(while: { $0 == "#" }).trimmingCharacters(in: .whitespaces)
-                switch heading.lowercased() {
-                case "favorites": section = .favorites
-                case "pinned", "pinned tabs", "folders": section = .pinned
-                case "unpinned", "unpinned tabs", "today", "today tabs", "tabs", "other tabs": section = .unpinned
-                default:
-                    if !trimmed.hasPrefix("###"), !heading.isEmpty {
-                        finishSpace()
-                        name = heading
-                        section = .pinned
+                let level = trimmed.prefix { $0 == "#" }.count
+                let heading = trimmed.dropFirst(level).trimmingCharacters(in: .whitespaces)
+                if level == 1, !heading.isEmpty {
+                    finishSpace()
+                    name = heading
+                    section = .pinned
+                } else if level == 2 {
+                    switch heading.lowercased() {
+                    case "favorites": section = .favorites
+                    case "pinned", "pinned tabs", "folders": section = .pinned
+                    case "unpinned", "unpinned tabs", "today", "today tabs", "tabs", "other tabs": section = .unpinned
+                    default: break
                     }
                 }
                 continue

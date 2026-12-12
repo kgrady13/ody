@@ -133,7 +133,11 @@ struct BrowserImport {
                     mapping[profile.id] = id
                 }
             }
-            // Profile creation yields. Append to the latest sidebar so edits in other windows survive.
+            // Settings can delete a new Profile while the next one loads. The stub lists only Profiles it created.
+            let required = engine.listsEveryProfile ? Set(mapping.values) : Set(created)
+            guard required.isSubset(of: engine.allProfiles() + [SidebarProfile.defaultID]) else {
+                throw ImportError.destination
+            }
             var state = store.state
             for id in created { state.addProfile(id) }
             for profile in selectedProfiles {
@@ -163,7 +167,8 @@ struct BrowserImport {
             return state.spaces[firstIndex].id
         } catch {
             var cleanupFailed = false
-            for id in created where store.state.profile(id) == nil {
+            let remaining = Set(engine.allProfiles())
+            for id in created where remaining.contains(id) && store.state.profile(id) == nil {
                 if !engine.deleteBrowserContext(id: id) { cleanupFailed = true }
             }
             if cleanupFailed { throw ImportError.cleanup }

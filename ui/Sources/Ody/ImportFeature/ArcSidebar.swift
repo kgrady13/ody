@@ -162,7 +162,7 @@ private struct ArcSidebar {
             let folder = SidebarFolder(id: UUID(), title: title ?? "", icon: icon(list["customInfo"] as? Record))
             return [Item(id: folder.id, kind: .folder(folder), children: children)]
         }
-        if let split = data["splitView"] as? Record, section != .favorites,
+        if let split = data["splitView"] as? Record,
             (2...SidebarSplitViewData.maxNumberSplit).contains(children.count),
             children.allSatisfy({ if case .tab = $0.kind { true } else { false } })
         {
