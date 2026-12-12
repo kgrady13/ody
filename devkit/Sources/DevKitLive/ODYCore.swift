@@ -9,7 +9,8 @@ import AppKit
     @objc(profileWithIdentifier:incognito:) func profile(identifier: String, incognito: Bool) -> CoreProfile
     /// `ODYProfileAttributes`, which Swift can't check against `CoreProfileAttributes`.
     func availableProfileAttributes() -> [NSObject]
-    @objc(createProfileWithName:completion:) func createProfile(name: String, completion: @escaping (String?) -> Void)
+    @objc(createProfileWithIdentifier:name:completion:) func createProfile(
+        identifier: String, name: String, completion: @escaping (Bool) -> Void)
     @objc(deleteProfileWithIdentifier:) func deleteProfile(identifier: String) -> Bool
     @objc(attachWindow:withIdentifier:) func attach(_ window: NSWindow, identifier: String)
     @objc(closeWindowWithIdentifier:) func closeWindow(identifier: String)

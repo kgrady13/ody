@@ -25,6 +25,7 @@
 #include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/profiles/profile_metrics.h"
+#include "components/prefs/pref_service.h"
 #include "ody/public/profiles.h"
 
 namespace ody {
@@ -179,26 +180,45 @@ std::vector<ProfileAttributes> GetAvailableProfileAttributes() {
   return profiles;
 }
 
-void CreateProfile(const std::string& name,
-                   std::function<void(const std::string&)> completion) {
-  const std::string identifier =
-      base::ToUpperASCII(base::Uuid::GenerateRandomV4().AsLowercaseString());
+void CreateProfile(const std::string& identifier,
+                   const std::string& name,
+                   std::function<void(bool)> completion) {
+  if (!base::Uuid::ParseCaseInsensitive(identifier).is_valid() ||
+      Entries().contains(identifier)) {
+    completion(false);
+    return;
+  }
+  auto& storage =
+      g_browser_process->profile_manager()->GetProfileAttributesStorage();
+  const auto path = ProfilePath(identifier);
+  if (storage.GetProfileAttributesWithPath(path)) {
+    completion(false);
+    return;
+  }
   // The entry first, so the profile starts with the name: Chrome reads it from
   // there when it sets up the new profile's preferences.
   ProfileAttributesInitParams params;
-  params.profile_path = ProfilePath(identifier);
+  params.profile_path = path;
   params.profile_name = base::UTF8ToUTF16(name);
-  g_browser_process->profile_manager()
-      ->GetProfileAttributesStorage()
-      .AddProfile(std::move(params));
-  LoadBrowserProfile(identifier,
-                     base::BindOnce(
-                         [](std::string identifier,
-                            std::function<void(const std::string&)> completion,
-                            Profile* profile) {
-                           completion(profile ? identifier : std::string());
-                         },
-                         identifier, std::move(completion)));
+  storage.AddProfile(std::move(params));
+  // After a crash the sidebar can only adopt or discard a profile Chromium
+  // still lists. Persist the registration before creating its directory.
+  auto ready =
+      base::BindOnce([](std::function<void(bool)> completion,
+                        Profile* profile) { completion(profile != nullptr); },
+                     std::move(completion));
+  g_browser_process->local_state()->CommitPendingWrite(base::BindOnce(
+      [](std::string id, base::OnceCallback<void(Profile*)> ready) {
+        if (g_browser_process->IsShuttingDown() ||
+            !g_browser_process->profile_manager()
+                 ->GetProfileAttributesStorage()
+                 .GetProfileAttributesWithPath(ProfilePath(id))) {
+          std::move(ready).Run(nullptr);
+          return;
+        }
+        LoadBrowserProfile(id, std::move(ready));
+      },
+      identifier, std::move(ready)));
 }
 
 std::string GetBrowserProfileIdentifier(Profile* context) {

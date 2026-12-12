@@ -36,8 +36,8 @@ public protocol BrowserApplication: AnyObject {
     var listsEveryProfile: Bool { get }
     /// Asked of the engine each time, as ADK's: the engine owns the name and the app keeps no copy.
     func userVisibleName(of profileID: UUID) -> String?
-    /// A new profile, loaded; nil if the engine can't make one.
-    func createBrowserContext(userVisibleName: String) async -> UUID?
+    /// Loads a new profile with a fresh ID reserved by the caller before the engine registers it.
+    func createBrowserContext(id: UUID, userVisibleName: String) async -> Bool
     /// Lets go of the profile's engine objects, then deletes it with its data. True once the deletion is under way;
     /// never for `BrowserProfile.initialID`. The app drops the profile's pages and browsers first.
     func deleteBrowserContext(id: UUID) -> Bool
@@ -52,6 +52,11 @@ public protocol BrowserApplication: AnyObject {
 
 extension BrowserApplication {
     public func browserContext(id: UUID) -> any BrowserContext { browserContext(id: id, type: .normal) }
+
+    public func createBrowserContext(userVisibleName: String) async -> UUID? {
+        let id = UUID()
+        return await createBrowserContext(id: id, userVisibleName: userVisibleName) ? id : nil
+    }
 }
 
 /// As ADK's `BrowserContextType`.

@@ -35,7 +35,7 @@ final class SidebarStore {
     @ObservationIgnored private var sweep: Task<Void, Never>?
     @ObservationIgnored private var littleSweep: Task<Void, Never>?
     @ObservationIgnored private var frozen = false
-    @ObservationIgnored var profilesBeforeImport: Set<UUID>?
+    @ObservationIgnored let importProfiles: ImportProfiles
     /// Set once quitting is certain.
     @ObservationIgnored var quitting = false
     /// Pages asked to close, by page ID, until the page reports closed or kept.
@@ -96,10 +96,11 @@ final class SidebarStore {
     /// Settings ▸ Shortcuts on a binding.
     @ObservationIgnored var showShortcut: (String) -> Void = { _ in }
 
-    init(directory: URL) {
+    init(directory: URL, engine: any BrowserApplication) {
         outlookCredentials = OutlookCredentials(directory: directory)
         calendarDirectory = directory
         persistence = SidebarPersistence(directory: directory)
+        importProfiles = ImportProfiles(directory: directory, engine: engine)
         favicons = FaviconCache(directory: directory)
         commandBarPicks = CommandBarPicks(directory: directory)
         captureLibrary = CaptureLibrary(directory: directory)
@@ -114,6 +115,7 @@ final class SidebarStore {
         sidebarViewPreferences = windows?.sidebarViewPreferences ?? SidebarViewPreferences()
         lastFocusedSpaceID = windows?.lastFocusedSpaceID
         commandBarPicks.prune(keeping: state.profiles.map(\.id))
+        importProfiles.recover(keeping: persistence.canSaveSidebar ? state : nil)
     }
 
     func edit(_ change: (inout SidebarState) -> Void) {
@@ -309,7 +311,7 @@ final class SidebarStore {
     func visibleProfiles(in engine: any BrowserApplication) -> [ProfileState] {
         engine.allProfiles().compactMap { id in
             // Chromium lists a Profile before creation returns. Keep it out of Settings and menus until commit.
-            if let profilesBeforeImport, !profilesBeforeImport.contains(id), state.profile(id) == nil { return nil }
+            if importProfiles.pending.contains(id), state.profile(id) == nil { return nil }
             return ProfileState(id: id, name: engine.userVisibleName(of: id) ?? "")
         }
     }
@@ -334,6 +336,11 @@ final class SidebarStore {
             throw ImportError.save
         }
         edit { $0 = candidate }
+        do {
+            try importProfiles.clear()
+        } catch {
+            NSLog("Ody could not clear the completed profile import: %@", "\(error)")
+        }
     }
 
     func read(_ backup: SidebarBackup) throws -> SidebarState { try persistence.read(backup) }
@@ -341,6 +348,7 @@ final class SidebarStore {
     /// The file as last saved is kept as a copy, as Arc's is, so edits still waiting for their save are not; then
     /// the backup's bytes replace the file and nothing is saved after, so the relaunch starts from them.
     func restore(_ backup: SidebarBackup) throws {
+        try importProfiles.prepareForRestore(replacing: persistence.canSaveSidebar ? state : nil)
         try persistence.restore(backup)
         pendingSave?.cancel()
         frozen = true
