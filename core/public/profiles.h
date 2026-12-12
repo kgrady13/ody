@@ -24,10 +24,11 @@ std::vector<ProfileAttributes> GetAvailableProfileAttributes();
 
 // Creates and loads a profile named `name`, as Chrome's
 // CreateMultiProfileAsync does but in a directory of the app's naming.
-// `completion` gets its identifier, or an empty string if it can't.
-void CreateProfile(
-    const std::string& name,
-    std::function<void(const std::string& profile_id)> completion);
+// The app reserves the identifier before registration so an interrupted
+// import can recover it even if loading never completes.
+void CreateProfile(const std::string& identifier,
+                   const std::string& name,
+                   std::function<void(bool)> completion);
 
 // Sets Chrome's local profile name, loading the profile first if Chromium has
 // no attributes for it yet.

@@ -716,10 +716,9 @@ typedef NS_ENUM(NSInteger, ODYDownloadState) {
                            incognito:(BOOL)incognito;
 // In Chromium's order, as ArcCore's availableBrowserContextAttributes.
 - (NSArray<ODYProfileAttributes*>*)availableProfileAttributes;
-// `completion` gets the new profile's identifier once it has loaded, or nil.
-- (void)createProfileWithName:(NSString*)name
-                   completion:
-                       (void (^)(NSString* _Nullable identifier))completion;
+- (void)createProfileWithIdentifier:(NSString*)identifier
+                               name:(NSString*)name
+                         completion:(void (^)(BOOL loaded))completion;
 // Lets go of the profile, then has Chrome delete it and its directory. YES if
 // the deletion is scheduled. The app drops what it holds of the profile first.
 - (BOOL)deleteProfileWithIdentifier:(NSString*)identifier;

@@ -42,7 +42,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
 
     private init(engine: any BrowserApplication) {
         self.engine = engine
-        store = SidebarStore(directory: AppEngine.dataDirectory)
+        store = SidebarStore(directory: AppEngine.dataDirectory, engine: engine)
         spaceNamesWithMissingProfiles = store.resetMissingProfiles(in: engine)
         store.handProfileNames(to: engine)
         downloads = DownloadsStore(engine: engine, sidebar: store)

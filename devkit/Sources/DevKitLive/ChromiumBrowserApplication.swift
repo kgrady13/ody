@@ -106,12 +106,13 @@ public final class ChromiumBrowserApplication: BrowserApplication {
         engine?.availableProfileAttributes().map { unsafeBitCast($0, to: CoreProfileAttributes.self) } ?? []
     }
 
-    public func createBrowserContext(userVisibleName: String) async -> UUID? {
-        guard let engine else { return nil }
-        let identifier = await withCheckedContinuation { continuation in
-            engine.createProfile(name: userVisibleName) { continuation.resume(returning: $0) }
+    public func createBrowserContext(id: UUID, userVisibleName: String) async -> Bool {
+        guard let engine else { return false }
+        return await withCheckedContinuation { continuation in
+            engine.createProfile(identifier: id.uuidString, name: userVisibleName) {
+                continuation.resume(returning: $0)
+            }
         }
-        return identifier.flatMap(UUID.init)
     }
 
     public func deleteBrowserContext(id: UUID) -> Bool {

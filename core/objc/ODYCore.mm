@@ -2403,13 +2403,12 @@ class BrowserObserverBridge : public ody::Browser::Observer {
   return result;
 }
 
-- (void)createProfileWithName:(NSString*)name
-                   completion:(void (^)(NSString* _Nullable))completion {
-  void (^handler)(NSString* _Nullable) = [completion copy];
-  ody::CreateProfile(
-      name.UTF8String ?: "", [handler](const std::string& identifier) {
-        handler(identifier.empty() ? nil : @(identifier.c_str()));
-      });
+- (void)createProfileWithIdentifier:(NSString*)identifier
+                               name:(NSString*)name
+                         completion:(void (^)(BOOL))completion {
+  void (^handler)(BOOL) = [completion copy];
+  ody::CreateProfile(identifier.UTF8String ?: "", name.UTF8String ?: "",
+                     [handler](bool loaded) { handler(loaded); });
 }
 
 - (BOOL)deleteProfileWithIdentifier:(NSString*)identifier {

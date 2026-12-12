@@ -55,10 +55,10 @@ public final class StubBrowserApplication: BrowserApplication {
 
     public func userVisibleName(of profileID: UUID) -> String? { profiles.first { $0.id == profileID }?.name }
 
-    public func createBrowserContext(userVisibleName: String) async -> UUID? {
-        let profile = StubProfile(id: UUID(), name: userVisibleName)
-        profiles.append(profile)
-        return profile.id
+    public func createBrowserContext(id: UUID, userVisibleName: String) async -> Bool {
+        guard !profiles.contains(where: { $0.id == id }) else { return false }
+        profiles.append(StubProfile(id: id, name: userVisibleName))
+        return true
     }
 
     public func deleteBrowserContext(id: UUID) -> Bool {

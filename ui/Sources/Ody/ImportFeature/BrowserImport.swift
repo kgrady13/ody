@@ -115,33 +115,26 @@ struct BrowserImport {
 
     @MainActor
     func apply(to store: SidebarStore, engine: any BrowserApplication) async throws -> UUID {
-        guard store.canImport, store.profilesBeforeImport == nil else { throw ImportError.save }
+        guard store.canImport else { throw ImportError.save }
         guard !selectedSpaces.isEmpty, problem(existing: store.importDestinations(in: engine)) == nil else {
             throw ImportError.destination
         }
-        store.profilesBeforeImport = Set(engine.allProfiles())
-        defer { store.profilesBeforeImport = nil }
-        var mapping: [UUID: UUID] = [:]
-        var created: [UUID] = []
+        let destinations = selectedProfiles.map { (source: $0, id: $0.destination ?? UUID()) }
+        let newProfiles = destinations.filter { $0.source.destination == nil }
+        try store.importProfiles.reserve(newProfiles.map(\.id))
         do {
-            for profile in selectedProfiles {
-                if let destination = profile.destination {
-                    mapping[profile.id] = destination
-                } else {
-                    guard let id = await engine.createBrowserContext(userVisibleName: profile.trimmedName) else {
-                        throw ImportError.profile
-                    }
-                    created.append(id)
-                    mapping[profile.id] = id
+            for (profile, id) in newProfiles {
+                guard await engine.createBrowserContext(id: id, userVisibleName: profile.trimmedName) else {
+                    throw ImportError.profile
                 }
             }
             var state = store.state
             var available = Set(engine.allProfiles() + [SidebarProfile.defaultID])
             if !engine.listsEveryProfile { available.formUnion(state.profiles.map(\.id)) }
-            for profile in selectedProfiles {
-                guard let id = mapping[profile.id], available.contains(id) else {
-                    throw ImportError.destination
-                }
+            var mapping: [UUID: UUID] = [:]
+            for (profile, id) in destinations {
+                guard available.contains(id) else { throw ImportError.destination }
+                mapping[profile.id] = id
                 // Restoring a sidebar leaves its newer Profiles in the engine without a Favorites root.
                 let destination = state.profile(id) ?? state.addProfile(id)
                 if includeFavorites {
@@ -162,16 +155,17 @@ struct BrowserImport {
                 }
             }
             try store.commitImport(state)
-            for id in created { SiteSearchMigrations.seed(engine.browserContext(id: id)) }
-            if let id = created.last { store.didCreateProfile(id) }
+            for (_, id) in newProfiles { SiteSearchMigrations.seed(engine.browserContext(id: id)) }
+            if let id = newProfiles.last?.id { store.didCreateProfile(id) }
             return state.spaces[firstIndex].id
         } catch {
-            var cleanupFailed = false
-            let remaining = Set(engine.allProfiles())
-            for id in created where remaining.contains(id) && store.state.profile(id) == nil {
-                if !engine.deleteBrowserContext(id: id) { cleanupFailed = true }
+            if !store.quitting {
+                do {
+                    try store.importProfiles.rollback(keeping: store.state)
+                } catch {
+                    throw ImportError.cleanup
+                }
             }
-            if cleanupFailed { throw ImportError.cleanup }
             throw error
         }
     }
@@ -188,7 +182,7 @@ enum ImportError: LocalizedError {
         case .destination: "The destination changed. Review your Profile choices and try again."
         case .profile: "Ody couldn’t create a Profile. Your sidebar hasn’t changed."
         case .save: "Ody couldn’t save the import. Your sidebar hasn’t changed."
-        case .cleanup: "Import failed. Your sidebar hasn’t changed, but an empty Profile may remain in Settings."
+        case .cleanup: "Ody couldn’t finish cleaning up the last import. Restart Ody to try again."
         }
     }
 }
