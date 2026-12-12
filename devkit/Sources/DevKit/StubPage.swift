@@ -41,6 +41,7 @@ final class StubPage: Page, MediaSession {
     private(set) var zoomFactor: Float = 1
     private(set) var isPageScaled = false
     var keepsAddress = false
+    var canNavigateExternally: ((NavigationDirection) -> Bool)?
     /// A video with sound, playing: what the engine's media session reports as active audio and video.
     var isPlayingVideo = false {
         didSet {

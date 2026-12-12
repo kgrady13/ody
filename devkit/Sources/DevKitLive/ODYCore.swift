@@ -390,6 +390,8 @@ import AppKit
     func page(_ page: CorePage, didConsumeKey keyCode: UInt16, withModifierFlags modifierFlags: NSEvent.ModifierFlags)
     @objc(page:didFindMatches:activeMatchOrdinal:)
     func page(_ page: CorePage, didFindMatches numberOfMatches: Int32, activeMatchOrdinal: Int32)
+    @objc(page:canExternallyNavigate:) func page(_ page: CorePage, canExternallyNavigate direction: Int) -> Bool
+    @objc(page:willExternallyNavigate:) func page(_ page: CorePage, willExternallyNavigate direction: Int)
     @objc(pageDidCancelClose:) func pageDidCancelClose(_ page: CorePage)
     @objc(page:didCloseWithSessionID:) func page(_ page: CorePage, didCloseWithSessionID sessionID: Int32)
 }
