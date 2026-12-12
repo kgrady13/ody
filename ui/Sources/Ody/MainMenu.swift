@@ -17,6 +17,7 @@ final class MainMenu {
                 .typeTravel("aboutArc", icon: "book.closed"))
         app.addItem(.separator())
         app.addItem(item("Settings…", #selector(ApplicationDelegate.showSettings(_:)), key: ",", id: "viewPreferences"))
+        app.addItem(item("Import from Another Browser…", #selector(ApplicationDelegate.importBrowserData(_:))))
         app.addItem(.separator())
         app.addItem(
             item(

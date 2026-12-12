@@ -302,6 +302,23 @@ final class SidebarStore {
 
     var backups: [SidebarBackup] { persistence.backups() }
 
+    var hasSavedSidebar: Bool { persistence.hasSidebar }
+    var canImport: Bool { !quitting && !frozen && persistence.canSaveSidebar }
+
+    func importDestinations(in engine: any BrowserApplication) -> [ProfileState] {
+        state.profiles.map { ProfileState(id: $0.id, name: engine.userVisibleName(of: $0.id) ?? "Personal") }
+    }
+
+    func commitImport(_ candidate: SidebarState) throws {
+        guard canImport else { throw ImportError.save }
+        do {
+            try persistence.commitImport(candidate, replacing: state)
+        } catch {
+            throw ImportError.save
+        }
+        edit { $0 = candidate }
+    }
+
     func read(_ backup: SidebarBackup) throws -> SidebarState { try persistence.read(backup) }
 
     /// The file as last saved is kept as a copy, as Arc's is, so edits still waiting for their save are not; then

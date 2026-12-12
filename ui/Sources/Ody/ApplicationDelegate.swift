@@ -9,6 +9,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
     private let pictureInPicture: PictureInPicture
     private var windows: [BrowserWindowController] = []
     private var mainMenu: MainMenu?
+    private weak var importWindow: NSWindow?
     private lazy var restoreData = RestoreDataController(store: store) { Self.relaunch() }
     private lazy var settings = SettingsWindowController(
         engine: engine, store: store, openSettings: { [weak self] in self?.openSettings($0, in: $1) },
@@ -112,6 +113,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
         defaults.set(true, forKey: Self.restoresWindowsThroughAppKitKey)
         engine.finishedRestoringWindows()
         softwareUpdate.setUp()
+        let offerImport = pendingLinks.isEmpty && !store.hasSavedSidebar && ArcImport.isAvailable
         openExternalLinks(pendingLinks)
         pendingLinks.removeAll()
         store.startAutoArchive()
@@ -123,6 +125,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
         // From the run loop, so the pages go on working under the alert: they run on the main queue.
         if !spaceNamesWithMissingProfiles.isEmpty {
             perform(#selector(warnAboutMissingProfiles), with: nil, afterDelay: 1)
+        } else if offerImport {
+            importBrowserData(nil)
         }
     }
 
@@ -416,6 +420,24 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
     /// the engine's task that delivered ⌘Q from a focused page, nor under a sheet that is still closing.
     private func terminateFromRunLoop() {
         NSApplication.shared.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0)
+    }
+
+    @objc func importBrowserData(_ sender: Any?) {
+        if let importWindow {
+            importWindow.makeKeyAndOrderFront(nil)
+            return
+        }
+        let model = frontWindows.first { $0.sidebarContext == .global } ?? openWindow(empty: true)
+        guard let window = model.window, window.attachedSheet == nil else { return }
+        model.bringToFront()
+        importWindow = window
+        DialogSheet.present(on: window, onDismiss: { [weak self] in self?.importWindow = nil }) { dismiss in
+            BrowserImportView(store: store, engine: engine, dismiss: dismiss) { [weak model] id in
+                model?.closeCommandBar()
+                model?.exitLibrary()
+                model?.selectSpace(id)
+            }
+        }
     }
 
     @objc func restoreData(_ sender: Any?) { restoreData.show() }

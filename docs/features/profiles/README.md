@@ -71,6 +71,36 @@ The sheets use Arc's wording, sizes and colours as measured in light
 appearance. The dark colours are Ody's own, and so are the symbols in place of
 Arc's mascot art. Each Space card shows its Space's theme.
 
+## Import from Arc
+
+Choose **Ody ▸ Import from Another Browser…**. On a fresh installation,
+Ody offers this when it finds a local Arc sidebar. Continue to read the
+sidebar or choose a saved `StorableSidebar.json` or dated copy. Ody reads
+the file locally and leaves Arc unchanged.
+
+Expand a Space to preview its tabs. Pick the Spaces to bring over and
+whether to include Favorites and unpinned tabs. Each Arc profile gets a
+new Ody profile by default. You can name it or choose an existing profile.
+Spaces that shared a profile still share one set of Favorites. Different
+source profiles need separate destinations.
+
+Ody appends Spaces in their original order. It keeps web links, custom
+titles, nested folders, supported icons, themes and Split Views. Live
+Folders become ordinary folders. Previously imported Spaces start
+unchecked. Selecting them again adds copies.
+
+If you only have [Arc's Markdown export](https://resources.arc.net/hc/en-us/articles/25583851606039-How-Do-I-Export-My-Data-from-Arc),
+choose `Arc Data Export.md`. Ody reads links under Space headings and
+flattens folders. The file doesn't identify shared profiles, so each
+Space starts with a separate destination. Review the preview before importing.
+
+This imports the sidebar only. History, passwords, extensions, cookies
+and active sign-ins stay behind. Sign in again in new profiles.
+
+Ody saves a backup immediately before the import. **Help ▸ Restore Data…**
+can bring back the earlier sidebar. Restoring also rolls back later
+sidebar edits and leaves newly created browser profiles on disk.
+
 ## Moving a Space to another profile
 
 A Space's menu ▸ Set Profile lists the profiles by name with a tick on the
