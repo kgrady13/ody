@@ -451,7 +451,7 @@ final class WindowModel {
     var browser: (any Browser)? { profileID.flatMap { browsers[$0] } }
     func profileName(_ id: UUID) -> String { engine.userVisibleName(of: id) ?? "" }
     /// The engine's profiles in its order, read when asked, as Arc's menus list them.
-    var profiles: [ProfileState] { engine.allProfiles().map { ProfileState(id: $0, name: profileName($0)) } }
+    var profiles: [ProfileState] { store.visibleProfiles(in: engine) }
     var extensions: [BrowserExtension] { profileID.map { engine.browserContext(id: $0).extensions.items } ?? [] }
     func enteredDeveloperMode(for tabID: UUID) {
         guard sidebarContext != .incognito, let profile = profile(containing: tabID) else { return }

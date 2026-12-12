@@ -100,6 +100,8 @@ and active sign-ins stay behind. Sign in again in new profiles.
 Ody saves a backup immediately before the import. **Help ▸ Restore Data…**
 can bring back the earlier sidebar. Restoring also rolls back later
 sidebar edits and leaves newly created browser profiles on disk.
+If you import again, choose one of those profiles as the destination
+to reuse it and keep its settings.
 
 ## Moving a Space to another profile
 

@@ -35,6 +35,7 @@ final class SidebarStore {
     @ObservationIgnored private var sweep: Task<Void, Never>?
     @ObservationIgnored private var littleSweep: Task<Void, Never>?
     @ObservationIgnored private var frozen = false
+    @ObservationIgnored var profilesBeforeImport: Set<UUID>?
     /// Set once quitting is certain.
     @ObservationIgnored var quitting = false
     /// Pages asked to close, by page ID, until the page reports closed or kept.
@@ -305,8 +306,24 @@ final class SidebarStore {
     var hasSavedSidebar: Bool { persistence.hasSidebar }
     var canImport: Bool { !quitting && !frozen && persistence.canSaveSidebar }
 
+    func visibleProfiles(in engine: any BrowserApplication) -> [ProfileState] {
+        engine.allProfiles().compactMap { id in
+            // Chromium lists a Profile before creation returns. Keep it out of Settings and menus until commit.
+            if let profilesBeforeImport, !profilesBeforeImport.contains(id), state.profile(id) == nil { return nil }
+            return ProfileState(id: id, name: engine.userVisibleName(of: id) ?? "")
+        }
+    }
+
     func importDestinations(in engine: any BrowserApplication) -> [ProfileState] {
-        state.profiles.map { ProfileState(id: $0.id, name: engine.userVisibleName(of: $0.id) ?? "Personal") }
+        var profiles = visibleProfiles(in: engine)
+        let listed = Set(profiles.map(\.id))
+        for (index, profile) in state.profiles.enumerated() where !listed.contains(profile.id) {
+            let isDefault = profile.id == SidebarProfile.defaultID
+            guard isDefault || !engine.listsEveryProfile else { continue }
+            let name = engine.userVisibleName(of: profile.id) ?? (isDefault ? "Personal" : "Profile \(index + 1)")
+            profiles.append(ProfileState(id: profile.id, name: name))
+        }
+        return profiles
     }
 
     func commitImport(_ candidate: SidebarState) throws {
