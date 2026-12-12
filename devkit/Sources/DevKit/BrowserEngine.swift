@@ -723,6 +723,9 @@ public protocol Page: AnyObject, Observable {
     /// A page that keeps its address, as a pinned tab does: a link to another host opens a new page instead of
     /// navigating this one.
     var keepsAddress: Bool { get set }
+    /// Asked when a history swipe finds nowhere to go that way in the page's own history: whether the app can go
+    /// there itself, as ADK's `webContents:canExternallyNavigate:`. The engine waits for the answer.
+    var canNavigateExternally: ((NavigationDirection) -> Bool)? { get set }
     /// Attach it only while the page is shown: a view outside a window is hidden to the engine.
     var view: NSView { get }
     var events: AsyncStream<PageEvent> { get }
@@ -776,6 +779,11 @@ public protocol Page: AnyObject, Observable {
     func drop()
 }
 
+/// As ADK's `ArcNavigationDirection`.
+public enum NavigationDirection: Sendable {
+    case back, forward
+}
+
 public enum PageEvent {
     /// The page opened another page, live in this page's window with its opener kept. The app installs it under a
     /// tab, or drops it. `byPage` tells the page's own open, as a link, a Shift-click or `window.open`, from one the
@@ -827,6 +835,8 @@ public enum PageEvent {
     case thumbnail(NSImage)
     /// A result of the page's find, as ADK's `onFindInPageResult`: each one the engine has.
     case findResult(FindResult)
+    /// A swipe the app said it could take has ended, as ADK's `webContents:willExternallyNavigate:`.
+    case navigateExternally(NavigationDirection)
     /// A `beforeunload` handler kept the page after `close()`.
     case closeCancelled
     /// The page is gone, after `close()` or without the app asking, with the engine's record of it if it kept one.

@@ -33,6 +33,7 @@ final class ChromiumPage: Page, MediaSession {
     var keepsAddress = false {
         didSet { page?.keepsAddress = keepsAddress }
     }
+    @ObservationIgnored var canNavigateExternally: ((NavigationDirection) -> Bool)?
     let events: AsyncStream<PageEvent>
 
     @ObservationIgnored private var page: CorePage?
@@ -336,6 +337,10 @@ final class ChromiumPage: Page, MediaSession {
         if page != nil { continuation.yield(.findResult(result)) }
     }
 
+    fileprivate func navigateExternally(_ direction: NavigationDirection) {
+        if page != nil { continuation.yield(.navigateExternally(direction)) }
+    }
+
     fileprivate func closeCancelled() {
         if page != nil { continuation.yield(.closeCancelled) }
     }
@@ -458,6 +463,14 @@ final class PageDelegate: NSObject, CorePageDelegate {
 
     func page(_ page: CorePage, didFindMatches numberOfMatches: Int32, activeMatchOrdinal: Int32) {
         content?.found(FindResult(numberOfMatches: Int(numberOfMatches), activeMatchOrdinal: Int(activeMatchOrdinal)))
+    }
+
+    func page(_ page: CorePage, canExternallyNavigate direction: Int) -> Bool {
+        content?.canNavigateExternally?(direction == 1 ? .forward : .back) ?? false
+    }
+
+    func page(_ page: CorePage, willExternallyNavigate direction: Int) {
+        content?.navigateExternally(direction == 1 ? .forward : .back)
     }
 
     func pageDidCancelClose(_ page: CorePage) { content?.closeCancelled() }
