@@ -1,0 +1,105 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: denchiklut <ollylut@gmail.com>
+Date: Sat, 12 Dec 2026 01:03:18 -0700
+Subject: [PATCH] fix: fit native select menus to the visible page on macos
+
+---
+ .../web_menu_runner_mac.mm                    | 65 +++++++++++++++++++
+ 1 file changed, 65 insertions(+)
+
+diff --git a/content/app_shim_remote_cocoa/web_menu_runner_mac.mm b/content/app_shim_remote_cocoa/web_menu_runner_mac.mm
+index b0ede6d70860e8bbc9a16155b0876f3f2bbff60e..5d4d135a8977dd05b531e785953cc80f15f9752c 100644
+--- a/content/app_shim_remote_cocoa/web_menu_runner_mac.mm
++++ b/content/app_shim_remote_cocoa/web_menu_runner_mac.mm
+@@ -5,12 +5,17 @@
+ #include "content/app_shim_remote_cocoa/web_menu_runner_mac.h"
+ 
+ #include <AppKit/AppKit.h>
++#include <CoreText/CoreText.h>
+ #include <Foundation/Foundation.h>
+ #include <objc/runtime.h>
+ #include <stddef.h>
+ 
++#include <algorithm>
++#include <cmath>
+ #include <optional>
+ 
++#include "base/apple/bridging.h"
++#include "base/apple/scoped_cftyperef.h"
+ #include "base/base64.h"
+ #include "base/mac/mac_util.h"
+ #include "base/strings/sys_string_conversions.h"
+@@ -145,6 +150,65 @@ - (void)menuItemSelected:(id)sender {
+   _selectedMenuItemIndex = [sender tag];
+ }
+ 
++- (void)elideMenuItemsByOverflow:(CGFloat)overflow {
++  NSDictionary* font = @{NSFontAttributeName : _menu.font};
++  NSArray<NSMenuItem*>* items = _menu.itemArray;
++  // Leave room for AppKit's checkmark and margins at the current menu font.
++  CGFloat widest = 0;
++  for (NSMenuItem* item in items) {
++    NSString* title = item.attributedTitle.string ?: item.title;
++    widest = std::max(widest, [title sizeWithAttributes:font].width);
++  }
++  CGFloat available = std::floor(widest - overflow);
++  // Allow a space for differences in shaping at the cut.
++  CGFloat prefixWidth = available - [@" …" sizeWithAttributes:font].width;
++  for (NSMenuItem* item in items) {
++    NSString* title = item.attributedTitle.string ?: item.title;
++    if (!title.length || [title sizeWithAttributes:font].width <= available) {
++      continue;
++    }
++
++    NSMutableAttributedString* label =
++        [item.attributedTitle mutableCopy]
++            ?: [[NSMutableAttributedString alloc] initWithString:title];
++    [label addAttributes:font range:NSMakeRange(0, label.length)];
++    base::apple::ScopedCFTypeRef<CTTypesetterRef> typesetter(
++        CTTypesetterCreateWithAttributedString(
++            base::apple::NSToCFPtrCast(label)));
++    NSUInteger end =
++        typesetter && prefixWidth > 0
++            ? CTTypesetterSuggestClusterBreak(typesetter.get(), 0, prefixWidth)
++            : 0;
++    [label replaceCharactersInRange:NSMakeRange(end, label.length - end)
++                         withString:@"…"];
++    // AppKit overwrites the type-ahead title when setting attributedTitle.
++    NSString* originalTitle = item.title;
++    item.attributedTitle = label;
++    item.title = originalTitle;
++  }
++}
++
++- (NSRect)constrainBounds:(NSRect)bounds toVisibleRect:(NSRect)visible {
++  CGFloat width = NSWidth(visible);
++  if (width <= 0) {
++    return bounds;
++  }
++  CGFloat menuWidth = _menu.size.width;
++  if (menuWidth > width) {
++    [self elideMenuItemsByOverflow:menuWidth - width];
++    menuWidth = _menu.size.width;
++  }
++  bounds.size.width = std::min(NSWidth(bounds), width);
++  CGFloat popupWidth = std::clamp(menuWidth, NSWidth(bounds), width);
++  CGFloat minX = NSMinX(visible);
++  if (_rightAligned) {
++    minX += popupWidth - NSWidth(bounds);
++  }
++  bounds.origin.x =
++      std::clamp(NSMinX(bounds), minX, minX + (width - popupWidth));
++  return bounds;
++}
++
+ - (void)runMenuInView:(NSView*)view
+            withBounds:(NSRect)bounds
+          initialIndex:(int)index {
+@@ -216,6 +280,7 @@ - (void)runMenuInView:(NSView*)view
+   // Therefore, set up a fake "control" view corresponding to the visual bounds
+   // of the HTML element, so that if the menu needs to be repositioned, it is
+   // repositioned relative to that.
++  bounds = [self constrainBounds:bounds toVisibleRect:view.visibleRect];
+   NSView* fakeControlView = [[NSView alloc] initWithFrame:bounds];
+   [view addSubview:fakeControlView];
+ 
