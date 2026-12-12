@@ -1,0 +1,62 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: denchiklut <ollylut@gmail.com>
+Date: Sat, 12 Dec 2026 11:14:24 -0700
+Subject: [PATCH] fix: guard mac gpu fallback after hardware loss
+
+---
+ content/browser/gpu/gpu_process_host.cc | 23 +++++++++++++++++++----
+ 1 file changed, 19 insertions(+), 4 deletions(-)
+
+diff --git a/content/browser/gpu/gpu_process_host.cc b/content/browser/gpu/gpu_process_host.cc
+index 1b29f20028bf25a1f6fa1084c05b4917f87313e4..106e03b6ca4d05eb09abb130847409aeb1311432 100644
+--- a/content/browser/gpu/gpu_process_host.cc
++++ b/content/browser/gpu/gpu_process_host.cc
+@@ -1090,9 +1090,16 @@ void GpuProcessHost::DidInitialize(
+ void GpuProcessHost::DidFailInitialize() {
+   did_fail_initialize_ = true;
+   if (kind_ == GPU_PROCESS_KIND_SANDBOXED) {
++    auto* gpu_data_manager = GpuDataManagerImpl::GetInstance();
++#if BUILDFLAG(IS_MAC)
++    // Like Arc, keep the browser alive when even the display compositor fails.
++    if (!gpu_data_manager->CanFallback()) {
++      return;
++    }
++#endif
+     base::UmaHistogramEnumeration(kFallbackEventCause,
+                                   GPUFallbackEventCauseType::kFailureToInit);
+-    GpuDataManagerImpl::GetInstance()->FallBackToNextGpuMode();
++    gpu_data_manager->FallBackToNextGpuMode();
+   }
+ }
+ 
+@@ -1510,9 +1517,10 @@ void GpuProcessHost::RecordProcessCrash() {
+         histogram, DIED_FIRST_TIME + recent_crash_count_ - 1,
+         static_cast<int>(GPU_PROCESS_LIFETIME_EVENT_MAX));
+   }
+-  // GPU process initialization failed and fallback already happened.
+-  if (did_fail_initialize_)
++  // DidFailInitialize already handled this failure.
++  if (did_fail_initialize_) {
+     return;
++  }
+ 
+   bool disable_crash_limit = base::CommandLine::ForCurrentProcess()->HasSwitch(
+       switches::kDisableGpuProcessCrashLimit);
+@@ -1520,9 +1528,16 @@ void GpuProcessHost::RecordProcessCrash() {
+   // GPU process crashed too many times, fallback on a different GPU process
+   // mode.
+   if (recent_crash_count_ >= GetFallbackCrashLimit() && !disable_crash_limit) {
++    auto* gpu_data_manager = GpuDataManagerImpl::GetInstance();
++#if BUILDFLAG(IS_MAC)
++    // Arc checks the current mode, since the failed host can predate fallback.
++    if (!gpu_data_manager->HardwareAccelerationEnabled()) {
++      return;
++    }
++#endif
+     base::UmaHistogramEnumeration(kFallbackEventCause,
+                                   GPUFallbackEventCauseType::kCrashLimit);
+-    GpuDataManagerImpl::GetInstance()->FallBackToNextGpuModeDueToCrash();
++    gpu_data_manager->FallBackToNextGpuModeDueToCrash();
+   }
+ }
+ 
