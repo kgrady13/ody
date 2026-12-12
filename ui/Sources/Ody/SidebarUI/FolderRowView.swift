@@ -45,6 +45,7 @@ struct FolderRowView: View {
     let isPeeked: Bool
     var place = TabRow.Place.sidebar
     @State private var hovering = false
+    @State private var toggledDuringHover = false
     @State private var leadingHovered = false
     @State private var pressed = false
     @State private var renaming = false
@@ -68,7 +69,8 @@ struct FolderRowView: View {
             && model.peek == nil && !model.coversWindow
             && !layout.isPaging && layout.sidebarPresentation != .hidden
         let canPreview =
-            canShowHoverContent && !isExpanded && warning == nil && model.previewPreferences.folders
+            canShowHoverContent && !isExpanded && !toggledDuringHover && warning == nil
+            && model.previewPreferences.folders
             && (hovering || previewed) && !model.state.tree.tabs(under: folder.id).isEmpty
         let multiSelected =
             !inCard && spaceID == model.selectedSpaceID && model.multiSelectedItemIDs.contains(folder.id)
@@ -133,6 +135,7 @@ struct FolderRowView: View {
                         let dragging = drag?.entry?.id == folder.id
                         drag?.finish(model: model, layout: layout)
                         if !dragging {
+                            toggledDuringHover = hovering
                             model.clearMultiSelection()
                             model.toggleFolderExpanded(folder.id)
                         }
@@ -171,7 +174,10 @@ struct FolderRowView: View {
         }
         .onChange(of: pickingIcon) { _, open in layout.setHold(.popover, open) }
         .frame(height: 40)
-        .onPagedHover { hovering = $0 }
+        .onPagedHover { inside in
+            hovering = inside
+            if !inside { toggledDuringHover = false }
+        }
         .modifier(SidebarPreviewAnchor(layout: layout, id: folder.id, hovering: hovering, enabled: canPreview))
         .sidebarDragFrame { rect in
             if !inCard { drag?.rows[folder.id] = SidebarDrag.RowFrame(rect: rect, spaceID: spaceID) }
