@@ -115,10 +115,12 @@ struct BrowserImport {
 
     @MainActor
     func apply(to store: SidebarStore, engine: any BrowserApplication) async throws -> UUID {
-        guard store.canImport else { throw ImportError.save }
+        guard store.canImport, store.profilesBeforeImport == nil else { throw ImportError.save }
         guard !selectedSpaces.isEmpty, problem(existing: store.importDestinations(in: engine)) == nil else {
             throw ImportError.destination
         }
+        store.profilesBeforeImport = Set(engine.allProfiles())
+        defer { store.profilesBeforeImport = nil }
         var mapping: [UUID: UUID] = [:]
         var created: [UUID] = []
         do {
@@ -133,17 +135,15 @@ struct BrowserImport {
                     mapping[profile.id] = id
                 }
             }
-            // Settings can delete a new Profile while the next one loads. The stub lists only Profiles it created.
-            let required = engine.listsEveryProfile ? Set(mapping.values) : Set(created)
-            guard required.isSubset(of: engine.allProfiles() + [SidebarProfile.defaultID]) else {
-                throw ImportError.destination
-            }
             var state = store.state
-            for id in created { state.addProfile(id) }
+            var available = Set(engine.allProfiles() + [SidebarProfile.defaultID])
+            if !engine.listsEveryProfile { available.formUnion(state.profiles.map(\.id)) }
             for profile in selectedProfiles {
-                guard let id = mapping[profile.id], let destination = state.profile(id) else {
+                guard let id = mapping[profile.id], available.contains(id) else {
                     throw ImportError.destination
                 }
+                // Restoring a sidebar leaves its newer Profiles in the engine without a Favorites root.
+                let destination = state.profile(id) ?? state.addProfile(id)
                 if includeFavorites {
                     for item in profile.favorites { item.append(to: destination.favoritesRootID, in: &state.tree) }
                 }

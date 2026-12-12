@@ -19,7 +19,7 @@ final class SettingsWindowController: NSWindowController {
         self.engine = engine
         self.store = store
         self.frontProfile = frontProfile
-        state = PreferencesState(engine: engine)
+        state = PreferencesState(engine: engine, store: store)
         super.init(window: nil)
         tabs.tabStyle = .toolbar
         add("General", symbol: "gearshape") {
@@ -165,12 +165,16 @@ final class PreferencesState {
     var showsAirTrafficControl = false
     private(set) var profiles: [ProfileState] = []
     @ObservationIgnored private let engine: any BrowserApplication
+    @ObservationIgnored private let store: SidebarStore
 
-    init(engine: any BrowserApplication) { self.engine = engine }
+    init(engine: any BrowserApplication, store: SidebarStore) {
+        self.engine = engine
+        self.store = store
+    }
 
     var currentProfile: ProfileState? { profiles.first { $0.id == currentProfileID } ?? profiles.first }
 
     func reload() {
-        profiles = engine.allProfiles().map { ProfileState(id: $0, name: engine.userVisibleName(of: $0) ?? "") }
+        profiles = store.visibleProfiles(in: engine)
     }
 }
