@@ -116,14 +116,14 @@ struct LittleBrowserToolbar: View {
     }
 
     var body: some View {
-        let canGoBack = model.page?.canGoBack == true
+        let canGoBack = model.canGoBack(model.page)
         HStack(spacing: 0) {
             // As seen in Arc: the green button moves the page out, as Open in does.
             WindowStandardButtonsView(zoomAction: { model.openInLittleDestination() })
                 .padding(.leading, 10)
             if canGoBack {
                 Button {
-                    model.page?.goBack()
+                    model.goBack(model.page)
                 } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 11, weight: .medium))

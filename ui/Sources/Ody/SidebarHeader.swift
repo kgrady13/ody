@@ -26,7 +26,8 @@ struct SidebarHeader: View {
                 if !showsToolbar || model.developerMode.isEnabled(for: model.developerModeURL),
                     layout.sidebarWidth >= 215
                 {
-                    NavigationButtons(page: model.frontPage, size: CGSize(width: 32, height: 32), spacing: 2)
+                    NavigationButtons(
+                        model: model, page: model.frontPage, size: CGSize(width: 32, height: 32), spacing: 2)
                 }
             }
             .padding(.leading, 77)
@@ -215,6 +216,7 @@ struct AddressFieldLabel: View {
 }
 
 struct NavigationButtons: View {
+    let model: WindowModel
     let page: (any Page)?
     let size: CGSize
     let spacing: CGFloat
@@ -222,8 +224,8 @@ struct NavigationButtons: View {
 
     var body: some View {
         HStack(spacing: spacing) {
-            button("arrow.left", 17, "Go back") { page?.goBack() }
-                .disabled(!(page?.canGoBack ?? false))
+            button("arrow.left", 17, "Go back") { model.goBack(page) }
+                .disabled(!model.canGoBack(page))
             button("arrow.right", 17, "Go forward") { page?.goForward() }
                 .disabled(!(page?.canGoForward ?? false))
             if showsReload {
