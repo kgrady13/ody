@@ -386,7 +386,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         model.afterClose?()
     }
 
-    @objc func goBack(_ sender: Any?) { model.frontPage?.goBack() }
+    @objc func goBack(_ sender: Any?) { model.goBack(model.frontPage) }
     @objc func goForward(_ sender: Any?) { model.frontPage?.goForward() }
     @objc func reload(_ sender: Any?) { model.frontPage?.reload() }
     @objc func forceReload(_ sender: Any?) { model.frontPage?.reloadBypassingCache() }
@@ -740,7 +740,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             }
         }
         return switch item.action {
-        case #selector(goBack(_:)): model.frontPage?.canGoBack ?? false
+        case #selector(goBack(_:)): model.canGoBack(model.frontPage)
         case #selector(goForward(_:)): model.frontPage?.canGoForward ?? false
         case #selector(stopLoading(_:)): model.frontPage?.isLoading ?? false
         case #selector(resetZoom(_:)): model.canZoom(.reset)

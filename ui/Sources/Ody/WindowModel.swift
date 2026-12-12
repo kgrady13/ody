@@ -183,6 +183,8 @@ final class WindowModel {
     @ObservationIgnored private var deselectedTabIDs: Set<UUID> = []
     /// Arc's `referrerPool`: the tabs of the opener group being worked through here.
     @ObservationIgnored private var openerPool: Set<UUID> = []
+    /// Arc's `nextItemToSelect` of a close back to the referrer, by the closing tab.
+    @ObservationIgnored private var referrerSelections: [UUID: UUID] = [:]
     @ObservationIgnored private var focusedPaneIDs: [UUID: UUID] = [:]
     @ObservationIgnored private var selectionCount = 0
     /// Arc's `interactionState.proposedWindowContentDropTarget`, while a tab is dragged over the page.
@@ -392,6 +394,31 @@ final class WindowModel {
     var peek: (any Page)? { peekOwnerID.flatMap { peeks[$0] } }
     /// What the toolbar commands act on: the Peek while one is shown.
     var frontPage: (any Page)? { peek ?? page }
+
+    /// Arc's `canNavigateSidebarTabBackToReferrer`: a Today tab outside a split view whose opener is still in the
+    /// sidebar, wherever the opener is.
+    private func canNavigateBackToReferrer(_ tabID: UUID) -> Bool {
+        guard let openerID = state.tree.tab(tabID)?.openerID, state.tree.tab(openerID) != nil,
+            let space = state.space(containing: tabID), state.tree.rootID(of: tabID) == space.unpinnedRootID
+        else { return false }
+        return state.splitViewID(containing: tabID) == nil
+    }
+
+    /// Arc's `canNavigateWindowContent`, back: the page's own history, else its tab's referrer.
+    func canGoBack(_ page: (any Page)?) -> Bool {
+        guard let page else { return false }
+        return page.canGoBack || tabID(of: page.id).map(canNavigateBackToReferrer) == true
+    }
+
+    /// Arc's `navigateWindowContent`, back: the page's own history first, else its tab closes as ⌘W closes it and
+    /// the referrer is selected.
+    func goBack(_ page: (any Page)?) {
+        guard let page else { return }
+        if page.canGoBack { return page.goBack() }
+        guard let tabID = tabID(of: page.id), canNavigateBackToReferrer(tabID) else { return }
+        referrerSelections[tabID] = state.tree.tab(tabID)?.openerID
+        close(tabID)
+    }
     /// Over the whole window as Arc draws it, so a tab's own page can ask while its Peek is up.
     var dialog: PageDialog? { [peek, page].lazy.compactMap { $0.flatMap { self.dialogs[$0.id]?.last } }.first }
     var permissionRequest: PagePermissionRequest? {
@@ -3038,9 +3065,11 @@ final class WindowModel {
         // As Arc: a close of several picks the next selection up front, so a tab of it shown later by its "Leave
         // site?" leaves none.
         let deselecting = pinned && !store.archivingPins.contains(tabID)
+        let referrer = referrerSelections.removeValue(forKey: tabID)
         let next =
             wasSelected && request?.group == nil
-            ? nextSelection(closing: tabID, deselecting: deselecting, in: spaceID) : nil
+            ? referrer.flatMap { state.isSelectable($0, in: spaceID) ? $0 : nil }
+                ?? nextSelection(closing: tabID, deselecting: deselecting, in: spaceID) : nil
         let page = store.windows.compactMap { $0.release(tabID) }.first
         for window in store.windows {
             window.placeholders[tabID] = nil
@@ -3061,6 +3090,8 @@ final class WindowModel {
         if closesWindow { Task { [weak window] in window?.close() } }
         if deselecting { deselectedTabIDs.insert(tabID) }
         if wasSelected { show(next, after: deselecting ? tabID : nil, in: spaceID) }
+        // Ody's own: a referrer in another Space is shown there. What Arc's close does with it wasn't traced.
+        if wasSelected, let referrer, referrer != next { show(referrer) }
         for window in store.windows { window.updateModalItemSwitcher(closing: tabID) }
     }
 
@@ -3295,6 +3326,13 @@ final class WindowModel {
         let pageID = page.id
         DevToolsWindowController.follow(page)
         WebContentReadiness.follow(page)
+        // As Arc's `webContentCanExternallyNavigate`: only back, by the page's tab in the window that holds it.
+        page.canNavigateExternally = { [weak store] direction in
+            guard direction == .back, let window = store?.windows.first(where: { $0.holds(pageID) }) else {
+                return false
+            }
+            return window.tabID(of: pageID).map(window.canNavigateBackToReferrer) == true
+        }
         Task {
             for await event in page.events {
                 // The app's one window for it, whichever window holds the page, or none any more.
@@ -3433,6 +3471,10 @@ final class WindowModel {
             let page = page(id: pageID)
             if let page { store.contentSnapshots.storeSnapshot(thumbnail, of: page) }
             return store.topBarColors.process(thumbnail: thumbnail, ofPage: pageID, at: page?.url)
+        case .navigateExternally(let direction):
+            // As Arc's `onNavigateExternally`: only back has anywhere to go.
+            if direction == .back { goBack(page(id: pageID)) }
+            return
         case .closeCancelled:
             return closeCancelled(pageID)
         case .wantsActivation:
@@ -3482,6 +3524,7 @@ final class WindowModel {
             owner.undoManager?.removeUndos(group.id.uuidString)
         }
         if let tabID = tabID(of: pageID) {
+            referrerSelections[tabID] = nil
             store.archivingPins.remove(tabID)
             if request == .auto { store.markViewed(tabID) }
         }

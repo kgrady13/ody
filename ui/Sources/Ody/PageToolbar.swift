@@ -64,7 +64,8 @@ struct PageToolbar: View {
                         .accessibilityLabel("Show Sidebar")
                         .padding(.trailing, navigationSpacing)
                     }
-                    NavigationButtons(page: model.page, size: navigationSize, spacing: navigationSpacing)
+                    NavigationButtons(
+                        model: model, page: model.page, size: navigationSize, spacing: navigationSpacing)
                     Spacer()
                     if !shownExtensions.isEmpty {
                         HStack(spacing: 4) {

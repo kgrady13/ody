@@ -318,7 +318,8 @@ struct ContentPanelTopBar: View {
         return ZStack {
             HStack(spacing: 0) {
                 NavigationButtons(
-                    page: page, size: CGSize(width: 32, height: 24), spacing: 5, showsReload: showsReload)
+                    model: model, page: page, size: CGSize(width: 32, height: 24), spacing: 5,
+                    showsReload: showsReload)
                 Spacer()
                 if showsReload {
                     SiteControlsButton(
@@ -459,7 +460,9 @@ private struct SplitViewContentPlaceholderView: View {
         VStack(spacing: 0) {
             ZStack {
                 HStack(spacing: 0) {
-                    NavigationButtons(page: nil, size: CGSize(width: 32, height: 24), spacing: 5, showsReload: false)
+                    NavigationButtons(
+                        model: model, page: nil, size: CGSize(width: 32, height: 24), spacing: 5,
+                        showsReload: false)
                     Spacer()
                     Button {
                         model.closeCommandBar()
