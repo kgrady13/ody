@@ -44,6 +44,24 @@ final class SidebarPersistence {
         write(windows, to: windowsURL)
     }
 
+    var hasSidebar: Bool { FileManager.default.fileExists(atPath: sidebarURL.path) }
+    var canSaveSidebar: Bool { !disabled.contains(sidebarURL) }
+
+    func commitImport(_ state: SidebarState, replacing current: SidebarState) throws {
+        try state.validate()
+        let data = try encoder.encode(SidebarSnapshot(state: state))
+        let previous = try encoder.encode(SidebarSnapshot(state: current))
+        try FileManager.default.createDirectory(
+            at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        // The in-memory sidebar can be ahead of the last scheduled save.
+        let backup = directory.appendingPathComponent(SidebarBackup.name(for: .now))
+        try previous.write(to: backup, options: .withoutOverwriting)
+        try data.write(to: sidebarURL, options: .atomic)
+        written[sidebarURL] = data
+        copied = true
+        prune()
+    }
+
     /// The dated copies, newest first.
     func backups() -> [SidebarBackup] {
         let urls = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []

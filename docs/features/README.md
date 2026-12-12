@@ -322,8 +322,8 @@ Sources: Arc [2022][arc22], [2023][arc23], [2024–2026][arc24],
 | Delete account | ✅ | ☐ |
 | Cross-device Arc Sync | ✅ | ☐ |
 | Sync the sidebar between Mac and Windows † | ✅ | ☐ |
-| Import from another browser | ✅ | ☐ |
-| Import multiple browser profiles † | ✅ | ☐ |
+| Import from another browser | ✅ | [Arc sidebar and Markdown links](profiles/README.md#import-from-arc) |
+| Import multiple browser profiles † | ✅ | [Arc Spaces and shared Favorites](profiles/README.md#import-from-arc) |
 | Export Spaces and tabs as a Markdown link list | ✅ | ☐ |
 
 Sources: Arc [account management][arc-account], [account deletion][arc-delete],

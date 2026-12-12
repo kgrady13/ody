@@ -83,6 +83,7 @@ struct SidebarSpace: Identifiable, Hashable, Codable {
     var pinnedRootID: UUID?
     let unpinnedRootID: UUID
     var customInfo: CustomInfo?
+    var importedFrom: String?
 
     /// As Arc's `customInfo`, which also holds the Space's icon.
     struct CustomInfo: Hashable, Codable {
@@ -544,12 +545,14 @@ struct SidebarState {
 
     @discardableResult
     mutating func addSpace(
-        name: String, profileID: UUID, icon: String? = nil, theme: WindowTheme? = nil, after: UUID? = nil
+        name: String, profileID: UUID, icon: String? = nil, theme: WindowTheme? = nil, after: UUID? = nil,
+        importedFrom: String? = nil
     ) -> SidebarSpace {
         let pinnedRootID = UUID()
         let space = SidebarSpace(
             id: UUID(), name: name, profileID: profileID, pinnedRootID: pinnedRootID, unpinnedRootID: UUID(),
-            customInfo: icon == nil && theme == nil ? nil : SidebarSpace.CustomInfo(windowTheme: theme, icon: icon))
+            customInfo: icon == nil && theme == nil ? nil : SidebarSpace.CustomInfo(windowTheme: theme, icon: icon),
+            importedFrom: importedFrom)
         tree.addRoot(.pinned, id: pinnedRootID)
         tree.addRoot(.unpinned, id: space.unpinnedRootID)
         let index = after.flatMap { id in spaces.firstIndex { $0.id == id } }.map { $0 + 1 } ?? spaces.count

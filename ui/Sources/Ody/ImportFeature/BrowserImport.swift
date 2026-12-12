@@ -1,0 +1,189 @@
+import DevKit
+import Foundation
+
+struct BrowserImport {
+    struct Item: Identifiable {
+        let id: UUID
+        let kind: SidebarItem.Kind
+        var children: [Item] = []
+
+        static func tab(
+            _ address: String, title: String, customTitle: String? = nil, icon: String? = nil,
+            muteStatus: SidebarTab.MuteStatus? = nil
+        ) -> Item? {
+            guard let url = URL(string: address), ["http", "https"].contains(url.scheme?.lowercased()),
+                url.host?.isEmpty == false, url.user == nil, url.password == nil
+            else { return nil }
+            let tab = SidebarTab(
+                id: UUID(), title: title, url: url, customTitle: customTitle, icon: icon, muteStatus: muteStatus)
+            return Item(id: tab.id, kind: .tab(tab))
+        }
+
+        var tabCount: Int {
+            if case .tab = kind { return 1 }
+            return children.reduce(0) { $0 + $1.tabCount }
+        }
+
+        func append(to parent: UUID, in tree: inout SidebarTree) {
+            tree.append(SidebarItem(id: id, kind: kind), to: parent)
+            for child in children { child.append(to: id, in: &tree) }
+        }
+    }
+
+    struct Profile: Identifiable {
+        let id = UUID()
+        let name: String
+        var favorites: [Item] = []
+        var destination: UUID?
+        var newName = ""
+
+        var trimmedName: String { newName.trimmingCharacters(in: .whitespacesAndNewlines) }
+    }
+
+    struct Space: Identifiable {
+        let id: String
+        let profile: UUID
+        let name: String
+        var icon: String?
+        var theme: WindowTheme?
+        var pinned: [Item] = []
+        var unpinned: [Item] = []
+    }
+
+    var profiles: [Profile] = []
+    var spaces: [Space] = []
+    var skipped = 0
+    var hasLiveFolders = false
+    var selected: Set<String> = []
+    var includeFavorites = true
+    var includeUnpinned = true
+
+    var selectedSpaces: [Space] { spaces.filter { selected.contains($0.id) } }
+    var selectedProfiles: [Profile] {
+        let ids = Set(selectedSpaces.map(\.profile))
+        return profiles.filter { ids.contains($0.id) }
+    }
+
+    var tabCount: Int {
+        var total = 0
+        for space in selectedSpaces {
+            for item in space.pinned { total += item.tabCount }
+            if includeUnpinned { for item in space.unpinned { total += item.tabCount } }
+        }
+        if includeFavorites {
+            for profile in selectedProfiles { for item in profile.favorites { total += item.tabCount } }
+        }
+        return total
+    }
+
+    mutating func prepare(existing: [ProfileState], imported: Set<String>) {
+        selected = Set(spaces.map(\.id)).subtracting(imported)
+        var names = Set(existing.map(\.name)).union(ProfileName.reserved)
+        for index in profiles.indices {
+            let base = String(profiles[index].name.prefix(480))
+            var name = base
+            var suffix = 2
+            while !names.insert(name).inserted {
+                name = "\(base) (\(suffix))"
+                suffix += 1
+            }
+            profiles[index].newName = name
+        }
+    }
+
+    func problem(existing: [ProfileState]) -> String? {
+        var names = Set(existing.map(\.name))
+        var destinations = Set<UUID>()
+        for profile in selectedProfiles {
+            if let destination = profile.destination {
+                guard existing.contains(where: { $0.id == destination }) else { return "Choose an available Profile." }
+                guard destinations.insert(destination).inserted else {
+                    return "Choose a separate destination for each Profile."
+                }
+            } else {
+                let name = profile.trimmedName
+                guard !name.isEmpty, name.count <= 500, !name.contains(where: \.isNewline),
+                    !ProfileName.reserved.contains(name)
+                else {
+                    return "Enter a valid name for each new Profile."
+                }
+                guard names.insert(name).inserted else { return "Give each new Profile a unique name." }
+            }
+        }
+        return nil
+    }
+
+    @MainActor
+    func apply(to store: SidebarStore, engine: any BrowserApplication) async throws -> UUID {
+        guard store.canImport else { throw ImportError.save }
+        guard !selectedSpaces.isEmpty, problem(existing: store.importDestinations(in: engine)) == nil else {
+            throw ImportError.destination
+        }
+        var mapping: [UUID: UUID] = [:]
+        var created: [UUID] = []
+        do {
+            for profile in selectedProfiles {
+                if let destination = profile.destination {
+                    mapping[profile.id] = destination
+                } else {
+                    guard let id = await engine.createBrowserContext(userVisibleName: profile.trimmedName) else {
+                        throw ImportError.profile
+                    }
+                    created.append(id)
+                    mapping[profile.id] = id
+                }
+            }
+            // Profile creation yields. Append to the latest sidebar so edits in other windows survive.
+            var state = store.state
+            for id in created { state.addProfile(id) }
+            for profile in selectedProfiles {
+                guard let id = mapping[profile.id], let destination = state.profile(id) else {
+                    throw ImportError.destination
+                }
+                if includeFavorites {
+                    for item in profile.favorites { item.append(to: destination.favoritesRootID, in: &state.tree) }
+                }
+            }
+            let firstIndex = state.spaces.count
+            for source in selectedSpaces {
+                guard let id = mapping[source.profile] else { throw ImportError.destination }
+                let space = state.addSpace(
+                    name: source.name, profileID: id, icon: source.icon, theme: source.theme,
+                    importedFrom: source.id)
+                if let root = space.pinnedRootID {
+                    for item in source.pinned { item.append(to: root, in: &state.tree) }
+                }
+                if includeUnpinned {
+                    for item in source.unpinned { item.append(to: space.unpinnedRootID, in: &state.tree) }
+                }
+            }
+            try store.commitImport(state)
+            for id in created { SiteSearchMigrations.seed(engine.browserContext(id: id)) }
+            if let id = created.last { store.didCreateProfile(id) }
+            return state.spaces[firstIndex].id
+        } catch {
+            var cleanupFailed = false
+            for id in created where store.state.profile(id) == nil {
+                if !engine.deleteBrowserContext(id: id) { cleanupFailed = true }
+            }
+            if cleanupFailed { throw ImportError.cleanup }
+            throw error
+        }
+    }
+}
+
+enum ImportError: LocalizedError {
+    case invalid, version, noLinks, destination, profile, save, cleanup
+
+    var errorDescription: String? {
+        switch self {
+        case .invalid: "This sidebar is incomplete or damaged. Try a different Arc backup."
+        case .version: "Ody can’t read this version of the Arc sidebar yet."
+        case .noLinks: "No web links found. Choose Arc Data Export.md or a saved Arc sidebar."
+        case .destination: "The destination changed. Review your Profile choices and try again."
+        case .profile: "Ody couldn’t create a Profile. Your sidebar hasn’t changed."
+        case .save: "Ody couldn’t save the import. Your sidebar hasn’t changed."
+        case .cleanup: "Import failed. Your sidebar hasn’t changed, but an empty Profile may remain in Settings."
+        }
+    }
+}
