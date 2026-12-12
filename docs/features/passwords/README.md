@@ -9,7 +9,7 @@ site. The host is the page's, as it is when the sheet comes up. A page with no
 host gets **Save this password?**.
 
 - **Save** stores the credential in the profile's password store, encrypted
-  with the key in the [`Ody Safe Storage`](../../../CONTRIBUTING.md) keychain
+  with the key in the [`Ody Safe Storage`](https://github.com/odybrowser/ody/blob/main/CONTRIBUTING.md) keychain
   item. The next visit fills the form, and Chromium's own popup under the field
   offers the site's other accounts.
 - **No**, or Escape, closes the sheet. Chromium counts the dismissal for the
@@ -21,7 +21,7 @@ host gets **Save this password?**.
 
 The engine's side is Chromium's own password manager. Chrome would show its
 bubble under a toolbar button, which Ody doesn't have, so
-[patch 0038](../../../chromium/patches/README.md) lets Core take the request
+[patch 0038](https://github.com/odybrowser/ody/blob/main/chromium/patches/README.md) lets Core take the request
 where ArcCore does and pass it to the app. The three buttons are the three
 clicks of Chrome's bubble. Chrome's saved confirmation, key icon and manage
 bubble are dropped, as in Arc.

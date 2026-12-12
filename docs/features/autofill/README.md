@@ -15,7 +15,7 @@ whether to keep it, in Arc's sheets on the page's window:
 - **Save** stores the card or the address in the profile, and Chromium's own
   popup under a field offers it on the next form. The card's number is
   encrypted with the key in the
-  [`Ody Safe Storage`](../../../CONTRIBUTING.md) keychain item.
+  [`Ody Safe Storage`](https://github.com/odybrowser/ody/blob/main/CONTRIBUTING.md) keychain item.
 - **Not Now**, **No Thanks**, or Escape, closes the sheet. Chromium counts the
   refusal and stops offering after a few.
 
@@ -28,7 +28,7 @@ for Chrome's autofill bubbles, as ArcCore does. Save card and save address
 become requests to the app, and the two buttons are the clicks of Chrome's
 bubbles. Every other autofill bubble is dropped, as in Arc. Two patches let
 Core take part where ArcCore does:
-[patch 0040](../../../chromium/patches/README.md) for the step after an
+[patch 0040](https://github.com/odybrowser/ody/blob/main/chromium/patches/README.md) for the step after an
 address answer, which in Chrome goes on to an iOS promo, and patch 0041 for
 the way Chrome's address code finds the page's window.
 
