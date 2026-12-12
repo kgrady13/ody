@@ -396,9 +396,10 @@ final class WindowModel {
     var frontPage: (any Page)? { peek ?? page }
 
     /// Arc's `canNavigateSidebarTabBackToReferrer`: a Today tab outside a split view whose opener is still in the
-    /// sidebar, wherever the opener is.
+    /// window's sidebar, in whichever Space of it.
     private func canNavigateBackToReferrer(_ tabID: UUID) -> Bool {
-        guard let openerID = state.tree.tab(tabID)?.openerID, state.tree.tab(openerID) != nil,
+        guard let openerID = state.tree.tab(tabID)?.openerID,
+            let openerSpaceID = spaceToShow(openerID), spaces.contains(where: { $0.id == openerSpaceID }),
             let space = state.space(containing: tabID), state.tree.rootID(of: tabID) == space.unpinnedRootID
         else { return false }
         return state.splitViewID(containing: tabID) == nil
