@@ -23,7 +23,7 @@ enum ImportColor {
     static let listText = Color(nsColor: NSColor(white: 0.153, alpha: 1))
     static let listAccent = Color(nsColor: NSColor(srgbRed: 0.192, green: 0.22, blue: 0.988, alpha: 1))
     /// Arc's flat tile behind Dia's icon, where the other browsers get a tint of their own icon.
-    static let diaTile = Color(nsColor: NSColor(srgbRed: 0.322, green: 0.553, blue: 0.894, alpha: 1))
+    static let diaTile = Color(nsColor: NSColor(srgbRed: 0.173, green: 0.475, blue: 0.894, alpha: 1))
 
     private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
         func color(_ hex: UInt32) -> NSColor {
