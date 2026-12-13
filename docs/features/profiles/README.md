@@ -98,15 +98,26 @@ the first sheet offers **Retry unfinished history…** the next time.
 **Pick the bookmarks.** Nothing is ticked at first. Tick the ones to
 bring along, or a folder to take everything in it. **Select All** takes
 them all and **Maybe Later** takes none. A folder's name opens and closes
-it. As in Arc, your choice becomes a pinned folder named **Imported From
-Chrome** (or Brave, or Edge) at the top of the Space, with its folders and
-icons but without the "Bookmarks bar" level. From Dia the folder is named
-just **Imported**, as Arc names it. Folders nested deeper than
-the sidebar allows give way to the bookmarks inside them. Bookmarklets and other
-addresses that aren't web pages are left out. With an existing profile,
-the folder goes to the Space the window shows. If that Space is on
-another profile, it goes to the destination's first Space. Arc wasn't
-observed there, so that part is Ody's own.
+it; Arc's list ends at the second level, where a folder is one closed
+row. As in Arc, your choice becomes a pinned folder named **Imported From
+Chrome** (or Brave, or Edge) at the top of the Space, with the icons the
+import brought. From Dia the folder is named just **Imported**, as Arc
+names it.
+
+What is ticked is what gets pinned, as in Arc. A ticked folder comes
+whole and keeps its level, "Bookmarks Bar" and "Other Bookmarks"
+included, so **Select All** pins those two as folders. Bookmarks ticked
+inside a folder that isn't ticked come without it, after the ticked rows
+of the level above. Ticking every row of a folder one by one leaves the
+folder itself unticked. Unticking a row under a ticked folder unticks the
+folder too; Arc wasn't observed there, so that part is Ody's own.
+
+Folders nested deeper than the sidebar allows give way to the bookmarks
+inside them. Bookmarklets and other addresses that aren't web pages are
+left out. With an existing profile, the folder goes to the Space the
+window shows. If that Space is on another profile, it goes to the
+destination's first Space. Arc wasn't observed there, so that part is
+Ody's own.
 
 The sheet then closes. As in Arc, there is no result screen when
 everything came over. If something failed, Ody says so first, and **Try
