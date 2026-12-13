@@ -49,6 +49,7 @@ can't live in `//ody` (`core/`). Every patch is rebased at each Chromium update,
 | 0048 | Commits imported history before Ody reports success so quitting immediately keeps the new visits. Chromium delays ordinary writes for ten seconds and only the history backend can commit them on macOS |
 | 0049 | Lets `//ody` import a Chromium-family browser's profile through Chromium's importer host and utility process, as ArcCore's `ChromeImporter` does: a `TYPE_CHROME` importer the factory builds from `//ody`, ArcCore's two history items for the last 30 days and for what is older, its visit source for those rows, and the `ChromeImporter` database tag. An item can end with an error, as ArcCore's bridge ends one with a status; upstream reports none. The client drops the last item's rows when a second history item starts, since upstream expects one |
 | 0050 | Gives the Chromium-family importer ArcCore's importer types, so `//ody` can tell its sources apart: Chrome moves to ArcCore's 1, and Edge (7) and Brave (8) join it. All three build `//ody`'s `ChromeImporter` |
+| 0051 | Adds Dia to the Chromium-family importer's types at ArcCore's 14. It builds `//ody`'s `ChromeImporter` too, as ArcCore reads Dia with the importer it reads Chrome with |
 
 `devtools-frontend/` holds the series for the DevTools frontend, a repository of its own at
 `third_party/devtools-frontend/src`, applied the same way on its own `ody-patches` branch on the revision Chromium's DEPS

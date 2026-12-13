@@ -65,6 +65,8 @@ std::u16string BookmarkFolderName(user_data_importer::ImporterType type) {
       return u"Imported From Edge";
     case user_data_importer::TYPE_BRAVE:
       return u"Imported From Brave";
+    case user_data_importer::TYPE_DIA:
+      return u"Imported";
     default:
       return u"Imported From Chrome";
   }
