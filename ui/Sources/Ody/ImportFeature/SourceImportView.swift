@@ -107,6 +107,7 @@ struct ImportSourceStep: View {
     @State private var card: Card?
     @State private var profiles: [ImportSourceProfile] = []
     @State private var profile: ImportSourceProfile?
+    @State private var loading: Task<Void, Never>?
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -226,10 +227,11 @@ struct ImportSourceStep: View {
         card = value
         profiles = []
         profile = nil
+        loading?.cancel()
         guard case .source(let source) = value else { return }
-        Task {
+        loading = Task {
             let found = await engine.importSourceProfiles(of: source)
-            guard card == value else { return }
+            guard !Task.isCancelled else { return }
             profiles = found
             profile = found.first
         }
@@ -419,6 +421,10 @@ struct SourceImportView: View {
                 ImportCloseButton(action: dismiss).offset(x: 396, y: 28)
 
                 HStack(spacing: 7) {
+                    if let error {
+                        Text(error).font(.system(size: 13)).foregroundStyle(DialogColor.error).lineLimit(2)
+                        Spacer(minLength: 8)
+                    }
                     ImportButton(title: "Maybe Later", primary: false) { finish(result, pinning: []) }
                     ImportButton(title: "Next", isEnabled: !chosen.isEmpty) { finish(result, pinning: chosen) }
                 }
@@ -433,10 +439,30 @@ struct SourceImportView: View {
     private func finish(_ result: SourceImport.Result, pinning chosen: Set<UUID>) {
         guard progress == nil else { return }
         progress = "Now importing… Sit tight!"
+        error = nil
         Task {
-            await result.pin(chosen, in: store, engine: engine)
-            progress = nil
+            defer { progress = nil }
+            guard await result.pin(chosen, in: store, engine: engine) else {
+                error = "That Profile has no Space left. Add one, then choose Next again."
+                return
+            }
             if result.status == .allSucceeded { dismiss() } else { step = .failed }
+        }
+    }
+
+    private func retry(_ previous: SourceImport.Result) {
+        guard progress == nil else { return }
+        progress = "Now importing… Sit tight!"
+        Task {
+            defer { progress = nil }
+            let result = await previous.retrying(in: store, engine: engine)
+            self.result = result
+            if previous.failed.contains(.bookmarks), !result.failed.contains(.bookmarks), !result.bookmarks.isEmpty {
+                chosen = []
+                step = .bookmarks
+            } else if result.status == .allSucceeded {
+                dismiss()
+            }
         }
     }
 
@@ -449,11 +475,12 @@ struct SourceImportView: View {
                         ? "We weren’t able to import your data. Please try again!"
                         : "Only some of your data imported. Please try again!",
                     message:
-                        "Check that the \(name) Profile is still on this Mac, then choose Ody → Import from Another Browser…"
+                        "Check that the \(name) Profile is still on this Mac. Try Again brings only what didn’t come over."
                 )
-                HStack {
+                HStack(spacing: 7) {
                     Spacer()
-                    ImportButton(title: "Done", action: dismiss)
+                    ImportButton(title: "Done", primary: false, action: dismiss)
+                    ImportButton(title: "Try Again") { retry(result) }
                 }
             }
             .padding(28)

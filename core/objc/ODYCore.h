@@ -496,7 +496,7 @@ typedef NS_OPTIONS(NSInteger, ODYImportCategory) {
 @end
 
 // As ArcCore's import delegate, held until the import ends. A category that
-// ended with no error is in the profile and on disk.
+// ended with no error is in the profile, and history is on disk.
 @protocol ODYImportDelegate <NSObject>
 - (void)didImportCategoryStart:(ODYImportCategory)category;
 - (void)didImportCategoryEnd:(ODYImportCategory)category

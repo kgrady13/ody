@@ -100,14 +100,17 @@ bring along, or a folder to take everything in it. **Select All** takes
 them all and **Maybe Later** takes none. A folder's name opens and closes
 it. As in Arc, your choice becomes a pinned folder named **Imported From
 Chrome** (or Brave, or Edge) at the top of the Space, with its folders and
-icons but without the "Bookmarks bar" level. Bookmarklets and other
+icons but without the "Bookmarks bar" level. Folders nested deeper than
+the sidebar allows give way to the bookmarks inside them. Bookmarklets and other
 addresses that aren't web pages are left out. With an existing profile,
 the folder goes to the Space the window shows. If that Space is on
 another profile, it goes to the destination's first Space. Arc wasn't
 observed there, so that part is Ody's own.
 
 The sheet then closes. As in Arc, there is no result screen when
-everything came over. If something failed, Ody says so first.
+everything came over. If something failed, Ody says so first, and **Try
+Again** brings only what didn't come over, so history that did isn't
+added twice.
 
 As Arc does, the engine keeps the imported bookmarks in the profile's
 bookmark store, in a folder named after the browser, and empties that

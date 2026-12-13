@@ -41,7 +41,7 @@ struct ImportSourceProfile {
 };
 
 // The events ArcCore's import delegate gets. A category that ended with an
-// empty `error` is in the profile and on disk.
+// empty `error` is in the profile, and history is on disk.
 struct ImportDelegate {
   std::function<void(int category)> category_started;
   std::function<void(int category, const std::string& error)> category_ended;

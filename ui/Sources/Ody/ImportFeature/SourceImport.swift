@@ -20,10 +20,15 @@ struct SourceImport {
         let source: ImportSourceProfile
         let destination: UUID
         let space: UUID
-        let status: Status
+        /// The categories still to come over.
+        var failed: ImportCategories
         /// The engine's folder for this import, named after its source, and the source's root folders in it.
         var folder = ""
         var bookmarks: [BrowserImport.Item] = []
+
+        var status: Status {
+            failed.isEmpty ? .allSucceeded : failed == source.supportedCategories ? .allFailed : .someSucceeded
+        }
     }
 
     let source: ImportSourceProfile
@@ -86,32 +91,49 @@ struct SourceImport {
             throw error
         }
 
-        let context = engine.browserContext(id: id)
-        // As Arc: the engine's bookmark store is emptied before an import, and keeps it after.
-        if source.supportedCategories.contains(.bookmarks) { context.clearBookmarks() }
-        let finished = await store.importHistory.run(
-            source.supportedCategories, from: source, to: id, job: job, engine: engine)
-        var result = Result(
-            source: source, destination: id, space: space,
-            status: finished == source.supportedCategories
-                ? .allSucceeded : finished.isEmpty ? .allFailed : .someSucceeded)
-        if finished.contains(.bookmarks), let folder = await context.importedBookmarksTree().first(where: \.isFolder) {
-            result.folder = folder.title
-            result.bookmarks = folder.children.compactMap(BrowserImport.Item.init(bookmark:))
-        }
-        return result
+        return await Result(source: source, destination: id, space: space, failed: source.supportedCategories)
+            .importing(job: job, store: store, engine: engine)
     }
 }
 
 extension SourceImport.Result {
+    @MainActor
+    fileprivate func importing(
+        job: ImportHistory.Job?, store: SidebarStore, engine: any BrowserApplication
+    ) async -> Self {
+        let context = engine.browserContext(id: destination)
+        // As Arc: the engine's bookmark store is emptied before an import, and keeps it after.
+        if failed.contains(.bookmarks) { context.clearBookmarks() }
+        let finished = await store.importHistory.run(failed, from: source, to: destination, job: job, engine: engine)
+        var result = self
+        result.failed.subtract(finished)
+        if finished.contains(.bookmarks), let folder = await context.importedBookmarksTree().first(where: \.isFolder) {
+            result.folder = folder.title
+            result.bookmarks = folder.children.flatMap { BrowserImport.Item.bookmarks($0) }
+        }
+        return result
+    }
+
+    /// Ody's own: a second go brings only what failed, since the engine would add history that came a second time.
+    @MainActor
+    func retrying(in store: SidebarStore, engine: any BrowserApplication) async -> Self {
+        guard store.canImport, store.importDestinations(in: engine).contains(where: { $0.id == destination }) else {
+            return self
+        }
+        let job = store.importHistory.pending.first { $0.profile == source && $0.destination == destination }
+        return await importing(job: job, store: store, engine: engine)
+    }
+
     /// As Arc: the chosen bookmarks in a pinned folder at the top of the Space, titled as the engine's folder, with
     /// their own folders but without the source's root folder. They get the icons the import brought.
+    /// False when no Space of the destination is left to hold them: other windows stay usable under the picker.
     @MainActor
-    func pin(_ chosen: Set<UUID>, in store: SidebarStore, engine: any BrowserApplication) async {
+    func pin(_ chosen: Set<UUID>, in store: SidebarStore, engine: any BrowserApplication) async -> Bool {
         let items = bookmarks.flatMap { $0.keeping(chosen)?.children ?? [] }
-        guard !items.isEmpty else { return }
+        guard !items.isEmpty else { return true }
+        let spaces = store.state.spaces.filter { $0.profileID == destination }
+        guard let root = (spaces.first { $0.id == space } ?? spaces.first)?.pinnedRootID else { return false }
         store.edit { state in
-            guard let root = state.space(space)?.pinnedRootID else { return }
             let pinned = SidebarFolder(id: UUID(), title: folder)
             state.tree.insert(SidebarItem(id: pinned.id, kind: .folder(pinned)), into: root, at: 0)
             for item in items { item.append(to: pinned.id, in: &state.tree) }
@@ -121,20 +143,21 @@ extension SourceImport.Result {
             guard let url = tab.url, let icon = await context.favicon(forPageAt: url) else { continue }
             store.setSavedFavicon(tab.id, icon)
         }
+        return true
     }
 }
 
 extension BrowserImport.Item {
-    init?(bookmark: BookmarkTreeNode) {
-        if bookmark.isFolder {
-            let folder = SidebarFolder(id: UUID(), title: bookmark.title)
-            self.init(
-                id: folder.id, kind: .folder(folder), children: bookmark.children.compactMap(Self.init(bookmark:)))
-        } else if let url = bookmark.url, let tab = Self.tab(url.absoluteString, title: bookmark.title) {
-            self = tab
-        } else {
-            return nil
+    /// As the Arc import: a folder past the sidebar's depth gives way to what it holds. A source's root folder
+    /// counts for the pinned folder that takes its place.
+    static func bookmarks(_ node: BookmarkTreeNode, depth: Int = 0) -> [Self] {
+        guard node.isFolder else {
+            return node.url.flatMap { tab($0.absoluteString, title: node.title) }.map { [$0] } ?? []
         }
+        let children = node.children.flatMap { bookmarks($0, depth: depth + 1) }
+        guard depth < SidebarState.maxFolderDepth else { return children }
+        let folder = SidebarFolder(id: UUID(), title: node.title)
+        return [Self(id: folder.id, kind: .folder(folder), children: children)]
     }
 
     var ids: [UUID] { [id] + children.flatMap(\.ids) }
