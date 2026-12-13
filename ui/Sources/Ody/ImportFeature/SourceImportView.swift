@@ -18,6 +18,8 @@ enum ImportColor {
     static let later = dynamic(0xFFFFFF, 0x302F63)
     static let laterBorder = dynamic(0xDCDCDC, 0x5C59A8)
     static let disabled = dynamic(0xE9EBFD, 0x1C1D4F)
+    /// Arc's line asking to quit the browser, as captured: outside sRGB.
+    static let quit = Color(nsColor: NSColor(displayP3Red: 0.843, green: 0.282, blue: 0.027, alpha: 1))
     /// The bookmark list is white in both appearances.
     static let listRule = Color(nsColor: NSColor(white: 0.9, alpha: 1))
     static let listText = Color(nsColor: NSColor(white: 0.153, alpha: 1))
@@ -43,11 +45,13 @@ struct ImportButton: View {
     let title: String
     var primary = true
     var isEnabled = true
+    /// Return for the primary button and Escape for the other.
+    var hasKey = true
     let action: () -> Void
 
     var body: some View {
         DialogButtonView(
-            title: title, kind: primary ? .primary : .cancel, isEnabled: isEnabled,
+            title: title, kind: primary ? .primary : hasKey ? .cancel : .auxiliary, isEnabled: isEnabled,
             fillColor: primary ? (isEnabled ? ImportColor.accent : ImportColor.disabled) : ImportColor.later,
             borderColor: primary ? .clear : ImportColor.laterBorder, showsKeyHint: false, height: 37, action: action)
     }
@@ -110,18 +114,23 @@ struct ImportSourceStep: View {
     @State private var profiles: [ImportSourceProfile] = []
     @State private var profile: ImportSourceProfile?
     @State private var loading: Task<Void, Never>?
+    /// Whether the app to quit runs, nil until the workspace has said.
+    @State private var isRunning: Bool?
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 16) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 62, height: 62)
                     .padding(.bottom, 1)
-                Text("Import from your old browser").font(.system(size: 17, weight: .bold))
+                Text("Import from your old browser").font(.system(size: 17, weight: .bold)).frame(height: 21)
                 Group {
                     Text("Import everything you need from your old browser to hit the ground running with Ody.")
                     if let blurb { Text(blurb) }
+                    if isRunning == true, case .source(let source) = card {
+                        Text("Quit \(source.browser.name) to continue importing").foregroundStyle(ImportColor.quit)
+                    }
                 }
-                .font(.system(size: 16)).foregroundStyle(ImportColor.body)
+                .font(.system(size: 16)).lineSpacing(4).foregroundStyle(ImportColor.body)
                 .frame(width: 250, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                 if hasUnfinishedHistory {
                     Button("Retry unfinished history…", action: showUnfinishedHistory).buttonStyle(.link)
@@ -153,12 +162,21 @@ struct ImportSourceStep: View {
         }
         .frame(width: 580, height: 454)
         .background(ImportColor.sheet)
+        // As Arc, which looks on this step only.
+        .task(id: appToQuit) {
+            guard let appToQuit else { return }
+            for await running in WorkspaceClient.isApplicationRunning(appToQuit) { isRunning = running }
+        }
+    }
+
+    private var appToQuit: String? {
+        if case .source(let source) = card { source.browser.appToQuit } else { nil }
     }
 
     private var choice: Choice? {
         switch card {
         case .arc: .arc
-        case .source: profile.map(Choice.profile)
+        case .source: appToQuit == nil || isRunning == false ? profile.map(Choice.profile) : nil
         case nil: nil
         }
     }
@@ -236,6 +254,7 @@ struct ImportSourceStep: View {
         card = value
         profiles = []
         profile = nil
+        isRunning = nil
         loading?.cancel()
         guard case .source(let source) = value else { return }
         loading = Task {
@@ -391,7 +410,8 @@ struct SourceImportView: View {
             do {
                 let result = try await plan.apply(to: store, engine: engine, currentSpace: currentSpace(), show: open)
                 self.result = result
-                if !result.bookmarks.isEmpty {
+                // As Arc: bookmarks macOS kept from the importer get the picker too, with nothing in it.
+                if !result.bookmarks.isEmpty || result.unreadable.contains(.bookmarks) {
                     step = .bookmarks
                 } else if result.status == .allSucceeded {
                     dismiss()

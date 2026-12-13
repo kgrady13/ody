@@ -431,10 +431,20 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
         guard let window = model.window, window.attachedSheet == nil else { return }
         model.bringToFront()
         importWindow = window
-        DialogSheet.present(on: window, onDismiss: { [weak self] in self?.importWindow = nil }) { dismiss in
+        // AppKit doesn't quit under a sheet, so the import's restart closes it first.
+        var relaunches = false
+        let ended = { [weak self] in
+            self?.importWindow = nil
+            if relaunches { Self.relaunch() }
+        }
+        DialogSheet.present(on: window, onDismiss: ended) { dismiss in
             BrowserImportView(
                 store: store, engine: engine, currentSpace: { [weak model] in model?.selectedSpaceID },
-                dismiss: dismiss
+                dismiss: dismiss,
+                relaunch: {
+                    relaunches = true
+                    dismiss()
+                }
             ) { [weak model] id in
                 model?.closeCommandBar()
                 model?.exitLibrary()

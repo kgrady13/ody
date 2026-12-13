@@ -7,10 +7,12 @@ struct BrowserImportView: View {
     let engine: any BrowserApplication
     let currentSpace: () -> UUID?
     let dismiss: () -> Void
+    let relaunch: () -> Void
     let open: (UUID) -> Void
 
     private enum Step {
-        case browser, other(ImportSourceProfile), unfinished, source, spaces, review, done(BrowserImport.Result)
+        case browser, fullDiskAccess(ImportSourceProfile), other(ImportSourceProfile), unfinished, source, spaces,
+            review, done(BrowserImport.Result)
     }
     @State private var step = Step.browser
     /// Nil until the engine has listed them.
@@ -28,6 +30,8 @@ struct BrowserImportView: View {
         Group {
             switch step {
             case .browser: browser
+            case .fullDiskAccess(let profile):
+                FullDiskAccessView(dismiss: dismiss, next: { step = .other(profile) }, restart: relaunch)
             case .other(let profile):
                 SourceImportView(
                     source: profile, store: store, engine: engine, currentSpace: currentSpace, dismiss: dismiss,
@@ -40,7 +44,7 @@ struct BrowserImportView: View {
                     case .spaces: spaces
                     case .review: review
                     case .done(let result): done(result)
-                    case .browser, .other: EmptyView()
+                    case .browser, .fullDiskAccess, .other: EmptyView()
                     }
                     if let error {
                         Text(error).foregroundStyle(DialogColor.error).fixedSize(horizontal: false, vertical: true)
@@ -82,7 +86,11 @@ struct BrowserImportView: View {
                 error = nil
                 switch choice {
                 case .arc: step = .source
-                case .profile(let profile): step = .other(profile)
+                case .profile(let profile):
+                    // As Arc: asked for only when the probe finds Safari's files out of reach.
+                    step =
+                        profile.browser == .safari && !FullDiskAccessAuthorizer.isAuthorized
+                        ? .fullDiskAccess(profile) : .other(profile)
                 }
             }
         } else {

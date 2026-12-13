@@ -132,7 +132,8 @@ struct BrowserImport {
                 {
                     job.categories.subtract(
                         await store.importHistory.run(
-                            job.categories, from: source, to: job.destination, job: job, engine: engine))
+                            job.categories, from: source, to: job.destination, job: job, engine: engine
+                        ).finished)
                 }
                 if job.categories.isEmpty { result.addedHistory = true } else { result.history.append(job) }
             }

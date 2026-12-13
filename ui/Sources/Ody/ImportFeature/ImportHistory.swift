@@ -73,17 +73,24 @@ final class ImportHistory {
         pending.append(job)
     }
 
-    /// Has the engine import `categories` into `destination` and returns those that ended without an error. What
-    /// `job` still owed is saved as each of its categories ends.
+    /// Has the engine import `categories` into `destination` and returns those that ended without an error, and
+    /// those whose file macOS kept from the importer. What `job` still owed is saved as each of its categories ends.
     func run(
         _ categories: ImportCategories, from source: ImportSourceProfile, to destination: UUID, job: Job?,
         engine: any BrowserApplication
-    ) async -> ImportCategories {
+    ) async -> (finished: ImportCategories, unreadable: ImportCategories) {
         var finished: ImportCategories = []
+        var unreadable: ImportCategories = []
         var owed = job?.categories ?? []
         running.insert(destination)
         for await event in engine.browserContext(id: destination).importData(from: source, categories: categories) {
-            guard case .categoryEnded(let category, nil) = event else { continue }
+            guard case .categoryEnded(let category, let error) = event else { continue }
+            if let error {
+                // The Arc app's pattern for the engine's text.
+                let pattern = #/Safari [a-z]+ database is unreadable for the importer. Database path: (.*)/#
+                if error.contains(pattern) { unreadable.formUnion(category) }
+                continue
+            }
             finished.formUnion(category)
             if let job, !owed.isDisjoint(with: category) {
                 owed.subtract(category)
@@ -91,7 +98,7 @@ final class ImportHistory {
             }
         }
         running.remove(destination)
-        return finished
+        return (finished, unreadable)
     }
 
     // A marker left on disk would drop a committed job once its Space is deleted, so try again before the next
