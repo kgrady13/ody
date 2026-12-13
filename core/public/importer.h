@@ -17,7 +17,7 @@ namespace ody {
 // ArcCore's import items, by the bits its importer takes. Chromium keeps 90
 // days of history, so the older item ends there.
 enum ImportCategory {
-  kImportBookmarks = 1 << 1,          // With their favicons.
+  kImportBookmarks = 1 << 1,          // With favicons, except Safari's.
   kImportRecentHistory = 1 << 9,      // The last 30 days.
   kImportNotRecentHistory = 1 << 10,  // What is older.
 };
@@ -61,13 +61,15 @@ struct BookmarkTreeNode {
 void AvailableImportSources(
     std::function<void(std::vector<ImportSource>)> done);
 
-// The profiles in the data folder of the source `source_id`.
+// The profiles of the source `source_id`: those in a Chromium-family
+// browser's data folder, or Safari's one, whose `source_path` is the user's
+// Library.
 void LoadImportSourceProfiles(
     int source_id,
     std::function<void(std::vector<ImportSourceProfile>)> done);
 
-// Imports `categories` from the Chromium-family profile folder `source_path`
-// of importer type `source_type` into the app profile `profile_id`. Chromium's
+// Imports `categories` from the source profile at `source_path` of importer
+// type `source_type` into the app profile `profile_id`. Chromium's
 // importer host reads the source in a utility process and writes through its
 // profile writer; bookmarks go to the profile's bookmark model.
 void ImportData(const std::string& profile_id,

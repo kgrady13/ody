@@ -9,7 +9,6 @@
 #include <utility>
 #include <vector>
 
-#include "base/files/file.h"
 #include "base/files/file_util.h"
 #include "base/files/scoped_temp_dir.h"
 #include "base/json/json_reader.h"
@@ -22,6 +21,7 @@
 #include "components/user_data_importer/common/imported_bookmark_entry.h"
 #include "components/user_data_importer/common/importer_url_row.h"
 #include "components/user_data_importer/content/favicon_reencode.h"
+#include "ody/utility/importer/database_copy.h"
 #include "sql/database.h"
 #include "sql/statement.h"
 #include "ui/base/page_transition_types.h"
@@ -31,31 +31,6 @@ namespace ody {
 namespace {
 
 inline constexpr sql::Database::Tag kDatabaseTag{"ChromeImporter"};
-
-// ArcCore copies History alone. Ody's own: a running or crashed source keeps
-// what it has not settled in the journal or write-ahead log beside it, so
-// those come along, and a copy taken while any of them changed is refused.
-bool CopyDatabase(const base::FilePath& source, const base::FilePath& copy) {
-  static constexpr const char* kSuffixes[] = {"", "-journal", "-wal"};
-  auto stamps = [&source] {
-    std::vector<std::pair<int64_t, base::Time>> stamps;
-    for (const char* suffix : kSuffixes) {
-      base::File::Info info;
-      base::GetFileInfo(base::FilePath(source.value() + suffix), &info);
-      stamps.emplace_back(info.size, info.last_modified);
-    }
-    return stamps;
-  };
-  const auto before = stamps();
-  for (const char* suffix : kSuffixes) {
-    const base::FilePath file(source.value() + suffix);
-    if (base::PathExists(file) &&
-        !base::CopyFile(file, base::FilePath(copy.value() + suffix))) {
-      return false;
-    }
-  }
-  return stamps() == before;
-}
 
 // The names ArcCore's importer gives the folder that holds a source's
 // bookmarks.

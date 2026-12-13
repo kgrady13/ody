@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "base/apple/foundation_util.h"
 #include "base/base_paths.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
@@ -42,8 +43,9 @@
 namespace ody {
 namespace {
 
-// ArcCore's catalogue rows for the sources Ody reads: its source id, importer
-// type, the app's bundle id and its data folder in Application Support.
+// ArcCore's catalogue rows for the sources Ody reads, in its order: its source
+// id, importer type, the app's bundle id and, for a Chromium-family browser,
+// its data folder in Application Support.
 struct Source {
   int id;
   user_data_importer::ImporterType type;
@@ -56,6 +58,7 @@ constexpr Source kSources[] = {
      "BraveSoftware/Brave-Browser"},
     {3, user_data_importer::TYPE_EDGE_CHROMIUM, "com.microsoft.edgemac",
      "Microsoft Edge"},
+    {8, user_data_importer::TYPE_SAFARI, "com.apple.Safari", nullptr},
     {10, user_data_importer::TYPE_DIA, "company.thebrowser.dia",
      "Dia/User Data"},
 };
@@ -73,18 +76,39 @@ std::vector<ImportSource> AvailableSources() {
   return sources;
 }
 
-std::vector<ImportSourceProfile> SourceProfiles(int source_id) {
+// As ArcCore's Safari detection: one profile, the user's Library, with the
+// items whose file is there. The files are looked for and not read, so Safari
+// is offered before the app has Full Disk Access.
+std::vector<ImportSourceProfile> SafariProfiles() {
+  const base::FilePath library = base::apple::GetUserLibraryPath();
+  const base::FilePath safari = library.Append("Safari");
+  ImportSourceProfile profile;
+  profile.name = "Safari";
+  profile.type = user_data_importer::TYPE_SAFARI;
+  profile.source_path = library.value();
+  if (base::PathExists(safari.Append("Bookmarks.plist"))) {
+    profile.supported_categories |= kImportBookmarks;
+  }
+  if (base::PathExists(safari.Append("History.db"))) {
+    profile.supported_categories |=
+        kImportRecentHistory | kImportNotRecentHistory;
+  }
+  if (!profile.supported_categories) {
+    return {};
+  }
+  return {profile};
+}
+
+std::vector<ImportSourceProfile> ChromiumProfiles(const Source& source) {
   std::vector<ImportSourceProfile> profiles;
-  const Source* source = std::ranges::find(kSources, source_id, &Source::id);
   base::FilePath data;
   std::string contents;
-  if (source == std::end(kSources) ||
-      !base::PathService::Get(base::DIR_APP_DATA, &data) ||
+  if (!base::PathService::Get(base::DIR_APP_DATA, &data) ||
       !base::ReadFileToString(
-          data.Append(source->folder).AppendASCII("Local State"), &contents)) {
+          data.Append(source.folder).AppendASCII("Local State"), &contents)) {
     return profiles;
   }
-  data = data.Append(source->folder);
+  data = data.Append(source.folder);
   std::optional<base::DictValue> state =
       base::JSONReader::ReadDict(contents, base::JSON_PARSE_RFC);
   const base::DictValue* cache =
@@ -116,11 +140,19 @@ std::vector<ImportSourceProfile> SourceProfiles(int source_id) {
     if (const std::string* user = info->FindString("user_name")) {
       profile.profile_name = *user;
     }
-    profile.type = source->type;
+    profile.type = source.type;
     profile.source_path = path.value();
     profiles.push_back(std::move(profile));
   }
   return profiles;
+}
+
+std::vector<ImportSourceProfile> SourceProfiles(int source_id) {
+  const Source* source = std::ranges::find(kSources, source_id, &Source::id);
+  if (source == std::end(kSources)) {
+    return {};
+  }
+  return source->folder ? ChromiumProfiles(*source) : SafariProfiles();
 }
 
 // Runs `done` with the profile's bookmark model once it has loaded, and owns
