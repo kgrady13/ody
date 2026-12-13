@@ -71,12 +71,45 @@ The sheets use Arc's wording, sizes and colours as measured in light
 appearance. The dark colours are Ody's own, and so are the symbols in place of
 Arc's mascot art. Each Space card shows its Space's theme.
 
+## Import from Chrome, Brave or Edge
+
+Choose **Ody ▸ Import from Another Browser…** and pick the browser. As in
+Arc, Ody lists a browser when its app is installed on this Mac. Arc is
+always listed and has [its own steps](#import-from-arc).
+
+If the browser has several profiles, choose one. Then choose where it
+goes: an existing Ody profile, or **Create a New Profile**, which also
+creates a new Space for it. Ody imports the profile's browsing history
+and bookmarks and leaves the other browser unchanged. It can stay open.
+
+**History** comes over as described under [Import from Arc](#import-from-arc):
+every visit from the last 90 days that ended a navigation. Importing the
+same profile again adds its visits a second time. If history fails,
+**Retry History** appears the next time you open the import.
+
+**Bookmarks** come next. Tick the ones to bring along, or a folder to
+take everything in it. **Select All** takes them all and **Maybe Later**
+takes none. As in Arc, your choice becomes a pinned folder named
+**Imported From Chrome** (or Brave, or Edge) at the top of the Space,
+with its folders and icons. Bookmarklets and other addresses that aren't
+web pages are left out. With an existing profile, the folder goes to the
+Space you have open if it uses that profile, otherwise to the profile's
+first Space. Arc's choice there is unknown, so this one is Ody's own.
+
+As Arc does, the engine reads the bookmarks into the profile's bookmark
+store and Ody reads them back for the picker. Ody has no bookmarks of its
+own, so it empties that store before each import and again once you have
+chosen.
+
+Passwords, cookies, extensions, saved cards and open tabs stay in the
+other browser.
+
 ## Import from Arc
 
-Choose **Ody ▸ Import from Another Browser…**. On a fresh installation,
-Ody offers this when it finds a local Arc sidebar. Continue to read the
-sidebar or choose a saved `StorableSidebar.json` or dated copy. Ody reads
-the file locally and leaves Arc unchanged.
+Choose **Ody ▸ Import from Another Browser…** and pick Arc. On a fresh
+installation, Ody opens the import when it finds a local Arc sidebar.
+Continue to read the sidebar or choose a saved `StorableSidebar.json` or
+dated copy. Ody reads the file locally and leaves Arc unchanged.
 
 Expand a Space to preview its tabs. Pick the Spaces to bring over and
 whether to include Favorites and unpinned tabs. Each Arc profile gets a
