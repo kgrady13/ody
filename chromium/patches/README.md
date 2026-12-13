@@ -46,6 +46,7 @@ can't live in `//ody` (`core/`). Every patch is rebased at each Chromium update,
 | 0045 | Checks the screen and Core Video display before reusing, starting or dispatching a Mac display link, as ArcCore does. Each start posts to its own weak receiver so late ticks cannot reach a replacement link or a compositor in teardown. Ody lets Viz and GPU presentation reacquire the link or fall back when the screen disappears |
 | 0046 | Lets an embedder take a history swipe the page's own history can't, as ArcCore's `CanExternallyNavigate` and `WillExternallyNavigate` do. The swiper's delegate asks the embedder when the page has nowhere to go that way, and tells it when a swipe it allowed ends. Ody closes an opened tab back to its opener this way, as Arc's app does |
 | 0047 | On macOS, as in Arc, GPU crashes trigger fallback only while hardware acceleration is active. A failed initialization with no mode left no longer asks Chromium to advance past the last mode and terminate the browser |
+| 0048 | Commits imported history before Ody reports success so quitting immediately keeps the new visits. Chromium delays ordinary writes for ten seconds and only the history backend can commit them on macOS |
 
 `devtools-frontend/` holds the series for the DevTools frontend, a repository of its own at
 `third_party/devtools-frontend/src`, applied the same way on its own `ody-patches` branch on the revision Chromium's DEPS

@@ -193,6 +193,7 @@ import AppKit
     @objc(setSiteSetting:to:forURL:) func setSiteSetting(_ type: Int, to value: Int, for url: URL)
     @objc(loadDocumentAtURL:completion:)
     func loadDocument(at url: URL, completion: @escaping (String, Int, Data?) -> Void)
+    @objc(importHistory:completion:) func importHistory(_ pages: [NSObject], completion: @escaping (Int) -> Void)
     /// `ODYHistoryEntry`s, which Swift can't check against `CoreHistoryEntry`.
     @objc(queryHistoryWithSearchText:maxResults:completion:)
     func queryHistory(searchText: String, maxResults: Int, completion: @escaping ([NSObject]) -> Void)

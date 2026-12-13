@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: denchiklut <ollylut@gmail.com>
+Date: Sat, 12 Dec 2026 23:43:57 -0700
+Subject: [PATCH] fix: commit imported history before reporting success
+
+---
+ components/history/core/browser/history_backend.cc | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/components/history/core/browser/history_backend.cc b/components/history/core/browser/history_backend.cc
+index 3e80dd0c38cc5ff97224d091266607b0c7ea9a0c..b17ac6bfa7920c214c6c5c5c7f89afec78777e57 100644
+--- a/components/history/core/browser/history_backend.cc
++++ b/components/history/core/browser/history_backend.cc
+@@ -1615,6 +1615,12 @@ void HistoryBackend::AddPagesWithDetails(const URLRows& urls,
+   // TODO(brettw) bug 1140015: Add an "add page" notification so the history
+   // views can keep in sync.
+   NotifyURLsModified(changed_urls, /*is_from_expiration=*/false);
++  // Ody can quit as soon as the importer reports success, before the delayed
++  // commit runs.
++  if (visit_source == SOURCE_OS_MIGRATION_IMPORTED) {
++    Commit();
++    return;
++  }
+   ScheduleCommit();
+ }
+ 

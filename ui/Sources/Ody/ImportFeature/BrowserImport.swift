@@ -34,6 +34,7 @@ struct BrowserImport {
         let id = UUID()
         let name: String
         var favorites: [Item] = []
+        var history: URL?
         var destination: UUID?
         var newName = ""
 
@@ -57,6 +58,7 @@ struct BrowserImport {
     var selected: Set<String> = []
     var includeFavorites = true
     var includeUnpinned = true
+    var includeHistory = true
 
     var selectedSpaces: [Space] { spaces.filter { selected.contains($0.id) } }
     var selectedProfiles: [Profile] {
@@ -113,8 +115,35 @@ struct BrowserImport {
         return nil
     }
 
+    struct Result {
+        let firstSpace: UUID
+        var history: [(source: URL, destination: UUID, name: String)] = []
+        var addedPages: Int?
+
+        // History belongs to the engine. Only start after the sidebar commits, and retry just the failed profiles.
+        @MainActor
+        func importingHistory(to store: SidebarStore, engine: any BrowserApplication) async -> Self {
+            var result = self
+            result.history = []
+            for job in history {
+                do {
+                    try await ChromiumHistory.read(job.source) { pages in
+                        guard !store.quitting, store.state.profile(job.destination) != nil,
+                            let count = await engine.browserContext(id: job.destination).importHistory(pages)
+                        else { throw ImportError.history }
+                        result.addedPages = (result.addedPages ?? 0) + count
+                    }
+                    if result.addedPages == nil { result.addedPages = 0 }
+                } catch {
+                    result.history.append(job)
+                }
+            }
+            return result
+        }
+    }
+
     @MainActor
-    func apply(to store: SidebarStore, engine: any BrowserApplication) async throws -> UUID {
+    func apply(to store: SidebarStore, engine: any BrowserApplication) async throws -> Result {
         guard store.canImport else { throw ImportError.save }
         guard !selectedSpaces.isEmpty, problem(existing: store.importDestinations(in: engine)) == nil else {
             throw ImportError.destination
@@ -157,7 +186,13 @@ struct BrowserImport {
             try store.commitImport(state)
             for (_, id) in newProfiles { SiteSearchMigrations.seed(engine.browserContext(id: id)) }
             if let id = newProfiles.last?.id { store.didCreateProfile(id) }
-            return state.spaces[firstIndex].id
+            var result = Result(firstSpace: state.spaces[firstIndex].id)
+            if includeHistory {
+                for (profile, id) in destinations {
+                    if let source = profile.history { result.history.append((source, id, profile.name)) }
+                }
+            }
+            return result
         } catch {
             if !store.quitting {
                 do {
@@ -172,7 +207,7 @@ struct BrowserImport {
 }
 
 enum ImportError: LocalizedError {
-    case invalid, version, noLinks, destination, profile, save, cleanup
+    case invalid, version, noLinks, destination, profile, save, cleanup, history
 
     var errorDescription: String? {
         switch self {
@@ -183,6 +218,7 @@ enum ImportError: LocalizedError {
         case .profile: "Ody couldn’t create a Profile. Your sidebar hasn’t changed."
         case .save: "Ody couldn’t save the import. Your sidebar hasn’t changed."
         case .cleanup: "Ody couldn’t finish cleaning up the last import. Restart Ody to try again."
+        case .history: "Ody couldn’t import browsing history."
         }
     }
 }

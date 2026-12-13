@@ -157,6 +157,18 @@ final class StubBrowserContext: BrowserContext {
         visits.insert(entry, at: 0)
     }
 
+    func importHistory(_ pages: [ImportedHistoryPage]) async -> Int? {
+        guard !isIncognito else { return nil }
+        var known = Set(visits.map(\.url))
+        let count = visits.count
+        for page in pages {
+            guard let url = URL(string: page.url), known.insert(url).inserted else { continue }
+            visits.append(HistoryEntry(url: url, title: page.title, visitTime: page.visitTime))
+        }
+        visits.sort { ($0.visitTime ?? .distantPast) > ($1.visitTime ?? .distantPast) }
+        return visits.count - count
+    }
+
     func history(matching text: String, maxResults: Int) async -> [HistoryEntry] {
         let words = text.lowercased().split { !$0.isLetter && !$0.isNumber }
         let found = (parent?.visits ?? visits).lazy.filter { page in
