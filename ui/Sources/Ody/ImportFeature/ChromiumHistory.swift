@@ -132,10 +132,15 @@ struct ChromiumHistory: Codable, Equatable {
         guard sqlite3_open_v2(copy.path, &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_NOFOLLOW, nil) == SQLITE_OK else {
             throw ImportError.history
         }
+        // A page opened in Arc again since the request keeps its last visit from before it.
         let query = """
-            SELECT url, title, last_visit_time, visit_count, typed_count FROM urls
-            WHERE hidden = 0 AND visit_count > 0 AND last_visit_time BETWEEN ? AND ?
-            ORDER BY last_visit_time DESC
+            SELECT url, title,
+                CASE WHEN last_visit_time <= ?2 THEN last_visit_time ELSE
+                    (SELECT MAX(visit_time) FROM visits WHERE visits.url = urls.id AND visit_time <= ?2)
+                END AS visited, visit_count, typed_count
+            FROM urls
+            WHERE hidden = 0 AND visit_count > 0 AND last_visit_time >= ?1 AND visited BETWEEN ?1 AND ?2
+            ORDER BY visited DESC
             """
         var statement: OpaquePointer?
         defer { sqlite3_finalize(statement) }
@@ -155,10 +160,10 @@ struct ChromiumHistory: Codable, Equatable {
                 if !batch.isEmpty { try await add(batch) }
                 return
             case SQLITE_ROW:
-                guard let text = sqlite3_column_text(statement, 0),
-                    let url = URL(string: String(cString: text), encodingInvalidCharacters: false),
-                    ["http", "https"].contains(url.scheme?.lowercased()), url.host?.isEmpty == false,
-                    url.user == nil, url.password == nil
+                // Chromium keeps [ ] | { } ^ unescaped, which a strict parse rejects. The engine checks the address again.
+                guard let address = sqlite3_column_text(statement, 0).map({ String(cString: $0) }),
+                    let url = URL(string: address), ["http", "https"].contains(url.scheme?.lowercased()),
+                    url.host?.isEmpty == false, url.user == nil, url.password == nil
                 else { continue }
                 let title = sqlite3_column_text(statement, 1).map { String(cString: $0) } ?? ""
                 let time = Date(timeIntervalSince1970: Double(sqlite3_column_int64(statement, 2) - epoch) / 1_000_000)
@@ -166,7 +171,7 @@ struct ChromiumHistory: Codable, Equatable {
                 let typed = Int32(clamping: sqlite3_column_int64(statement, 4))
                 batch.append(
                     ImportedHistoryPage(
-                        url: url.absoluteString, title: title, visitTime: time,
+                        url: address, title: title, visitTime: time,
                         visitCount: visits, typedCount: min(visits, max(0, typed))))
                 if batch.count == 500 {
                     try await add(batch)
