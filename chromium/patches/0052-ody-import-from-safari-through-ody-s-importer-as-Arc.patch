@@ -1,0 +1,59 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: denchiklut <ollylut@gmail.com>
+Date: Sun, 13 Dec 2026 15:49:56 -0700
+Subject: [PATCH] ody: import from safari through //ody's importer, as ArcCore
+ reads its history
+
+---
+ chrome/utility/importer/importer_creator.cc          | 3 ++-
+ components/history/core/browser/history_backend.cc   | 3 ++-
+ tools/metrics/histograms/metadata/sql/histograms.xml | 1 +
+ 3 files changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/chrome/utility/importer/importer_creator.cc b/chrome/utility/importer/importer_creator.cc
+index 4988a477cda80d3d47025b227a0cdda214080dfe..6bf5f51ce8695deb12431074b49073ba25e72910 100644
+--- a/chrome/utility/importer/importer_creator.cc
++++ b/chrome/utility/importer/importer_creator.cc
+@@ -19,6 +19,7 @@
+ #include "base/apple/foundation_util.h"
+ #include "chrome/utility/importer/safari_importer.h"
+ #include "ody/utility/importer/chrome_importer.h"
++#include "ody/utility/importer/safari_importer.h"
+ #endif
+ 
+ namespace importer {
+@@ -44,7 +45,7 @@ scoped_refptr<Importer> CreateImporterByType(
+ #endif
+ #if BUILDFLAG(IS_MAC)
+     case user_data_importer::TYPE_SAFARI:
+-      return new SafariImporter(base::apple::GetUserLibraryPath());
++      return new ody::SafariImporter(base::apple::GetUserLibraryPath());
+     case user_data_importer::TYPE_CHROME:
+     case user_data_importer::TYPE_EDGE_CHROMIUM:
+     case user_data_importer::TYPE_BRAVE:
+diff --git a/components/history/core/browser/history_backend.cc b/components/history/core/browser/history_backend.cc
+index b17ac6bfa7920c214c6c5c5c7f89afec78777e57..d52f40f2ab3b25ae879c6b7fc0a5421cbdc1ce37 100644
+--- a/components/history/core/browser/history_backend.cc
++++ b/components/history/core/browser/history_backend.cc
+@@ -1617,7 +1617,8 @@ void HistoryBackend::AddPagesWithDetails(const URLRows& urls,
+   NotifyURLsModified(changed_urls, /*is_from_expiration=*/false);
+   // Ody can quit as soon as the importer reports success, before the delayed
+   // commit runs.
+-  if (visit_source == SOURCE_OS_MIGRATION_IMPORTED) {
++  if (visit_source == SOURCE_OS_MIGRATION_IMPORTED ||
++      visit_source == SOURCE_SAFARI_IMPORTED) {
+     Commit();
+     return;
+   }
+diff --git a/tools/metrics/histograms/metadata/sql/histograms.xml b/tools/metrics/histograms/metadata/sql/histograms.xml
+index 5c6cbf5c45f481c9d9f44f7cdbed6b4f497a49cf..d671f0e35110dd346ba8baf7f03a48acfc715691 100644
+--- a/tools/metrics/histograms/metadata/sql/histograms.xml
++++ b/tools/metrics/histograms/metadata/sql/histograms.xml
+@@ -90,6 +90,7 @@ chromium-metrics-reviews@google.com.
+   <variant name="Recovery" summary="Recovery"/>
+   <variant name="ReplayTasks" summary="ReplayTasks"/>
+   <variant name="ReportingAndNEL" summary="ReportingAndNEL"/>
++  <variant name="SafariImporter" summary="SafariImporter"/>
+   <variant name="ServerCertificate" summary="ServerCertificate"/>
+   <variant name="SessionStorage" summary="SessionStorage, on-disk"/>
+   <variant name="SessionStorageEphemeral" summary="SessionStorage, in-memory"/>

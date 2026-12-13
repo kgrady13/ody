@@ -462,8 +462,8 @@ typedef NS_ENUM(NSInteger, ODYDownloadState) {
 // ArcCore's import items, by the bits its importer takes. Chromium keeps 90
 // days of history, so the older item ends there.
 typedef NS_OPTIONS(NSInteger, ODYImportCategory) {
-  ODYImportCategoryBookmarks = 1 << 1,          // With their favicons.
-  ODYImportCategoryRecentHistory = 1 << 9,      // The last 30 days.
+  ODYImportCategoryBookmarks = 1 << 1,      // With favicons, except Safari's.
+  ODYImportCategoryRecentHistory = 1 << 9,  // The last 30 days.
   ODYImportCategoryNotRecentHistory = 1 << 10,  // What is older.
 };
 
@@ -717,10 +717,9 @@ typedef NS_OPTIONS(NSInteger, ODYImportCategory) {
                completion:(void (^)(NSString* finalURL,
                                     NSInteger status,
                                     NSData* _Nullable body))completion;
-// Imports from a Chromium-family browser's profile folder, as ArcCore's import
-// call: Chromium's importer host reads the source in a utility process and
-// writes it to this profile, bookmarks to its bookmark model. Loads the
-// profile if needed.
+// Imports from a source profile, as ArcCore's import call: Chromium's importer
+// host reads the source in a utility process and writes it to this profile,
+// bookmarks to its bookmark model. Loads the profile if needed.
 - (void)importFromProfileAtPath:(NSString*)sourcePath
                      sourceType:(NSInteger)sourceType
                      categories:(ODYImportCategory)categories
@@ -779,7 +778,7 @@ typedef NS_OPTIONS(NSInteger, ODYImportCategory) {
 // same name.
 - (void)availableImportSources:
     (void (^)(NSArray<ODYImportSource*>* sources))completion;
-// The profiles in a source's data folder, as ArcCore's call of the same name.
+// A source's profiles, as ArcCore's call of the same name.
 - (void)loadImportSourceProfiles:(NSInteger)sourceID
                       completion:
                           (void (^)(NSArray<ODYImportSourceProfile*>* profiles))

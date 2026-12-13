@@ -95,6 +95,10 @@ source_set("ody") {
     "renderer/content_renderer_client.h",
     "utility/importer/chrome_importer.cc",
     "utility/importer/chrome_importer.h",
+    "utility/importer/database_copy.cc",
+    "utility/importer/database_copy.h",
+    "utility/importer/safari_importer.h",
+    "utility/importer/safari_importer.mm",
   ]
 
   # ChromeMainDelegate's sources live in //chrome:chrome_dll, which links this
