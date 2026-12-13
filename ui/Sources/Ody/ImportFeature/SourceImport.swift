@@ -14,6 +14,14 @@ extension ImportSource.Browser {
 
     /// As Arc: Safari is one profile, so its card lists none and the card is the choice.
     var listsProfiles: Bool { self != .safari }
+
+    /// As Arc: the bundle identifier of the app that has to be quit before its import, if it has.
+    var appToQuit: String? {
+        switch self {
+        case .safari: "com.apple.Safari"
+        case .chrome, .edge, .brave, .dia: nil
+        }
+    }
 }
 
 /// One profile of another browser on its way into an Ody profile, as Arc's `ImportProfile`.
@@ -27,12 +35,17 @@ struct SourceImport {
         let space: UUID
         /// The categories still to come over.
         var failed: ImportCategories
+        /// Those of them whose file macOS kept from the importer. Ody's own: such history stays pending, so the
+        /// first sheet's retry can bring it once the app has Full Disk Access.
+        var unreadable: ImportCategories = []
         /// The engine's folder for this import, named after its source, and the source's root folders in it.
         var folder = ""
         var bookmarks: [BrowserImport.Item] = []
 
+        /// As Arc, which shows no error for a file macOS keeps from the app: that alone is no failure.
         var status: Status {
-            failed.isEmpty ? .allSucceeded : failed == source.supportedCategories ? .allFailed : .someSucceeded
+            failed.subtracting(unreadable).isEmpty
+                ? .allSucceeded : failed == source.supportedCategories ? .allFailed : .someSucceeded
         }
     }
 
@@ -109,9 +122,11 @@ extension SourceImport.Result {
         let context = engine.browserContext(id: destination)
         // As Arc: the engine's bookmark store is emptied before an import, and keeps it after.
         if failed.contains(.bookmarks) { context.clearBookmarks() }
-        let finished = await store.importHistory.run(failed, from: source, to: destination, job: job, engine: engine)
+        let (finished, unreadable) = await store.importHistory.run(
+            failed, from: source, to: destination, job: job, engine: engine)
         var result = self
         result.failed.subtract(finished)
+        result.unreadable = unreadable
         if finished.contains(.bookmarks), let folder = await context.importedBookmarksTree().first(where: \.isFolder) {
             result.folder = folder.title
             result.bookmarks = folder.children.flatMap { BrowserImport.Item.bookmarks($0, depth: 1) }
