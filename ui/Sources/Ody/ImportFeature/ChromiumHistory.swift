@@ -160,7 +160,7 @@ struct ChromiumHistory: Codable, Equatable {
                 if !batch.isEmpty { try await add(batch) }
                 return
             case SQLITE_ROW:
-                // Chromium keeps [ ] | { } ^ unescaped, which a strict parse rejects. The engine checks the address again.
+                // Chromium keeps [ ] | { } ^ unescaped, which a strict parse rejects. The engine checks it again.
                 guard let address = sqlite3_column_text(statement, 0).map({ String(cString: $0) }),
                     let url = URL(string: address), ["http", "https"].contains(url.scheme?.lowercased()),
                     url.host?.isEmpty == false, url.user == nil, url.password == nil
