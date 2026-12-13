@@ -182,6 +182,12 @@ import AppKit
     func closeExtensionPopup()
 }
 
+@MainActor @objc protocol CoreImportDelegate: NSObjectProtocol {
+    @objc(didImportCategoryStart:) func didImportCategoryStart(_ category: Int)
+    @objc(didImportCategoryEnd:error:) func didImportCategoryEnd(_ category: Int, error: String?)
+    @objc(didImportEnd:) func didImportEnd(_ error: String?)
+}
+
 @MainActor @objc protocol CoreProfile: NSObjectProtocol {
     var downloads: CoreDownloads { get }
     var preferences: CorePreferences { get }
@@ -193,7 +199,8 @@ import AppKit
     @objc(setSiteSetting:to:forURL:) func setSiteSetting(_ type: Int, to value: Int, for url: URL)
     @objc(loadDocumentAtURL:completion:)
     func loadDocument(at url: URL, completion: @escaping (String, Int, Data?) -> Void)
-    @objc(importHistory:completion:) func importHistory(_ pages: [NSObject], completion: @escaping (Int) -> Void)
+    @objc(importFromProfileAtPath:categories:delegate:)
+    func importFromProfile(atPath path: String, categories: Int, delegate: CoreImportDelegate)
     /// `ODYHistoryEntry`s, which Swift can't check against `CoreHistoryEntry`.
     @objc(queryHistoryWithSearchText:maxResults:completion:)
     func queryHistory(searchText: String, maxResults: Int, completion: @escaping ([NSObject]) -> Void)

@@ -16,6 +16,7 @@
 #include "ody/public/engine.h"
 #include "ody/public/extensions.h"
 #include "ody/public/history.h"
+#include "ody/public/importer.h"
 #include "ody/public/page.h"
 #include "ody/public/preferences.h"
 #include "ody/public/profile_document.h"
@@ -2326,23 +2327,26 @@ class BrowserObserverBridge : public ody::Browser::Observer {
       });
 }
 
-- (void)importHistory:(NSArray<id<ODYImportedHistoryPage>>*)pages
-           completion:(void (^)(NSInteger))completion {
+- (void)importFromProfileAtPath:(NSString*)sourcePath
+                     categories:(ODYImportCategory)categories
+                       delegate:(id<ODYImportDelegate>)delegate {
+  auto error = [](const std::string& error) -> NSString* {
+    return error.empty() ? nil : base::SysUTF8ToNSString(error);
+  };
   if (_type != ody::BrowserContextType::kNormal) {
-    completion(-1);
+    [delegate didImportEnd:@"An incognito profile takes no import."];
     return;
   }
-  std::vector<ody::HistoryEntry> entries;
-  entries.reserve(pages.count);
-  for (id<ODYImportedHistoryPage> page in pages) {
-    entries.push_back({base::SysNSStringToUTF8(page.url),
-                       base::SysNSStringToUTF8(page.title),
-                       page.visitTime.timeIntervalSince1970, page.visitCount,
-                       page.typedCount});
-  }
-  void (^handler)(NSInteger) = [completion copy];
-  ody::ImportHistory(_identifier.UTF8String ?: "", std::move(entries),
-                     [handler](int added) { handler(added); });
+  ody::ImportData(
+      _identifier.UTF8String ?: "", base::SysNSStringToUTF8(sourcePath),
+      static_cast<int>(categories),
+      {[delegate](int category) { [delegate didImportCategoryStart:category]; },
+       [delegate, error](int category, const std::string& message) {
+         [delegate didImportCategoryEnd:category error:error(message)];
+       },
+       [delegate, error](const std::string& message) {
+         [delegate didImportEnd:error(message)];
+       }});
 }
 
 - (void)queryHistoryWithSearchText:(NSString*)searchText

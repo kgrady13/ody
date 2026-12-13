@@ -17,14 +17,7 @@ struct HistoryEntry {
   std::string url;
   std::string title;
   double visit_time;
-  int visit_count = 1;
-  int typed_count = 0;
 };
-
-// Returns the number of new URLs, or -1 if history is unavailable.
-void ImportHistory(const std::string& profile_id,
-                   std::vector<HistoryEntry> pages,
-                   std::function<void(int)> completion);
 
 // Chromium's history text search in the app profile `profile_id`, newest
 // first and at most `max_results`, as ArcCore's history query options ask it.

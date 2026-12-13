@@ -188,7 +188,7 @@ struct BrowserImportView: View {
         }
         if plan.includeHistory, plan.selectedProfiles.contains(where: { $0.history != nil }) {
             Text(
-                "Ody adds up to 90 days of history for the entire Profile, including unselected Spaces. Restoring the sidebar won’t undo it."
+                "Ody adds up to 90 days of history for the entire Profile, including unselected Spaces. Importing a Profile’s history again adds its visits a second time. Restoring the sidebar won’t undo it."
             )
             .font(.callout).foregroundStyle(DialogColor.body).fixedSize(horizontal: false, vertical: true)
         }
@@ -326,9 +326,7 @@ struct BrowserImportView: View {
         } else {
             DialogText(title: "Browsing history", message: "Your Spaces and Favorites haven’t changed.")
         }
-        if let count = result.addedPages {
-            Text("Added \(count) new \(count == 1 ? "page" : "pages") to browsing history.")
-        }
+        if result.addedHistory { Text("Browsing history imported.") }
         if !result.history.isEmpty {
             Text(
                 "Ody couldn’t import all history for \(result.history.map(\.name).joined(separator: ", ")). Quit Arc and check that the original Profiles are available."

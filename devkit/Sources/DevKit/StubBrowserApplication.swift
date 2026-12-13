@@ -157,16 +157,18 @@ final class StubBrowserContext: BrowserContext {
         visits.insert(entry, at: 0)
     }
 
-    func importHistory(_ pages: [ImportedHistoryPage]) async -> Int? {
-        guard !isIncognito else { return nil }
-        var known = Set(visits.map(\.url))
-        let count = visits.count
-        for page in pages {
-            guard let url = URL(string: page.url), known.insert(url).inserted else { continue }
-            visits.append(HistoryEntry(url: url, title: page.title, visitTime: page.visitTime))
+    func importData(fromProfileAt source: URL, categories: ImportCategories) -> AsyncStream<ImportEvent> {
+        // Nothing is read. A missing database fails as the engine's importer would.
+        let found = FileManager.default.fileExists(atPath: source.appendingPathComponent("History").path)
+        let error = found ? nil : "Unable to find the history database."
+        return AsyncStream { continuation in
+            for category in [ImportCategories.recentHistory, .notRecentHistory] where categories.contains(category) {
+                continuation.yield(.categoryStarted(category))
+                continuation.yield(.categoryEnded(category, error: error))
+            }
+            continuation.yield(.ended(error: nil))
+            continuation.finish()
         }
-        visits.sort { ($0.visitTime ?? .distantPast) > ($1.visitTime ?? .distantPast) }
-        return visits.count - count
     }
 
     func history(matching text: String, maxResults: Int) async -> [HistoryEntry] {

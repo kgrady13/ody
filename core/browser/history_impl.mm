@@ -3,24 +3,19 @@
 
 #import <AppKit/AppKit.h>
 
-#include <set>
 #include <utility>
 
 #include "base/functional/bind.h"
 #include "base/no_destructor.h"
 #include "base/strings/utf_string_conversions.h"
-#include "base/task/bind_post_task.h"
 #include "base/task/cancelable_task_tracker.h"
-#include "base/time/time.h"
 #include "chrome/browser/favicon/favicon_service_factory.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/favicon/core/favicon_service.h"
 #include "components/favicon_base/favicon_types.h"
-#include "components/history/core/browser/history_backend.h"
 #include "components/history/core/browser/history_service.h"
 #include "components/history/core/browser/history_types.h"
-#include "components/history/core/browser/url_database.h"
 #include "components/keyed_service/core/service_access_type.h"
 #include "ody/browser/profile_services.h"
 #include "ody/public/history.h"
@@ -36,70 +31,7 @@ base::CancelableTaskTracker& Tracker() {
   return *tracker;
 }
 
-void AddNewPages(std::vector<HistoryEntry> pages,
-                 base::OnceCallback<void(int)> done,
-                 history::HistoryBackend* backend,
-                 history::URLDatabase* db) {
-  if (!db) {
-    std::move(done).Run(-1);
-    return;
-  }
-  history::URLRows rows;
-  std::set<GURL> seen;
-  for (const auto& page : pages) {
-    GURL url(page.url);
-    auto time = base::Time::FromSecondsSinceUnixEpoch(page.visit_time);
-    // AddPagesWithDetails adds a visit even for a known URL. Check and write
-    // on the same history sequence so a retry cannot duplicate that visit.
-    if (!url.is_valid() || !url.SchemeIsHTTPOrHTTPS() || url.has_username() ||
-        url.has_password() || time > base::Time::Now() ||
-        backend->IsExpiredVisitTime(time) || !seen.insert(url).second ||
-        db->GetRowForURL(url, nullptr)) {
-      continue;
-    }
-    auto& row = rows.emplace_back(url);
-    row.set_title(base::UTF8ToUTF16(page.title));
-    row.set_last_visit(time);
-    row.set_visit_count(page.visit_count);
-    row.set_typed_count(page.typed_count);
-  }
-  if (!rows.empty()) {
-    backend->AddPagesWithDetails(rows, history::SOURCE_OS_MIGRATION_IMPORTED);
-    if (!db->GetRowForURL(rows.back().url(), nullptr)) {
-      std::move(done).Run(-1);
-      return;
-    }
-  }
-  std::move(done).Run(static_cast<int>(rows.size()));
-}
-
 }  // namespace
-
-void ImportHistory(const std::string& profile_id,
-                   std::vector<HistoryEntry> pages,
-                   std::function<void(int)> completion) {
-  LoadBrowserProfile(
-      profile_id,
-      base::BindOnce(
-          [](std::vector<HistoryEntry> pages,
-             std::function<void(int)> completion, Profile* profile) {
-            auto* service =
-                profile ? HistoryServiceFactory::GetForProfile(
-                              profile, ServiceAccessType::IMPLICIT_ACCESS)
-                        : nullptr;
-            if (!service) {
-              completion(-1);
-              return;
-            }
-            auto done = base::BindPostTaskToCurrentDefault(
-                base::BindOnce([](std::function<void(int)> completion,
-                                  int count) { completion(count); },
-                               std::move(completion)));
-            service->ScheduleDBTaskForUI(base::BindOnce(
-                &AddNewPages, std::move(pages), std::move(done)));
-          },
-          std::move(pages), std::move(completion)));
-}
 
 void QueryHistory(const std::string& profile_id,
                   const std::string& search_text,

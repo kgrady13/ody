@@ -84,8 +84,9 @@ public protocol BrowserContext: AnyObject {
     func changedSiteSettings(for url: URL) -> [SiteSetting]?
     /// For the site's whole origin, without reloading its pages, as Chrome's site settings page sets it.
     func setSiteSetting(_ type: SiteSettingType, to value: SiteSettingValue, for url: URL)
-    /// Adds one last visit per new URL. Returns the number added, or nil when the write failed.
-    func importHistory(_ pages: [ImportedHistoryPage]) async -> Int?
+    /// Imports from a Chromium-family browser's profile folder inside the engine, as ArcCore's import call, and
+    /// reports each category as its delegate does. The stream ends with the import.
+    func importData(fromProfileAt source: URL, categories: ImportCategories) -> AsyncStream<ImportEvent>
     /// The engine's history text search, newest first, as ADK's history query with a search text and a result limit.
     /// It matches words of a page's URL and title, so a host can find another site's page.
     func history(matching text: String, maxResults: Int) async -> [HistoryEntry]
@@ -137,21 +138,25 @@ public struct ProfileDocument: Sendable {
     }
 }
 
-@objcMembers
-public final class ImportedHistoryPage: NSObject, Sendable {
-    public let url: String
-    public let title: String
-    public let visitTime: Date
-    public let visitCount: Int32
-    public let typedCount: Int32
+/// ArcCore's two history items, by the bits its importer takes. The engine keeps 90 days of history, so the older
+/// one ends there.
+public struct ImportCategories: OptionSet, Codable, Sendable {
+    public let rawValue: Int
 
-    public init(url: String, title: String, visitTime: Date, visitCount: Int32, typedCount: Int32) {
-        self.url = url
-        self.title = title
-        self.visitTime = visitTime
-        self.visitCount = visitCount
-        self.typedCount = typedCount
+    public init(rawValue: Int) {
+        self.rawValue = rawValue
     }
+
+    /// The last 30 days.
+    public static let recentHistory = ImportCategories(rawValue: 1 << 9)
+    public static let notRecentHistory = ImportCategories(rawValue: 1 << 10)
+}
+
+public enum ImportEvent: Sendable {
+    case categoryStarted(ImportCategories)
+    /// With no error, the category is in the profile and on disk.
+    case categoryEnded(ImportCategories, error: String?)
+    case ended(error: String?)
 }
 
 public struct HistoryEntry: Sendable, Equatable {
