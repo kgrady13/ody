@@ -9,12 +9,12 @@ struct BrowserImportView: View {
     let dismiss: () -> Void
     let open: (UUID) -> Void
 
-    private enum Step { case browser, other(ImportSource), source, spaces, review, done(BrowserImport.Result) }
+    private enum Step {
+        case browser, other(ImportSourceProfile), unfinished, source, spaces, review, done(BrowserImport.Result)
+    }
     @State private var step = Step.browser
     /// Nil until the engine has listed them.
     @State private var sources: [ImportSource]?
-    /// Nil for Arc.
-    @State private var chosen: ImportSource?
     @State private var plan = BrowserImport()
     @State private var choosingFile = false
     @State private var markdown = false
@@ -25,24 +25,31 @@ struct BrowserImportView: View {
     private var imported: Set<String> { Set(store.state.spaces.compactMap(\.importedFrom)) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        Group {
             switch step {
             case .browser: browser
-            case .other(let other):
+            case .other(let profile):
                 SourceImportView(
-                    source: other, store: store, engine: engine, currentSpace: currentSpace,
-                    back: { step = .browser }, dismiss: dismiss, open: open, progress: $progress, error: $error)
-            case .source: source
-            case .spaces: spaces
-            case .review: review
-            case .done(let result): done(result)
-            }
-            if let error {
-                Text(error).foregroundStyle(DialogColor.error).fixedSize(horizontal: false, vertical: true)
+                    source: profile, store: store, engine: engine, currentSpace: currentSpace, dismiss: dismiss,
+                    open: open, progress: $progress)
+            default:
+                VStack(alignment: .leading, spacing: 18) {
+                    switch step {
+                    case .unfinished: unfinished
+                    case .source: source
+                    case .spaces: spaces
+                    case .review: review
+                    case .done(let result): done(result)
+                    case .browser, .other: EmptyView()
+                    }
+                    if let error {
+                        Text(error).foregroundStyle(DialogColor.error).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(32)
+                .frame(width: 560, alignment: .leading)
             }
         }
-        .padding(32)
-        .frame(width: 560, alignment: .leading)
         .foregroundStyle(DialogColor.title)
         .tint(DialogColor.primary)
         .disabled(progress != nil)
@@ -66,60 +73,37 @@ struct BrowserImportView: View {
         }
     }
 
-    /// Arc's first step: the browsers installed on this Mac, here with Arc itself among them.
     @ViewBuilder private var browser: some View {
         if let sources {
-            pendingHistory
-            DialogText(
-                title: "Import from your old browser",
-                message: "Import everything you need from your old browser to hit the ground running with Ody.")
-            HStack(spacing: 12) {
-                browserCard(
-                    "Arc", app: NSWorkspace.shared.urlForApplication(withBundleIdentifier: ArcImport.bundleID), nil)
-                ForEach(sources) { browserCard($0.browser.name, app: $0.app, $0) }
-            }
-            HStack {
-                DialogButtonView(title: "Maybe Later", kind: .cancel, action: dismiss)
-                Spacer()
-                DialogButtonView(title: "Next", kind: .primary) {
-                    error = nil
-                    step = chosen.map(Step.other) ?? .source
+            ImportSourceStep(
+                sources: sources, engine: engine, hasUnfinishedHistory: !store.importHistory.pending.isEmpty,
+                showUnfinishedHistory: { step = .unfinished }, dismiss: dismiss
+            ) { choice in
+                error = nil
+                switch choice {
+                case .arc: step = .source
+                case .profile(let profile): step = .other(profile)
                 }
             }
         } else {
-            ProgressView().frame(maxWidth: .infinity, minHeight: 120)
+            ProgressView().frame(width: 580, height: 454)
                 .task {
                     let found = await engine.availableImportSources()
                     sources = found
-                    if found.isEmpty { step = .source } else if !ArcImport.isAvailable { chosen = found.first }
+                    if found.isEmpty { step = .source }
                 }
         }
     }
 
-    private func browserCard(_ name: String, app: URL?, _ source: ImportSource?) -> some View {
-        let selected = chosen == source
-        return Button {
-            chosen = source
-        } label: {
-            VStack(spacing: 8) {
-                if let app {
-                    Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable().frame(width: 48, height: 48)
-                } else {
-                    DialogIcon(systemName: "sidebar.left")
-                }
-                Text(name.uppercased()).font(.caption.weight(.semibold))
-                    .foregroundStyle(selected ? DialogColor.title : DialogColor.body)
+    /// Ody's own step: Arc has no retry for history that did not finish.
+    @ViewBuilder private var unfinished: some View {
+        pendingHistory
+        HStack {
+            DialogButtonView(title: "Back", kind: .cancel) {
+                error = nil; step = .browser
             }
-            .frame(width: 112, height: 104)
-            .background(selected ? DialogColor.picker : DialogColor.field, in: RoundedRectangle(cornerRadius: 12))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(selected ? DialogColor.primary : DialogColor.fieldBorder, lineWidth: selected ? 2 : 1)
-            }
+            Spacer()
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(name)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     @ViewBuilder private var pendingHistory: some View {
@@ -148,12 +132,14 @@ struct BrowserImportView: View {
                     }.help("Forget these retries and keep everything already imported.")
                 }
             }
-            Divider()
         }
     }
 
     @ViewBuilder private var source: some View {
-        if sources?.isEmpty != false { pendingHistory }
+        if sources?.isEmpty != false, !store.importHistory.pending.isEmpty {
+            pendingHistory
+            Divider()
+        }
         HStack(spacing: 10) {
             if let arc = NSWorkspace.shared.urlForApplication(withBundleIdentifier: ArcImport.bundleID) {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: arc.path)).resizable().frame(width: 56, height: 56)

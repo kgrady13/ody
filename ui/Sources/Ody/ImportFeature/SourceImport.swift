@@ -9,9 +9,6 @@ extension ImportSource.Browser {
         case .brave: "Brave"
         }
     }
-
-    /// The folder ArcCore's importer names for a source's bookmarks, which is the pinned folder's title too.
-    var bookmarksFolder: String { "Imported From \(name)" }
 }
 
 /// One profile of another browser on its way into an Ody profile, as Arc's `ImportProfile`.
@@ -24,6 +21,8 @@ struct SourceImport {
         let destination: UUID
         let space: UUID
         let status: Status
+        /// The engine's folder for this import, named after its source, and the source's root folders in it.
+        var folder = ""
         var bookmarks: [BrowserImport.Item] = []
     }
 
@@ -32,19 +31,6 @@ struct SourceImport {
     var newName = ""
 
     var trimmedName: String { newName.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-    init(source: ImportSourceProfile, existing: [ProfileState]) {
-        self.source = source
-        let names = Set(existing.map(\.name)).union(ProfileName.reserved)
-        let base = String(source.name.prefix(480))
-        var name = base
-        var suffix = 2
-        while names.contains(name) {
-            name = "\(base) (\(suffix))"
-            suffix += 1
-        }
-        newName = name
-    }
 
     func problem(existing: [ProfileState]) -> String? {
         if let destination {
@@ -56,10 +42,13 @@ struct SourceImport {
         return existing.contains { $0.name == name } ? "Give the new Profile a unique name." : nil
     }
 
-    /// As Arc: a new Profile gets a new Space. Ody's own, where Arc's choice is unknown: an existing Profile keeps
-    /// its Spaces, and the bookmarks go to `currentSpace` if it is one of them, else to its first.
+    /// As Arc: a new Profile gets a new Space, which `show` brings up at once, and an existing one gets its bookmarks
+    /// in the Space the window shows. Ody's own, where Arc was not observed: if that Space is on another Profile,
+    /// they go to the destination's first Space.
     @MainActor
-    func apply(to store: SidebarStore, engine: any BrowserApplication, currentSpace: UUID?) async throws -> Result {
+    func apply(
+        to store: SidebarStore, engine: any BrowserApplication, currentSpace: UUID?, show: (UUID) -> Void
+    ) async throws -> Result {
         guard store.canImport else { throw ImportError.save }
         guard problem(existing: store.importDestinations(in: engine)) == nil else { throw ImportError.destination }
         let id = destination ?? UUID()
@@ -88,6 +77,7 @@ struct SourceImport {
             if destination == nil {
                 SiteSearchMigrations.seed(engine.browserContext(id: id))
                 store.didCreateProfile(id)
+                show(space)
             }
         } catch {
             if !store.quitting {
@@ -97,7 +87,7 @@ struct SourceImport {
         }
 
         let context = engine.browserContext(id: id)
-        // The bookmark store only stages an import, so what an earlier one left is not this one's.
+        // As Arc: the engine's bookmark store is emptied before an import, and keeps it after.
         if source.supportedCategories.contains(.bookmarks) { context.clearBookmarks() }
         let finished = await store.importHistory.run(
             source.supportedCategories, from: source, to: id, job: job, engine: engine)
@@ -105,36 +95,32 @@ struct SourceImport {
             source: source, destination: id, space: space,
             status: finished == source.supportedCategories
                 ? .allSucceeded : finished.isEmpty ? .allFailed : .someSucceeded)
-        if finished.contains(.bookmarks) {
-            result.bookmarks = await context.importedBookmarksTree()
-                // The engine puts what was outside the bookmarks bar in a folder of its own.
-                .flatMap { $0.isFolder && $0.title == source.browser.bookmarksFolder ? $0.children : [$0] }
-                .compactMap(BrowserImport.Item.init(bookmark:))
+        if finished.contains(.bookmarks), let folder = await context.importedBookmarksTree().first(where: \.isFolder) {
+            result.folder = folder.title
+            result.bookmarks = folder.children.compactMap(BrowserImport.Item.init(bookmark:))
         }
         return result
     }
 }
 
 extension SourceImport.Result {
-    /// The chosen bookmarks as a pinned folder at the top of the Space, as Arc, with the icons the import brought.
-    /// The engine drops a bookmark's icon with the bookmark, so they are read before its store is emptied.
+    /// As Arc: the chosen bookmarks in a pinned folder at the top of the Space, titled as the engine's folder, with
+    /// their own folders but without the source's root folder. They get the icons the import brought.
     @MainActor
     func pin(_ chosen: Set<UUID>, in store: SidebarStore, engine: any BrowserApplication) async {
-        let context = engine.browserContext(id: destination)
-        let items = bookmarks.compactMap { $0.keeping(chosen) }
-        if !items.isEmpty {
-            store.edit { state in
-                guard let root = state.space(space)?.pinnedRootID else { return }
-                let folder = SidebarFolder(id: UUID(), title: source.browser.bookmarksFolder)
-                state.tree.insert(SidebarItem(id: folder.id, kind: .folder(folder)), into: root, at: 0)
-                for item in items { item.append(to: folder.id, in: &state.tree) }
-            }
-            for tab in items.flatMap(\.tabs) {
-                guard let url = tab.url, let icon = await context.favicon(forPageAt: url) else { continue }
-                store.setSavedFavicon(tab.id, icon)
-            }
+        let items = bookmarks.flatMap { $0.keeping(chosen)?.children ?? [] }
+        guard !items.isEmpty else { return }
+        store.edit { state in
+            guard let root = state.space(space)?.pinnedRootID else { return }
+            let pinned = SidebarFolder(id: UUID(), title: folder)
+            state.tree.insert(SidebarItem(id: pinned.id, kind: .folder(pinned)), into: root, at: 0)
+            for item in items { item.append(to: pinned.id, in: &state.tree) }
         }
-        context.clearBookmarks()
+        let context = engine.browserContext(id: destination)
+        for tab in items.flatMap(\.tabs) {
+            guard let url = tab.url, let icon = await context.favicon(forPageAt: url) else { continue }
+            store.setSavedFavicon(tab.id, icon)
+        }
     }
 }
 
