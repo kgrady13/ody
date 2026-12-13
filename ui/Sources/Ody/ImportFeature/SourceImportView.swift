@@ -501,6 +501,7 @@ struct SourceImportView: View {
 private struct BookmarkRows: View {
     let items: [BrowserImport.Item]
     let depth: Int
+    var ancestors: [UUID] = []
     @Binding var chosen: Set<UUID>
 
     var body: some View {
@@ -512,43 +513,57 @@ private struct BookmarkRows: View {
                 }
                 .help(tab.url?.absoluteString ?? "")
             case .folder(let folder):
-                BookmarkFolderRows(item: item, title: folder.displayTitle, depth: depth, chosen: $chosen)
+                BookmarkFolderRows(
+                    item: item, title: folder.displayTitle, depth: depth, ancestors: ancestors, chosen: $chosen
+                ) { toggle(item) }
             case .splitView, .container: EmptyView()
             }
         }
     }
 
+    /// As Arc: a folder's box ticks the rows under it, and ticking them one by one leaves the folder's own box
+    /// unticked. Ody's own, unseen in Arc: unticking a row unticks the folders above it, so what shows ticked is
+    /// what gets pinned.
     private func toggle(_ item: BrowserImport.Item) {
-        if chosen.contains(item.id) { chosen.remove(item.id) } else { chosen.insert(item.id) }
+        if chosen.contains(item.id) {
+            chosen.subtract(item.ids + ancestors)
+        } else {
+            chosen.formUnion(item.ids)
+        }
     }
 }
 
-/// A folder is ticked with everything under it, and reads as ticked only while all of that is. As seen in Arc, the
-/// source's root folder is open. Ody's own, untried in Arc: a folder's name opens and closes it.
+/// As seen in Arc, a folder of the first level is open. Ody's own: a folder's name opens and closes it, where
+/// Arc's picker ends at the second level, with a folder there as one closed row.
 private struct BookmarkFolderRows: View {
     let item: BrowserImport.Item
     let title: String
     let depth: Int
+    let ancestors: [UUID]
     @Binding var chosen: Set<UUID>
+    let toggle: () -> Void
     @State private var isOpen: Bool
 
-    init(item: BrowserImport.Item, title: String, depth: Int, chosen: Binding<Set<UUID>>) {
+    init(
+        item: BrowserImport.Item, title: String, depth: Int, ancestors: [UUID], chosen: Binding<Set<UUID>>,
+        toggle: @escaping () -> Void
+    ) {
         self.item = item
         self.title = title
         self.depth = depth
+        self.ancestors = ancestors
         _chosen = chosen
+        self.toggle = toggle
         _isOpen = State(initialValue: depth == 0)
     }
 
     var body: some View {
-        let ids = Set(item.ids)
         BookmarkRow(
-            title: title, isOn: ids.isSubset(of: chosen), indent: CGFloat(depth) * 10, isOpen: isOpen,
-            open: { isOpen.toggle() }
-        ) {
-            if ids.isSubset(of: chosen) { chosen.subtract(ids) } else { chosen.formUnion(ids) }
+            title: title, isOn: chosen.contains(item.id), indent: CGFloat(depth) * 10, isOpen: isOpen,
+            open: { isOpen.toggle() }, toggle: toggle)
+        if isOpen {
+            BookmarkRows(items: item.children, depth: depth + 1, ancestors: ancestors + [item.id], chosen: $chosen)
         }
-        if isOpen { BookmarkRows(items: item.children, depth: depth + 1, chosen: $chosen) }
     }
 }
 

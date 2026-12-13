@@ -114,7 +114,7 @@ extension SourceImport.Result {
         result.failed.subtract(finished)
         if finished.contains(.bookmarks), let folder = await context.importedBookmarksTree().first(where: \.isFolder) {
             result.folder = folder.title
-            result.bookmarks = folder.children.flatMap { BrowserImport.Item.bookmarks($0) }
+            result.bookmarks = folder.children.flatMap { BrowserImport.Item.bookmarks($0, depth: 1) }
         }
         return result
     }
@@ -129,12 +129,12 @@ extension SourceImport.Result {
         return await importing(job: job, store: store, engine: engine)
     }
 
-    /// As Arc: the chosen bookmarks in a pinned folder at the top of the Space, titled as the engine's folder, with
-    /// their own folders but without the source's root folder. They get the icons the import brought.
+    /// As Arc: the ticked bookmarks in a pinned folder at the top of the Space, titled as the engine's folder. They
+    /// get the icons the import brought.
     /// False when no Space of the destination is left to hold them: other windows stay usable under the picker.
     @MainActor
     func pin(_ chosen: Set<UUID>, in store: SidebarStore, engine: any BrowserApplication) async -> Bool {
-        let items = bookmarks.flatMap { $0.keeping(chosen)?.children ?? [] }
+        let items = BrowserImport.Item.pinned(bookmarks, chosen: chosen)
         guard !items.isEmpty else { return true }
         let spaces = store.state.spaces.filter { $0.profileID == destination }
         guard let root = (spaces.first { $0.id == space } ?? spaces.first)?.pinnedRootID else { return false }
@@ -153,9 +153,9 @@ extension SourceImport.Result {
 }
 
 extension BrowserImport.Item {
-    /// As the Arc import: a folder past the sidebar's depth gives way to what it holds. A source's root folder
-    /// counts for the pinned folder that takes its place.
-    static func bookmarks(_ node: BookmarkTreeNode, depth: Int = 0) -> [Self] {
+    /// As the Arc import: a folder past the sidebar's depth gives way to what it holds. `depth` counts the pinned
+    /// folder above it.
+    static func bookmarks(_ node: BookmarkTreeNode, depth: Int) -> [Self] {
         guard node.isFolder else {
             return node.url.flatMap { tab($0.absoluteString, title: node.title) }.map { [$0] } ?? []
         }
@@ -172,13 +172,10 @@ extension BrowserImport.Item {
         return children.flatMap(\.tabs)
     }
 
-    /// The item with the chosen ones under it, nil when nothing of it is left.
-    func keeping(_ chosen: Set<UUID>) -> Self? {
-        guard case .folder = kind else { return chosen.contains(id) ? self : nil }
-        let kept = children.compactMap { $0.keeping(chosen) }
-        guard !kept.isEmpty || (children.isEmpty && chosen.contains(id)) else { return nil }
-        var item = self
-        item.children = kept
-        return item
+    /// Arc's rule for what a tick pins: a ticked row whole and at its own level, a source's root folder too, then
+    /// what is ticked inside each unticked folder, lifted to that folder's level.
+    static func pinned(_ items: [Self], chosen: Set<UUID>) -> [Self] {
+        items.filter { chosen.contains($0.id) }
+            + items.filter { !chosen.contains($0.id) }.flatMap { pinned($0.children, chosen: chosen) }
     }
 }
