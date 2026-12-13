@@ -8,7 +8,7 @@ struct BrowserImportView: View {
     let dismiss: () -> Void
     let open: (UUID) -> Void
 
-    private enum Step { case source, spaces, review, done(UUID) }
+    private enum Step { case source, spaces, review, done(BrowserImport.Result) }
     @State private var step = Step.source
     @State private var plan = BrowserImport()
     @State private var choosingFile = false
@@ -25,7 +25,7 @@ struct BrowserImportView: View {
             case .source: source
             case .spaces: spaces
             case .review: review
-            case .done(let id): done(id)
+            case .done(let result): done(result)
             }
             if let error {
                 Text(error).foregroundStyle(DialogColor.error).fixedSize(horizontal: false, vertical: true)
@@ -83,8 +83,10 @@ struct BrowserImportView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(DialogColor.picker, in: RoundedRectangle(cornerRadius: 12))
-        Text("Ody leaves Arc unchanged. This import skips passwords, browsing history, extensions and sign-ins.")
-            .foregroundStyle(DialogColor.body).fixedSize(horizontal: false, vertical: true)
+        Text(
+            "Ody leaves Arc unchanged. Local profiles can include browsing history. Passwords, extensions and sign-ins stay in Arc."
+        )
+        .foregroundStyle(DialogColor.body).fixedSize(horizontal: false, vertical: true)
         HStack {
             DialogButtonView(title: "Maybe Later", kind: .cancel, action: dismiss)
             Spacer()
@@ -153,6 +155,15 @@ struct BrowserImportView: View {
             if plan.spaces.contains(where: { !$0.unpinned.isEmpty }) {
                 Toggle("Unpinned tabs", isOn: $plan.includeUnpinned)
             }
+            if plan.profiles.contains(where: { $0.history != nil }) {
+                Toggle("Browsing history", isOn: $plan.includeHistory)
+            }
+        }
+        if plan.includeHistory, plan.selectedProfiles.contains(where: { $0.history != nil }) {
+            Text(
+                "Ody adds up to 90 days of history for the entire Profile, including unselected Spaces. Restoring the sidebar won’t undo it."
+            )
+            .font(.callout).foregroundStyle(DialogColor.body).fixedSize(horizontal: false, vertical: true)
         }
         HStack {
             DialogButtonView(title: "Back", kind: .cancel) { step = .source }
@@ -220,6 +231,10 @@ struct BrowserImportView: View {
                                 }.labelsHidden().frame(width: 205)
                             }
                             Text(spaces.map(\.name).joined(separator: ", ")).foregroundStyle(DialogColor.body)
+                            if plan.includeHistory, profile.history != nil {
+                                Label("Includes browsing history for this Profile", systemImage: "clock")
+                                    .font(.callout).foregroundStyle(DialogColor.body)
+                            }
                             if profile.destination == nil {
                                 DialogTextField(placeholder: "New Profile name", text: $profile.newName)
                             }
@@ -254,31 +269,47 @@ struct BrowserImportView: View {
         }
     }
 
-    private func commit() {
+    private func commit(retrying previous: BrowserImport.Result? = nil) {
         guard progress == nil else { return }
-        progress = "Importing your sidebar…"
+        progress = previous == nil ? "Importing your sidebar…" : "Importing browsing history…"
         error = nil
         Task {
             defer { progress = nil }
             do {
-                let id = try await plan.apply(to: store, engine: engine)
-                step = .done(id)
+                let result: BrowserImport.Result
+                if let previous {
+                    result = previous
+                } else {
+                    result = try await plan.apply(to: store, engine: engine)
+                }
+                if !result.history.isEmpty { progress = "Importing browsing history…" }
+                step = .done(await result.importingHistory(to: store, engine: engine))
             } catch { self.error = error.localizedDescription }
         }
     }
 
-    @ViewBuilder private func done(_ id: UUID) -> some View {
+    @ViewBuilder private func done(_ result: BrowserImport.Result) -> some View {
         DialogIcon(systemName: "checkmark.circle.fill")
         DialogText(
             title: "Your sidebar is ready",
             message:
                 "\(summary) imported. You can restore your previous sidebar from Help → Restore Data. Created Profiles will remain in Ody."
         )
+        if let count = result.addedPages {
+            Text("Added \(count) new \(count == 1 ? "page" : "pages") to browsing history.")
+        }
+        if !result.history.isEmpty {
+            Text(
+                "Ody couldn’t import all history for \(result.history.map(\.name).joined(separator: ", ")). Quit Arc and try again."
+            )
+            .foregroundStyle(DialogColor.error).fixedSize(horizontal: false, vertical: true)
+            Button("Retry History") { commit(retrying: result) }
+        }
         HStack {
             DialogButtonView(title: "Done", kind: .cancel, action: dismiss)
             Spacer()
             DialogButtonView(title: "Open First Space", kind: .primary) {
-                dismiss(); open(id)
+                dismiss(); open(result.firstSpace)
             }
         }
     }

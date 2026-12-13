@@ -459,6 +459,14 @@ typedef NS_ENUM(NSInteger, ODYDownloadState) {
 - (instancetype)init NS_UNAVAILABLE;
 @end
 
+@protocol ODYImportedHistoryPage
+@property(nonatomic, readonly) NSString* url;
+@property(nonatomic, readonly) NSString* title;
+@property(nonatomic, readonly) NSDate* visitTime;
+@property(nonatomic, readonly) int32_t visitCount;
+@property(nonatomic, readonly) int32_t typedCount;
+@end
+
 @interface ODYHistoryEntry : NSObject
 @property(nonatomic, readonly) NSString* url;
 @property(nonatomic, readonly) NSString* title;
@@ -672,6 +680,8 @@ typedef NS_ENUM(NSInteger, ODYDownloadState) {
                completion:(void (^)(NSString* finalURL,
                                     NSInteger status,
                                     NSData* _Nullable body))completion;
+- (void)importHistory:(NSArray<id<ODYImportedHistoryPage>>*)pages
+           completion:(void (^)(NSInteger added))completion;
 // Chromium's history text search, newest first, as ArcCore's history query
 // options ask it. Loads the profile if needed.
 - (void)queryHistoryWithSearchText:(NSString*)searchText

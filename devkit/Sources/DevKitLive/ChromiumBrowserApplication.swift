@@ -218,6 +218,13 @@ final class ChromiumBrowserContext: BrowserContext {
         profile()?.setSiteSetting(type.rawValue, to: value.rawValue, for: url)
     }
 
+    func importHistory(_ pages: [ImportedHistoryPage]) async -> Int? {
+        guard let profile = profile() else { return nil }
+        return await withCheckedContinuation { continuation in
+            profile.importHistory(pages) { continuation.resume(returning: $0 < 0 ? nil : $0) }
+        }
+    }
+
     func history(matching text: String, maxResults: Int) async -> [HistoryEntry] {
         guard let profile = profile() else { return [] }
         return await withCheckedContinuation { continuation in

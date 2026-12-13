@@ -94,8 +94,18 @@ choose `Arc Data Export.md`. Ody reads links under Space headings and
 flattens folders. The file doesn't identify shared profiles, so each
 Space starts with a separate destination. Review the preview before importing.
 
-This imports the sidebar only. History, passwords, extensions, cookies
-and active sign-ins stay behind. Sign in again in new profiles.
+**Browsing history** is on by default when Ody can match a selected
+profile to its history on this Mac. Uncheck it in **Choose your Spaces**
+to skip history. History belongs to the whole profile, including Spaces
+you leave unchecked. Saved copies and Markdown exports only import the sidebar.
+
+Ody adds the most recent visit for each new web address from the last
+90 days. It skips addresses already in the destination profile. If history
+fails, **Retry History** retries only the affected profiles without adding
+the Spaces again. Restoring the sidebar leaves imported history in place.
+
+Passwords, extensions, cookies and active sign-ins stay in Arc.
+Sign in again in new profiles.
 
 If the import stops before the sidebar is saved, Ody removes the new
 profiles it started creating. If Ody quits unexpectedly, it checks the

@@ -2326,6 +2326,25 @@ class BrowserObserverBridge : public ody::Browser::Observer {
       });
 }
 
+- (void)importHistory:(NSArray<id<ODYImportedHistoryPage>>*)pages
+           completion:(void (^)(NSInteger))completion {
+  if (_type != ody::BrowserContextType::kNormal) {
+    completion(-1);
+    return;
+  }
+  std::vector<ody::HistoryEntry> entries;
+  entries.reserve(pages.count);
+  for (id<ODYImportedHistoryPage> page in pages) {
+    entries.push_back({base::SysNSStringToUTF8(page.url),
+                       base::SysNSStringToUTF8(page.title),
+                       page.visitTime.timeIntervalSince1970, page.visitCount,
+                       page.typedCount});
+  }
+  void (^handler)(NSInteger) = [completion copy];
+  ody::ImportHistory(_identifier.UTF8String ?: "", std::move(entries),
+                     [handler](int added) { handler(added); });
+}
+
 - (void)queryHistoryWithSearchText:(NSString*)searchText
                         maxResults:(NSInteger)maxResults
                         completion:

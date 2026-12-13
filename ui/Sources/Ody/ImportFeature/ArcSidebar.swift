@@ -20,6 +20,12 @@ enum ArcImport {
         if url.deletingLastPathComponent().standardizedFileURL.path == directory.path {
             reader.names = profileNames()
         }
+        // A saved sidebar can describe a different Mac or an older owner of the same profile directory.
+        if url.standardizedFileURL == sidebar.standardizedFileURL {
+            reader.userData = directory.appendingPathComponent("User Data", isDirectory: true)
+            reader.machineID =
+                CFPreferencesCopyAppValue("machineID" as CFString, "company.thebrowser.Browser" as CFString) as? String
+        }
         return try reader.read(data)
     }
 
@@ -39,6 +45,8 @@ private struct ArcSidebar {
     typealias Item = BrowserImport.Item
 
     var names: [String: String] = [:]
+    var userData: URL?
+    var machineID: String?
     private var items: [String: Record] = [:]
     private var visited = Set<String>()
     private var result = BrowserImport()
@@ -46,6 +54,11 @@ private struct ArcSidebar {
     private struct ProfileKey: Hashable {
         let directory: String
         let machine: String?
+
+        func isLocal(to machineID: String?) -> Bool {
+            if directory == "Default" { return machine == nil }
+            return machine != nil && machine == machineID
+        }
 
         init(_ value: Any?) throws {
             guard let record = value as? Record else { throw ImportError.invalid }
@@ -100,6 +113,9 @@ private struct ArcSidebar {
             } else {
                 let name = names[key.directory]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 var profile = BrowserImport.Profile(name: name.isEmpty ? "Arc Profile \(profiles.count + 1)" : name)
+                if let userData, key.isLocal(to: machineID), names[key.directory] != nil {
+                    profile.history = ChromiumHistory.file(in: userData, profile: key.directory)
+                }
                 if let root = favorites[key] { profile.favorites = try children(of: root, section: .favorites) }
                 profileID = profile.id
                 profiles[key] = profileID
