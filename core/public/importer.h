@@ -78,6 +78,7 @@ void ImportData(const std::string& profile_id,
 
 // The profile's bookmark model, where an import leaves its bookmarks for the
 // app to pick from: the bookmarks bar's children, then the other bookmarks'.
+// An import's are in one folder named after its source, as ArcCore's.
 void GetImportedBookmarksTree(
     const std::string& profile_id,
     std::function<void(std::vector<BookmarkTreeNode>)> done);

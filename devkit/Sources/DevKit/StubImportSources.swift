@@ -44,12 +44,19 @@ enum StubImportSources {
         }
     }
 
-    static func bookmarks(in profile: URL) -> [BookmarkTreeNode]? {
+    /// As the engine leaves an import: one folder named after the source, holding the source's root folders.
+    static func bookmarks(in profile: URL, from browser: ImportSource.Browser) -> [BookmarkTreeNode]? {
         guard let data = try? Data(contentsOf: profile.appendingPathComponent("Bookmarks")),
             let file = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
             let roots = file["roots"] as? [String: Any]
         else { return nil }
-        return ["bookmark_bar", "other"].flatMap { children(of: roots[$0] as? [String: Any]) }
+        let folders = ["bookmark_bar", "other"].compactMap { key -> BookmarkTreeNode? in
+            guard let root = roots[key] as? [String: Any], let name = root["name"] as? String else { return nil }
+            let nodes = children(of: root)
+            return nodes.isEmpty ? nil : BookmarkTreeNode(title: name, url: nil, isFolder: true, children: nodes)
+        }
+        let name = [.chrome: "Chrome", .edge: "Edge", .brave: "Brave"][browser] ?? ""
+        return [BookmarkTreeNode(title: "Imported From \(name)", url: nil, isFolder: true, children: folders)]
     }
 
     private static func children(of folder: [String: Any]?) -> [BookmarkTreeNode] {

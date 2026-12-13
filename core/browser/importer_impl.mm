@@ -16,6 +16,7 @@
 #include "base/json/json_reader.h"
 #include "base/memory/raw_ptr.h"
 #include "base/path_service.h"
+#include "base/strings/string_number_conversions.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/bind_post_task.h"
@@ -32,6 +33,7 @@
 #include "components/bookmarks/browser/bookmark_node.h"
 #include "components/history/core/browser/history_service.h"
 #include "components/keyed_service/core/service_access_type.h"
+#include "components/user_data_importer/common/imported_bookmark_entry.h"
 #include "components/user_data_importer/common/importer_data_types.h"
 #include "components/user_data_importer/common/importer_type.h"
 #include "ody/browser/profile_services.h"
@@ -159,6 +161,66 @@ class LoadedBookmarks : public bookmarks::BaseBookmarkModelObserver {
   base::OnceCallback<void(bookmarks::BookmarkModel*)> done_;
 };
 
+// ArcCore's bookmark writer as the Arc app runs it, with its
+// kAlwaysImportToBookmarkBarSubfolder on: every bookmark goes under one new
+// folder in the bookmarks bar, inside the folders its source had it in.
+// Chromium's own puts the bar's bookmarks straight on an empty bar.
+class BookmarkFolderWriter : public ProfileWriter {
+ public:
+  explicit BookmarkFolderWriter(Profile* profile)
+      : ProfileWriter(profile), profile_(profile) {}
+
+  void AddBookmarks(
+      const std::vector<user_data_importer::ImportedBookmarkEntry>& bookmarks,
+      const std::u16string& top_level_folder_name) override {
+    bookmarks::BookmarkModel* model =
+        BookmarkModelFactory::GetForBrowserContext(profile_);
+    if (bookmarks.empty() || !model->loaded()) {
+      return;
+    }
+    auto folder_named = [](const bookmarks::BookmarkNode* parent,
+                           const std::u16string& title) {
+      const auto it =
+          std::ranges::find_if(parent->children(), [&title](const auto& node) {
+            return node->is_folder() && node->GetTitle() == title;
+          });
+      return it == parent->children().end() ? nullptr : it->get();
+    };
+    const bookmarks::BookmarkNode* bar = model->bookmark_bar_node();
+    std::u16string name = top_level_folder_name;
+    for (int i = 1; folder_named(bar, name); ++i) {
+      name = top_level_folder_name + u" (" + base::NumberToString16(i) + u")";
+    }
+    model->BeginExtensiveChanges();
+    const bookmarks::BookmarkNode* folder =
+        model->AddFolder(bar, bar->children().size(), name);
+    for (const auto& bookmark : bookmarks) {
+      if (!bookmark.is_folder && !bookmark.url.is_valid()) {
+        continue;
+      }
+      const bookmarks::BookmarkNode* parent = folder;
+      for (const std::u16string& title : bookmark.path) {
+        const bookmarks::BookmarkNode* existing = folder_named(parent, title);
+        parent = existing ? existing
+                          : model->AddFolder(parent, parent->children().size(),
+                                             title);
+      }
+      if (bookmark.is_folder) {
+        model->AddFolder(parent, parent->children().size(), bookmark.title);
+      } else {
+        model->AddURL(parent, parent->children().size(), bookmark.title,
+                      bookmark.url, nullptr, bookmark.creation_time);
+      }
+    }
+    model->EndExtensiveChanges();
+  }
+
+ private:
+  ~BookmarkFolderWriter() override = default;
+
+  const raw_ptr<Profile> profile_;
+};
+
 BookmarkTreeNode ToTreeNode(const bookmarks::BookmarkNode& node) {
   BookmarkTreeNode result;
   result.title = base::UTF16ToUTF8(node.GetTitle());
@@ -193,7 +255,7 @@ class Import : public importer::ImporterProgressObserver {
     host->set_headless();
     host->set_observer(this);
     host->StartImportSettings(source, profile, categories,
-                              new ProfileWriter(profile));
+                              new BookmarkFolderWriter(profile));
   }
 
   void ImportStarted() override {}
