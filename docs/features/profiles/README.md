@@ -99,21 +99,27 @@ profile to its history on this Mac. Uncheck it in **Choose your Spaces**
 to skip history. History belongs to the whole profile, including Spaces
 you leave unchecked. Saved copies and Markdown exports only import the sidebar.
 
-Ody adds the most recent visit for each new web address from the last
-90 days. It skips addresses already in the destination profile.
-Restoring the sidebar leaves imported history in place.
+Ody imports history the way Arc imports from a Chromium browser. The
+engine reads the profile in a separate importer process and adds every
+visit from the last 90 days that ended a navigation, first the last 30
+days and then the older ones. A page keeps its title, visit count and
+typed count. Embedded frames, redirect hops and generated search visits are
+left out. Nothing is merged: importing the same profile’s history again
+adds its visits a second time. Restoring the sidebar leaves imported
+history in place.
 
 If history fails or Ody quits during import, reopen **Ody ▸ Import from
 Another Browser…** and choose **Retry History**. Ody shows the original
-profile destinations and retries only unfinished history. It skips visits
-made after the original import started and leaves Spaces and Favorites
-alone. **Remove from List** forgets those retries and keeps everything
-already imported.
+profile destinations and retries only the parts that did not finish. It
+leaves Spaces and Favorites alone. **Remove from List** forgets those
+retries and keeps everything already imported.
 
-Ody checks that the original Arc profile and history database still match
-the preview. It reads a private copy so it can recover an interrupted
-Arc transaction without changing Arc’s files. Ody removes the copy when
-it finishes or when it next starts after an interruption.
+The importer works on a private copy of Arc’s history and removes it when
+it finishes. Unlike Arc, Ody copies the journal beside the database too, so
+a profile Arc is using or left mid-write still reads correctly. It refuses
+a copy taken while Arc was writing; quit Arc and retry. Also unlike Arc,
+Ody reads the newest visits first, so a page’s last-visited time is its
+latest visit.
 
 Passwords, extensions, cookies and active sign-ins stay in Arc.
 Sign in again in new profiles.
