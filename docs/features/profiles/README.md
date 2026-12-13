@@ -71,7 +71,7 @@ The sheets use Arc's wording, sizes and colours as measured in light
 appearance. The dark colours are Ody's own, and so are the symbols in place of
 Arc's mascot art. Each Space card shows its Space's theme.
 
-## Import from Chrome, Brave or Edge
+## Import from Chrome, Brave, Edge or Dia
 
 Choose **Ody ▸ Import from Another Browser…**. The sheets follow Arc's:
 their steps, sizes, wording and, in dark appearance, colours. The light
@@ -100,7 +100,8 @@ bring along, or a folder to take everything in it. **Select All** takes
 them all and **Maybe Later** takes none. A folder's name opens and closes
 it. As in Arc, your choice becomes a pinned folder named **Imported From
 Chrome** (or Brave, or Edge) at the top of the Space, with its folders and
-icons but without the "Bookmarks bar" level. Folders nested deeper than
+icons but without the "Bookmarks bar" level. From Dia the folder is named
+just **Imported**, as Arc names it. Folders nested deeper than
 the sidebar allows give way to the bookmarks inside them. Bookmarklets and other
 addresses that aren't web pages are left out. With an existing profile,
 the folder goes to the Space the window shows. If that Space is on
@@ -113,7 +114,7 @@ Again** brings only what didn't come over, so history that did isn't
 added twice.
 
 As Arc does, the engine keeps the imported bookmarks in the profile's
-bookmark store, in a folder named after the browser, and empties that
+bookmark store, in a folder with the same name, and empties that
 store before the next import. Ody has no other use for the store.
 
 Passwords, cookies, extensions, saved cards and open tabs stay in the
