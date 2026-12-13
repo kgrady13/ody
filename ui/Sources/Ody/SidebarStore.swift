@@ -36,6 +36,7 @@ final class SidebarStore {
     @ObservationIgnored private var littleSweep: Task<Void, Never>?
     @ObservationIgnored private var frozen = false
     @ObservationIgnored let importProfiles: ImportProfiles
+    @ObservationIgnored let importHistory: ImportHistory
     /// Set once quitting is certain.
     @ObservationIgnored var quitting = false
     /// Pages asked to close, by page ID, until the page reports closed or kept.
@@ -101,6 +102,7 @@ final class SidebarStore {
         calendarDirectory = directory
         persistence = SidebarPersistence(directory: directory)
         importProfiles = ImportProfiles(directory: directory, engine: engine)
+        importHistory = ImportHistory(directory: directory, engine: engine)
         favicons = FaviconCache(directory: directory)
         commandBarPicks = CommandBarPicks(directory: directory)
         captureLibrary = CaptureLibrary(directory: directory)
@@ -116,6 +118,7 @@ final class SidebarStore {
         lastFocusedSpaceID = windows?.lastFocusedSpaceID
         commandBarPicks.prune(keeping: state.profiles.map(\.id))
         importProfiles.recover(keeping: persistence.canSaveSidebar ? state : nil)
+        importHistory.recover(keeping: persistence.canSaveSidebar ? state : nil)
     }
 
     func edit(_ change: (inout SidebarState) -> Void) {
@@ -328,10 +331,12 @@ final class SidebarStore {
         return profiles
     }
 
-    func commitImport(_ candidate: SidebarState) throws {
+    func commitImport(_ candidate: SidebarState, history: [ImportHistory.Job], firstSpace: UUID) throws {
         guard canImport else { throw ImportError.save }
         do {
-            try persistence.commitImport(candidate, replacing: state)
+            try importHistory.commit(history, firstSpace: firstSpace) {
+                try persistence.commitImport(candidate, replacing: state)
+            }
         } catch {
             throw ImportError.save
         }

@@ -34,7 +34,7 @@ struct BrowserImport {
         let id = UUID()
         let name: String
         var favorites: [Item] = []
-        var history: URL?
+        var history: ArcImport.History?
         var destination: UUID?
         var newName = ""
 
@@ -116,8 +116,8 @@ struct BrowserImport {
     }
 
     struct Result {
-        let firstSpace: UUID
-        var history: [(source: URL, destination: UUID, name: String)] = []
+        var firstSpace: UUID?
+        var history: [ImportHistory.Job] = []
         var addedPages: Int?
 
         // History belongs to the engine. Only start after the sidebar commits, and retry just the failed profiles.
@@ -127,12 +127,16 @@ struct BrowserImport {
             result.history = []
             for job in history {
                 do {
-                    try await ChromiumHistory.read(job.source) { pages in
-                        guard !store.quitting, store.state.profile(job.destination) != nil,
+                    guard store.canImport, store.importHistory.pending.contains(where: { $0.id == job.id }),
+                        store.importDestinations(in: engine).contains(where: { $0.id == job.destination })
+                    else { throw ImportError.history }
+                    try await job.source.read(through: job.requestedAt) { pages in
+                        guard store.canImport, store.state.profile(job.destination) != nil,
                             let count = await engine.browserContext(id: job.destination).importHistory(pages)
                         else { throw ImportError.history }
                         result.addedPages = (result.addedPages ?? 0) + count
                     }
+                    try store.importHistory.remove([job])
                     if result.addedPages == nil { result.addedPages = 0 }
                 } catch {
                     result.history.append(job)
@@ -183,15 +187,18 @@ struct BrowserImport {
                     for item in source.unpinned { item.append(to: space.unpinnedRootID, in: &state.tree) }
                 }
             }
-            try store.commitImport(state)
-            for (_, id) in newProfiles { SiteSearchMigrations.seed(engine.browserContext(id: id)) }
-            if let id = newProfiles.last?.id { store.didCreateProfile(id) }
-            var result = Result(firstSpace: state.spaces[firstIndex].id)
+            let firstSpace = state.spaces[firstIndex].id
+            var result = Result(firstSpace: firstSpace)
             if includeHistory {
                 for (profile, id) in destinations {
-                    if let source = profile.history { result.history.append((source, id, profile.name)) }
+                    if let source = profile.history {
+                        result.history.append(.init(source: source, destination: id, name: profile.name))
+                    }
                 }
             }
+            try store.commitImport(state, history: result.history, firstSpace: firstSpace)
+            for (_, id) in newProfiles { SiteSearchMigrations.seed(engine.browserContext(id: id)) }
+            if let id = newProfiles.last?.id { store.didCreateProfile(id) }
             return result
         } catch {
             if !store.quitting {

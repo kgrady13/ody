@@ -57,6 +57,33 @@ struct BrowserImportView: View {
     }
 
     @ViewBuilder private var source: some View {
+        let pending = store.importHistory.pending
+        if !pending.isEmpty {
+            let destinations = existing
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Unfinished history import").font(.headline)
+                Text("Retry history without adding Spaces or Favorites again.")
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(pending) { job in
+                            let destination = destinations.first { $0.id == job.destination }
+                            let mapping = "\(job.name) → \(destination?.name ?? "Unavailable Profile")"
+                            Text(mapping).lineLimit(1).help(mapping)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }.frame(height: min(80, CGFloat(pending.count) * 21))
+                HStack {
+                    Button("Retry History") { commit(retrying: .init(history: pending)) }
+                    Button("Remove from List") {
+                        do {
+                            try store.importHistory.remove(pending)
+                            error = nil
+                        } catch { self.error = "Ody couldn’t clear the pending history import." }
+                    }.help("Forget these retries and keep everything already imported.")
+                }
+            }
+            Divider()
+        }
         HStack(spacing: 10) {
             if let arc = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "company.thebrowser.Browser") {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: arc.path)).resizable().frame(width: 56, height: 56)
@@ -289,27 +316,34 @@ struct BrowserImportView: View {
     }
 
     @ViewBuilder private func done(_ result: BrowserImport.Result) -> some View {
-        DialogIcon(systemName: "checkmark.circle.fill")
-        DialogText(
-            title: "Your sidebar is ready",
-            message:
-                "\(summary) imported. You can restore your previous sidebar from Help → Restore Data. Created Profiles will remain in Ody."
-        )
+        DialogIcon(systemName: result.history.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+        if result.firstSpace != nil {
+            DialogText(
+                title: "Your sidebar is ready",
+                message:
+                    "\(summary) imported. You can restore your previous sidebar from Help → Restore Data. Created Profiles will remain in Ody."
+            )
+        } else {
+            DialogText(title: "Browsing history", message: "Your Spaces and Favorites haven’t changed.")
+        }
         if let count = result.addedPages {
             Text("Added \(count) new \(count == 1 ? "page" : "pages") to browsing history.")
         }
         if !result.history.isEmpty {
             Text(
-                "Ody couldn’t import all history for \(result.history.map(\.name).joined(separator: ", ")). Quit Arc and try again."
+                "Ody couldn’t import all history for \(result.history.map(\.name).joined(separator: ", ")). Quit Arc and check that the original Profiles are available."
             )
             .foregroundStyle(DialogColor.error).fixedSize(horizontal: false, vertical: true)
             Button("Retry History") { commit(retrying: result) }
+            Text("To retry later, choose Ody → Import from Another Browser…").foregroundStyle(DialogColor.body)
         }
         HStack {
             DialogButtonView(title: "Done", kind: .cancel, action: dismiss)
             Spacer()
-            DialogButtonView(title: "Open First Space", kind: .primary) {
-                dismiss(); open(result.firstSpace)
+            if let firstSpace = result.firstSpace {
+                DialogButtonView(title: "Open First Space", kind: .primary) {
+                    dismiss(); open(firstSpace)
+                }
             }
         }
     }
