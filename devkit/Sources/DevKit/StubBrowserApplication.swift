@@ -165,10 +165,17 @@ final class StubBrowserContext: BrowserContext {
     }
 
     func importData(from source: ImportSourceProfile, categories: ImportCategories) -> AsyncStream<ImportEvent> {
-        // No history is read. A missing file fails as the engine's importer would.
+        // No history is read. A missing file fails as the engine's importer would, and so does a file of Safari's
+        // that macOS keeps from the app.
         let isSafari = source.browser == .safari
-        let history = StubImportSources.files(of: source.browser, at: source.path).history
-        let found = FileManager.default.fileExists(atPath: history.path)
+        let files = StubImportSources.files(of: source.browser, at: source.path)
+        let found = FileManager.default.fileExists(atPath: files.history.path)
+        func unreadable(_ file: URL, _ name: String) -> String? {
+            guard isSafari, FileManager.default.fileExists(atPath: file.path),
+                !FileManager.default.isReadableFile(atPath: file.path)
+            else { return nil }
+            return "Safari \(name) database is unreadable for the importer. Database path: \(file.path)"
+        }
         let noHistory =
             isSafari
             ? "Didn't find the database file to import Safari history from" : "Unable to find the history database."
@@ -176,13 +183,17 @@ final class StubBrowserContext: BrowserContext {
         return AsyncStream { continuation in
             for category in [ImportCategories.recentHistory, .notRecentHistory] where categories.contains(category) {
                 continuation.yield(.categoryStarted(category))
-                continuation.yield(.categoryEnded(category, error: found ? nil : noHistory))
+                continuation.yield(
+                    .categoryEnded(category, error: found ? unreadable(files.history, "history") : noHistory))
             }
             if categories.contains(.bookmarks) {
                 continuation.yield(.categoryStarted(.bookmarks))
                 let read = StubImportSources.bookmarks(of: source)
                 bookmarks += read ?? []
-                continuation.yield(.categoryEnded(.bookmarks, error: read == nil ? noBookmarks : nil))
+                continuation.yield(
+                    .categoryEnded(
+                        .bookmarks,
+                        error: read == nil ? unreadable(files.bookmarks, "bookmarks") ?? noBookmarks : nil))
             }
             continuation.yield(.ended(error: nil))
             continuation.finish()
