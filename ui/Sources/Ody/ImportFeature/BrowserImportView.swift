@@ -5,11 +5,16 @@ import UniformTypeIdentifiers
 struct BrowserImportView: View {
     let store: SidebarStore
     let engine: any BrowserApplication
+    let currentSpace: () -> UUID?
     let dismiss: () -> Void
     let open: (UUID) -> Void
 
-    private enum Step { case source, spaces, review, done(BrowserImport.Result) }
-    @State private var step = Step.source
+    private enum Step { case browser, other(ImportSource), source, spaces, review, done(BrowserImport.Result) }
+    @State private var step = Step.browser
+    /// Nil until the engine has listed them.
+    @State private var sources: [ImportSource]?
+    /// Nil for Arc.
+    @State private var chosen: ImportSource?
     @State private var plan = BrowserImport()
     @State private var choosingFile = false
     @State private var markdown = false
@@ -22,6 +27,11 @@ struct BrowserImportView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             switch step {
+            case .browser: browser
+            case .other(let other):
+                SourceImportView(
+                    source: other, store: store, engine: engine, currentSpace: currentSpace,
+                    back: { step = .browser }, dismiss: dismiss, open: open, progress: $progress, error: $error)
             case .source: source
             case .spaces: spaces
             case .review: review
@@ -56,7 +66,63 @@ struct BrowserImportView: View {
         }
     }
 
-    @ViewBuilder private var source: some View {
+    /// Arc's first step: the browsers installed on this Mac, here with Arc itself among them.
+    @ViewBuilder private var browser: some View {
+        if let sources {
+            pendingHistory
+            DialogText(
+                title: "Import from your old browser",
+                message: "Import everything you need from your old browser to hit the ground running with Ody.")
+            HStack(spacing: 12) {
+                browserCard(
+                    "Arc", app: NSWorkspace.shared.urlForApplication(withBundleIdentifier: ArcImport.bundleID), nil)
+                ForEach(sources) { browserCard($0.browser.name, app: $0.app, $0) }
+            }
+            HStack {
+                DialogButtonView(title: "Maybe Later", kind: .cancel, action: dismiss)
+                Spacer()
+                DialogButtonView(title: "Next", kind: .primary) {
+                    error = nil
+                    step = chosen.map(Step.other) ?? .source
+                }
+            }
+        } else {
+            ProgressView().frame(maxWidth: .infinity, minHeight: 120)
+                .task {
+                    let found = await engine.availableImportSources()
+                    sources = found
+                    if found.isEmpty { step = .source } else if !ArcImport.isAvailable { chosen = found.first }
+                }
+        }
+    }
+
+    private func browserCard(_ name: String, app: URL?, _ source: ImportSource?) -> some View {
+        let selected = chosen == source
+        return Button {
+            chosen = source
+        } label: {
+            VStack(spacing: 8) {
+                if let app {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable().frame(width: 48, height: 48)
+                } else {
+                    DialogIcon(systemName: "sidebar.left")
+                }
+                Text(name.uppercased()).font(.caption.weight(.semibold))
+                    .foregroundStyle(selected ? DialogColor.title : DialogColor.body)
+            }
+            .frame(width: 112, height: 104)
+            .background(selected ? DialogColor.picker : DialogColor.field, in: RoundedRectangle(cornerRadius: 12))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(selected ? DialogColor.primary : DialogColor.fieldBorder, lineWidth: selected ? 2 : 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    @ViewBuilder private var pendingHistory: some View {
         let pending = store.importHistory.pending
         if !pending.isEmpty {
             let destinations = existing
@@ -84,8 +150,12 @@ struct BrowserImportView: View {
             }
             Divider()
         }
+    }
+
+    @ViewBuilder private var source: some View {
+        if sources?.isEmpty != false { pendingHistory }
         HStack(spacing: 10) {
-            if let arc = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "company.thebrowser.Browser") {
+            if let arc = NSWorkspace.shared.urlForApplication(withBundleIdentifier: ArcImport.bundleID) {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: arc.path)).resizable().frame(width: 56, height: 56)
             } else {
                 DialogIcon(systemName: "sidebar.left")
@@ -115,7 +185,13 @@ struct BrowserImportView: View {
         )
         .foregroundStyle(DialogColor.body).fixedSize(horizontal: false, vertical: true)
         HStack {
-            DialogButtonView(title: "Maybe Later", kind: .cancel, action: dismiss)
+            if sources?.isEmpty == false {
+                DialogButtonView(title: "Back", kind: .cancel) {
+                    error = nil; step = .browser
+                }
+            } else {
+                DialogButtonView(title: "Maybe Later", kind: .cancel, action: dismiss)
+            }
             Spacer()
             if ArcImport.isAvailable {
                 DialogButtonView(title: "Choose File…", kind: .auxiliary) { choosingFile = true }
@@ -329,7 +405,7 @@ struct BrowserImportView: View {
         if result.addedHistory { Text("Browsing history imported.") }
         if !result.history.isEmpty {
             Text(
-                "Ody couldn’t import all history for \(result.history.map(\.name).joined(separator: ", ")). Quit Arc and check that the original Profiles are available."
+                "Ody couldn’t import all history for \(result.history.map(\.name).joined(separator: ", ")). Quit the browser it came from and check that the original Profiles are available."
             )
             .foregroundStyle(DialogColor.error).fixedSize(horizontal: false, vertical: true)
             Button("Retry History") { commit(retrying: result) }
