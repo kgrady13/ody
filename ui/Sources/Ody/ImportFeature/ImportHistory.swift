@@ -16,6 +16,7 @@ final class ImportHistory {
 
     private let file: URL
     private(set) var pending: [Job] = []
+    private var needsSave = false
 
     init(directory: URL, engine: any BrowserApplication) {
         let name = engine is StubBrowserApplication ? "StubPendingHistory.json" : "PendingHistory.json"
@@ -33,7 +34,8 @@ final class ImportHistory {
             }
             if saved.contains(where: { $0.awaitingSpace != nil }) || saved.count != pending.count {
                 for index in pending.indices { pending[index].awaitingSpace = nil }
-                try save(pending)
+                needsSave = true
+                flush()
             }
         } catch {
             NSLog("Ody could not recover an interrupted history import.")
@@ -46,9 +48,19 @@ final class ImportHistory {
         var staged = jobs
         for index in staged.indices { staged[index].awaitingSpace = firstSpace }
         try save(pending + staged)
-        defer { try? save(pending) }
+        defer {
+            needsSave = true
+            flush()
+        }
         try sidebar()
         pending += jobs
+    }
+
+    // A marker left on disk would drop a committed job once its Space is deleted, so try again before the next
+    // sidebar save.
+    func flush() {
+        guard needsSave else { return }
+        needsSave = (try? save(pending)) == nil
     }
 
     func remove(_ jobs: [Job]) throws {
@@ -56,6 +68,7 @@ final class ImportHistory {
         let remaining = pending.filter { !ids.contains($0.id) }
         try save(remaining)
         pending = remaining
+        needsSave = false
     }
 
     private func save(_ jobs: [Job]) throws {
