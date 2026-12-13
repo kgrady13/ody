@@ -7,6 +7,7 @@ extension ImportSource.Browser {
         case .chrome: "Chrome"
         case .edge: "Edge"
         case .brave: "Brave"
+        case .dia: "Dia"
         }
     }
 }

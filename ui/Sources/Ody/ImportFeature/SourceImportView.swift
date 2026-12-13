@@ -22,6 +22,8 @@ enum ImportColor {
     static let listRule = Color(nsColor: NSColor(white: 0.9, alpha: 1))
     static let listText = Color(nsColor: NSColor(white: 0.153, alpha: 1))
     static let listAccent = Color(nsColor: NSColor(srgbRed: 0.192, green: 0.22, blue: 0.988, alpha: 1))
+    /// Arc's flat tile behind Dia's icon, where the other browsers get a tint of their own icon.
+    static let diaTile = Color(nsColor: NSColor(srgbRed: 0.322, green: 0.553, blue: 0.894, alpha: 1))
 
     private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
         func color(_ hex: UInt32) -> NSColor {
@@ -180,7 +182,11 @@ struct ImportSourceStep: View {
                 Text(name.uppercased()).font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(ImportColor.cardText).frame(maxWidth: .infinity)
                 ZStack {
-                    Color(nsColor: icon?.averageColor ?? .gray).opacity(0.55)
+                    if case .source(let source) = value, source.browser == .dia {
+                        ImportColor.diaTile
+                    } else {
+                        Color(nsColor: icon?.averageColor ?? .gray).opacity(0.55)
+                    }
                     if let icon { Image(nsImage: icon).resizable().frame(width: 24, height: 24) }
                 }
                 .frame(width: 50)

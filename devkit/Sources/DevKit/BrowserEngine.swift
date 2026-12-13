@@ -155,6 +155,7 @@ public struct ImportSource: Identifiable, Hashable, Sendable {
         case chrome = 1
         case edge = 7
         case brave = 8
+        case dia = 14
     }
 
     /// ArcCore's source id.
