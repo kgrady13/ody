@@ -10,13 +10,15 @@ struct DialogButtonView: View {
     var isEnabled = true
     var fillColor: Color?
     var borderColor: Color?
+    var showsKeyHint = true
+    var height: CGFloat = 39
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Text(title).font(.system(size: 13, weight: .medium))
-                if kind != .auxiliary {
+                if kind != .auxiliary, showsKeyHint {
                     hint
                         .font(.system(size: 11, weight: .bold))
                         .frame(minHeight: 18)
@@ -25,7 +27,7 @@ struct DialogButtonView: View {
                 }
             }
             .padding(.horizontal, 12)
-            .frame(height: 39)
+            .frame(height: height)
             .foregroundStyle(text)
             .background(
                 (fillColor ?? fill).shadow(.drop(color: .black.opacity(isEnabled ? 0.18 : 0.05), radius: 0, y: 1.5)),

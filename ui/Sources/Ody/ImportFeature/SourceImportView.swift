@@ -1,133 +1,392 @@
+import AppKit
 import DevKit
 import SwiftUI
 
-/// The steps of Arc's import from another browser after the browser is chosen: its profile, the destination, then
-/// the bookmark picker and the result.
+/// Arc's import sheets as measured in dark appearance. The light values are Ody's own: Arc's light sheets weren't
+/// captured.
+enum ImportColor {
+    static let sheet = dynamic(0xFBFCFF, 0x151D30)
+    static let accent = dynamic(0x4357F4, 0x3239FB)
+    static let body = dynamic(0x565C72, 0x8A8E98)
+    static let note = dynamic(0x565C72, 0xDBDCDF)
+    static let card = dynamic(0xF1F2F7, 0x2C3244)
+    static let cardBorder = dynamic(0xE4E5EA, 0x373C4D)
+    static let cardText = dynamic(0x505872, 0xC8CAD3)
+    static let box = dynamic(0xDCDCDC, 0xE5E5E5)
+    static let rule = dynamic(0xE4E5EA, 0x373D4F)
+    static let nameField = dynamic(0xFFFFFF, 0x000000)
+    static let later = dynamic(0xFFFFFF, 0x302F63)
+    static let laterBorder = dynamic(0xDCDCDC, 0x5C59A8)
+    static let disabled = dynamic(0xE9EBFD, 0x1C1D4F)
+    /// The bookmark list is white in both appearances.
+    static let listRule = Color(nsColor: NSColor(white: 0.9, alpha: 1))
+    static let listText = Color(nsColor: NSColor(white: 0.153, alpha: 1))
+    static let listAccent = Color(nsColor: NSColor(srgbRed: 0.192, green: 0.22, blue: 0.988, alpha: 1))
+
+    private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
+        func color(_ hex: UInt32) -> NSColor {
+            NSColor(
+                srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        }
+        return Color(
+            nsColor: NSColor(name: nil) { appearance in
+                color(appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light)
+            })
+    }
+}
+
+/// Arc's import sheets show its dialog buttons without the key hints.
+struct ImportButton: View {
+    let title: String
+    var primary = true
+    var isEnabled = true
+    let action: () -> Void
+
+    var body: some View {
+        DialogButtonView(
+            title: title, kind: primary ? .primary : .cancel, isEnabled: isEnabled,
+            fillColor: primary ? (isEnabled ? ImportColor.accent : ImportColor.disabled) : ImportColor.later,
+            borderColor: primary ? .clear : ImportColor.laterBorder, showsKeyHint: false, height: 37, action: action)
+    }
+}
+
+struct ImportCloseButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark").font(.system(size: 14, weight: .medium)).foregroundStyle(ImportColor.note)
+                .frame(width: 16, height: 16).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close")
+    }
+}
+
+struct ImportRadio: View {
+    let isOn: Bool
+
+    var body: some View {
+        Circle().fill(.white).frame(width: 18, height: 18)
+            .overlay { if isOn { Circle().fill(ImportColor.accent).frame(width: 8, height: 8) } }
+            .overlay(
+                Circle().strokeBorder(
+                    isOn ? ImportColor.accent : Color(nsColor: NSColor(white: 0.75, alpha: 1)), lineWidth: isOn ? 2 : 1)
+            )
+    }
+}
+
+struct ImportCheck: View {
+    let isOn: Bool
+    var ring = Color(nsColor: NSColor(white: 0.75, alpha: 1))
+
+    var body: some View {
+        ZStack {
+            Circle().fill(isOn ? ImportColor.listAccent : .white)
+            Circle().strokeBorder(isOn ? ImportColor.listAccent : ring, lineWidth: 1.25)
+            if isOn { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(.white) }
+        }
+        .frame(width: 17, height: 17)
+    }
+}
+
+/// Arc's first import step: the browsers installed on this Mac, and under the chosen one its profiles, one of
+/// which is ticked. Arc itself is among them here.
+struct ImportSourceStep: View {
+    enum Choice { case arc, profile(ImportSourceProfile) }
+
+    let sources: [ImportSource]
+    let engine: any BrowserApplication
+    let hasUnfinishedHistory: Bool
+    let showUnfinishedHistory: () -> Void
+    let dismiss: () -> Void
+    let next: (Choice) -> Void
+
+    private enum Card: Hashable { case arc, source(ImportSource) }
+    @State private var card: Card?
+    @State private var profiles: [ImportSourceProfile] = []
+    @State private var profile: ImportSourceProfile?
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            VStack(alignment: .leading, spacing: 16) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 62, height: 62)
+                    .padding(.bottom, 1)
+                Text("Import from your old browser").font(.system(size: 17, weight: .bold))
+                Group {
+                    Text("Import everything you need from your old browser to hit the ground running with Ody.")
+                    if let blurb { Text(blurb) }
+                }
+                .font(.system(size: 16)).foregroundStyle(ImportColor.body)
+                .frame(width: 250, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                if hasUnfinishedHistory {
+                    Button("Retry unfinished history…", action: showUnfinishedHistory).buttonStyle(.link)
+                }
+            }
+            .padding([.leading, .top], 28)
+
+            ScrollView {
+                VStack(spacing: 10) {
+                    cardView(
+                        .arc, name: "Arc",
+                        app: NSWorkspace.shared.urlForApplication(withBundleIdentifier: ArcImport.bundleID))
+                    ForEach(sources) { cardView(.source($0), name: $0.browser.name, app: $0.app) }
+                }
+                .frame(maxWidth: .infinity, minHeight: 230)
+                .padding(.vertical, 17)
+            }
+            .frame(width: 258, height: 264)
+            .offset(x: 294, y: 90)
+
+            ImportCloseButton(action: dismiss).offset(x: 536, y: 28)
+
+            HStack(spacing: 7) {
+                ImportButton(title: "Maybe Later", primary: false, action: dismiss)
+                ImportButton(title: "Next", isEnabled: choice != nil) { if let choice { next(choice) } }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            .padding(28)
+        }
+        .frame(width: 580, height: 454)
+        .background(ImportColor.sheet)
+    }
+
+    private var choice: Choice? {
+        switch card {
+        case .arc: .arc
+        case .source: profile.map(Choice.profile)
+        case nil: nil
+        }
+    }
+
+    private var blurb: String? {
+        switch card {
+        case .arc: "We can import your Spaces, Favorites, tabs and history from Arc."
+        case .source(let source): "We can import your history and bookmarks from \(source.browser.name)."
+        case nil: nil
+        }
+    }
+
+    @ViewBuilder private func cardView(_ value: Card, name: String, app: URL?) -> some View {
+        let isOn = card == value
+        let icon = app.map { NSWorkspace.shared.icon(forFile: $0.path) }
+        Button {
+            select(value)
+        } label: {
+            HStack(spacing: 0) {
+                ImportRadio(isOn: isOn).padding(.leading, 15)
+                Text(name.uppercased()).font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(ImportColor.cardText).frame(maxWidth: .infinity)
+                ZStack {
+                    Color(nsColor: icon?.averageColor ?? .gray).opacity(0.55)
+                    if let icon { Image(nsImage: icon).resizable().frame(width: 24, height: 24) }
+                }
+                .frame(width: 50)
+            }
+            .frame(width: 175, height: 48)
+            .background(ImportColor.card)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(isOn ? ImportColor.accent : ImportColor.cardBorder, lineWidth: isOn ? 2 : 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name.uppercased())
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        if isOn, case .source = value, !profiles.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(Array(profiles.enumerated()), id: \.offset) { index, item in
+                    if index > 0 { ImportColor.rule.frame(height: 1) }
+                    Button {
+                        profile = item
+                    } label: {
+                        HStack(spacing: 11) {
+                            ImportCheck(isOn: profile == item)
+                            Text(item.accountName.isEmpty ? item.name : "\(item.name) (\(item.accountName))")
+                                .font(.system(size: 13, weight: .semibold)).foregroundStyle(ImportColor.note)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 15).frame(height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(profile == item ? .isSelected : [])
+                }
+            }
+            .frame(width: 152)
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(ImportColor.box))
+        }
+    }
+
+    private func select(_ value: Card) {
+        guard card != value else { return }
+        card = value
+        profiles = []
+        profile = nil
+        guard case .source(let source) = value else { return }
+        Task {
+            let found = await engine.importSourceProfiles(of: source)
+            guard card == value else { return }
+            profiles = found
+            profile = found.first
+        }
+    }
+}
+
+/// Arc's steps after the browser is chosen: the destination, then the bookmark picker. Like Arc it shows no result
+/// when everything came over. Ody's own: what failed is named before the sheet closes.
 struct SourceImportView: View {
-    let source: ImportSource
+    let source: ImportSourceProfile
     let store: SidebarStore
     let engine: any BrowserApplication
     let currentSpace: () -> UUID?
-    let back: () -> Void
     let dismiss: () -> Void
     let open: (UUID) -> Void
     @Binding var progress: String?
-    @Binding var error: String?
 
-    private enum Step { case loading, profile, destination, bookmarks, done }
-    @State private var step = Step.loading
-    @State private var profiles: [ImportSourceProfile] = []
-    @State private var plan: SourceImport?
+    private enum Step { case destination, bookmarks, failed }
+    @State private var step = Step.destination
+    @State private var plan: SourceImport
+    /// Arc starts with no destination chosen.
+    @State private var hasChosen = false
     @State private var result: SourceImport.Result?
     @State private var chosen: Set<UUID> = []
+    @State private var error: String?
+    @FocusState private var isNaming: Bool
+
+    init(
+        source: ImportSourceProfile, store: SidebarStore, engine: any BrowserApplication,
+        currentSpace: @escaping () -> UUID?, dismiss: @escaping () -> Void, open: @escaping (UUID) -> Void,
+        progress: Binding<String?>
+    ) {
+        self.source = source
+        self.store = store
+        self.engine = engine
+        self.currentSpace = currentSpace
+        self.dismiss = dismiss
+        self.open = open
+        _progress = progress
+        _plan = State(initialValue: SourceImport(source: source))
+    }
 
     private var existing: [ProfileState] { store.importDestinations(in: engine) }
     private var name: String { source.browser.name }
 
     var body: some View {
         switch step {
-        case .loading:
-            ProgressView().frame(maxWidth: .infinity, minHeight: 120)
-                .task {
-                    profiles = await engine.importSourceProfiles(of: source)
-                    if profiles.count == 1 { plan = SourceImport(source: profiles[0], existing: existing) }
-                    step = profiles.count == 1 ? .destination : .profile
-                }
-        case .profile: profile
         case .destination: destination
         case .bookmarks: bookmarks
-        case .done: done
+        case .failed: failed
         }
     }
 
-    @ViewBuilder private var profile: some View {
-        if profiles.isEmpty {
-            DialogText(
-                title: "Nothing to import from \(name)",
-                message: "Ody couldn’t find a \(name) Profile with history or bookmarks on this Mac.")
-        } else {
-            DialogText(
-                title: "Which \(name) Profile should we import?",
-                message: "Each Profile has its own history and bookmarks. You can import another one later.")
-            Picker("Profile", selection: Binding(get: { plan?.source }, set: { choose($0) })) {
-                ForEach(profiles, id: \.self) { profile in
-                    Text(profile.accountName.isEmpty ? profile.name : "\(profile.name) (\(profile.accountName))")
-                        .tag(Optional(profile))
+    private var destination: some View {
+        let rows = min(existing.count, 6)
+        let isNew = hasChosen && plan.destination == nil
+        let problem = hasChosen ? plan.problem(existing: existing) : nil
+        return ZStack(alignment: .topLeading) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Which Ody Profile should we import to?").font(.system(size: 17, weight: .bold))
+                    .frame(height: 21)
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(existing) { profile in
+                            radioRow(profile.name, isOn: hasChosen && plan.destination == profile.id) {
+                                hasChosen = true
+                                plan.destination = profile.id
+                            }
+                            .frame(height: 46)
+                        }
+                    }
+                    .padding(.vertical, 4)
                 }
+                .frame(width: 524, height: CGFloat(rows) * 46 + 8)
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(ImportColor.box))
+                .padding(.top, 24)
+
+                HStack(spacing: 0) {
+                    radioRow(isNew ? "New Profile:" : "Create a New Profile", isOn: isNew) {
+                        hasChosen = true
+                        plan.destination = nil
+                        isNaming = true
+                    }
+                    .fixedSize()
+                    if isNew {
+                        TextField("Personal", text: $plan.newName)
+                            .textFieldStyle(.plain).font(.system(size: 14)).focused($isNaming)
+                            .padding(.horizontal, 12).frame(height: 48)
+                            .background(ImportColor.nameField, in: RoundedRectangle(cornerRadius: 10))
+                            .padding(.leading, 1).padding(.trailing, 31)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(width: 524, height: 79)
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(ImportColor.box))
+                .padding(.top, 8)
+
+                HStack {
+                    Group {
+                        if let error {
+                            Text(error).foregroundStyle(DialogColor.error)
+                        } else if isNew, !plan.trimmedName.isEmpty {
+                            if let problem {
+                                Text(problem).foregroundStyle(DialogColor.error)
+                            } else {
+                                Text(
+                                    "This will create a new Space and assign your **\(plan.trimmedName)** Profile to it."
+                                )
+                                .foregroundStyle(ImportColor.note)
+                            }
+                        }
+                    }
+                    .font(.system(size: 13.5)).lineLimit(2)
+                    Spacer()
+                    ImportButton(title: "Import", isEnabled: hasChosen && problem == nil) { start() }
+                }
+                .frame(width: 524, height: 37)
+                .padding(.top, 24)
             }
-            .pickerStyle(.radioGroup).labelsHidden()
+            .padding(.leading, 28).padding(.top, 61)
+
+            ImportCloseButton(action: dismiss).offset(x: 536, y: 28)
         }
-        HStack {
-            DialogButtonView(title: "Back", kind: .cancel, action: back)
-            Spacer()
-            if !profiles.isEmpty {
-                DialogButtonView(title: "Next", kind: .primary, isEnabled: plan != nil) { step = .destination }
+        .frame(width: 580, height: 289 + CGFloat(rows) * 46, alignment: .topLeading)
+        .background(ImportColor.sheet)
+    }
+
+    private func radioRow(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 24) {
+                ImportRadio(isOn: isOn)
+                Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(ImportColor.note)
+                Spacer(minLength: 0)
             }
+            .padding(.leading, 17).frame(maxHeight: .infinity).contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
-    private func choose(_ profile: ImportSourceProfile?) {
-        plan = profile.map { SourceImport(source: $0, existing: existing) }
-    }
-
-    @ViewBuilder private var destination: some View {
-        if let plan {
-            DialogText(
-                title: "Which Ody Profile should we import to?",
-                message: "We can import your \(categories(plan.source)) from \(name).")
-            Picker(
-                "Destination",
-                selection: Binding(get: { plan.destination }, set: { self.plan?.destination = $0 })
-            ) {
-                ForEach(existing) { Text($0.name).tag(Optional($0.id)) }
-                Text("Create a New Profile").tag(nil as UUID?)
-            }
-            .pickerStyle(.radioGroup).labelsHidden()
-            if plan.destination == nil {
-                DialogTextField(
-                    placeholder: "New Profile name",
-                    text: Binding(get: { plan.newName }, set: { self.plan?.newName = $0 }))
-                if !plan.trimmedName.isEmpty {
-                    Text("This will create a new Space and assign your \(plan.trimmedName) Profile to it.")
-                        .foregroundStyle(DialogColor.body).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            if !plan.source.supportedCategories.isDisjoint(with: [.recentHistory, .notRecentHistory]) {
-                Text(
-                    "Ody adds up to 90 days of history. Importing a Profile’s history again adds its visits a second time."
-                )
-                .font(.callout).foregroundStyle(DialogColor.body).fixedSize(horizontal: false, vertical: true)
-            }
-            if let problem = plan.problem(existing: existing) { Text(problem).foregroundStyle(DialogColor.error) }
-            HStack {
-                DialogButtonView(title: "Back", kind: .cancel) {
-                    error = nil
-                    if profiles.count == 1 { back() } else { step = .profile }
-                }
-                Spacer()
-                DialogButtonView(title: "Import", kind: .primary, isEnabled: plan.problem(existing: existing) == nil) {
-                    start(plan)
-                }
-            }
-        }
-    }
-
-    private func categories(_ profile: ImportSourceProfile) -> String {
-        let history = !profile.supportedCategories.isDisjoint(with: [.recentHistory, .notRecentHistory])
-        let bookmarks = profile.supportedCategories.contains(.bookmarks)
-        return history && bookmarks ? "history and bookmarks" : history ? "history" : "bookmarks"
-    }
-
-    private func start(_ plan: SourceImport) {
+    private func start() {
         guard progress == nil else { return }
         progress = "Now importing… Sit tight!"
         error = nil
         Task {
             defer { progress = nil }
             do {
-                let result = try await plan.apply(to: store, engine: engine, currentSpace: currentSpace())
+                let result = try await plan.apply(to: store, engine: engine, currentSpace: currentSpace(), show: open)
                 self.result = result
-                step = result.bookmarks.isEmpty ? .done : .bookmarks
+                if !result.bookmarks.isEmpty {
+                    step = .bookmarks
+                } else if result.status == .allSucceeded {
+                    dismiss()
+                } else {
+                    step = .failed
+                }
             } catch { self.error = error.localizedDescription }
         }
     }
@@ -135,28 +394,39 @@ struct SourceImportView: View {
     @ViewBuilder private var bookmarks: some View {
         if let result {
             let all = Set(result.bookmarks.flatMap(\.ids))
-            HStack(alignment: .firstTextBaseline) {
-                Text("Bookmarks get an upgrade.").font(.title2.bold())
-                Spacer()
-                Button(chosen == all ? "Deselect All" : "Select All") { chosen = chosen == all ? [] : all }
-                    .buttonStyle(.link)
+            ZStack(alignment: .topLeading) {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Bookmarks get an upgrade.").font(.system(size: 17, weight: .bold)).frame(height: 21)
+                    Text(
+                        "Choose which bookmarks to bring along. We say, keep the ones you visit every day and let go of the rest."
+                    )
+                    .font(.system(size: 16)).foregroundStyle(ImportColor.body)
+                    .frame(width: 367, height: 65, alignment: .topLeading)
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            BookmarkRow(title: "Select All", isOn: !all.isEmpty && chosen == all, isSelectAll: true) {
+                                chosen = chosen == all ? [] : all
+                            }
+                            BookmarkRows(items: result.bookmarks, depth: 0, chosen: $chosen)
+                        }
+                        .padding(.vertical, 10)
+                    }
+                    .frame(width: 384, height: 364)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 10))
+                }
+                .padding(.leading, 28).padding(.top, 61)
+
+                ImportCloseButton(action: dismiss).offset(x: 396, y: 28)
+
+                HStack(spacing: 7) {
+                    ImportButton(title: "Maybe Later", primary: false) { finish(result, pinning: []) }
+                    ImportButton(title: "Next", isEnabled: !chosen.isEmpty) { finish(result, pinning: chosen) }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(28)
             }
-            Text(
-                "Choose which bookmarks to bring along. We say, keep the ones you visit every day and let go of the rest."
-            )
-            .foregroundStyle(DialogColor.body).fixedSize(horizontal: false, vertical: true)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 6) { BookmarkRows(items: result.bookmarks, chosen: $chosen) }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
-            }
-            .frame(height: 260)
-            .background(DialogColor.field, in: RoundedRectangle(cornerRadius: 10))
-            HStack {
-                DialogButtonView(title: "Maybe Later", kind: .cancel) { finish(result, pinning: []) }
-                Spacer()
-                DialogButtonView(title: "Next", kind: .primary) { finish(result, pinning: chosen) }
-            }
+            .frame(width: 440, height: 635)
+            .background(ImportColor.sheet)
         }
     }
 
@@ -166,95 +436,142 @@ struct SourceImportView: View {
         Task {
             await result.pin(chosen, in: store, engine: engine)
             progress = nil
-            step = .done
+            if result.status == .allSucceeded { dismiss() } else { step = .failed }
         }
     }
 
-    @ViewBuilder private var done: some View {
+    @ViewBuilder private var failed: some View {
         if let result {
-            DialogIcon(
-                systemName: result.status == .allSucceeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-            switch result.status {
-            case .allSucceeded:
-                DialogText(title: "Success! We imported all of your stuff", message: "Your \(name) data is in Ody.")
-            case .someSucceeded:
+            VStack(alignment: .leading, spacing: 18) {
+                DialogIcon(systemName: "exclamationmark.triangle.fill")
                 DialogText(
-                    title: "Only some of your data imported. Please try again!",
-                    message: "To retry, choose Ody → Import from Another Browser…")
-            case .allFailed:
-                DialogText(
-                    title: "We weren’t able to import your data. Please try again!",
-                    message: "Check that the \(name) Profile is still on this Mac.")
-            }
-            HStack {
-                DialogButtonView(title: "Done", kind: .cancel, action: dismiss)
-                Spacer()
-                DialogButtonView(title: "Open Space", kind: .primary) {
-                    dismiss(); open(result.space)
+                    title: result.status == .allFailed
+                        ? "We weren’t able to import your data. Please try again!"
+                        : "Only some of your data imported. Please try again!",
+                    message:
+                        "Check that the \(name) Profile is still on this Mac, then choose Ody → Import from Another Browser…"
+                )
+                HStack {
+                    Spacer()
+                    ImportButton(title: "Done", action: dismiss)
                 }
             }
+            .padding(28)
+            .frame(width: 440, alignment: .leading)
         }
     }
 }
 
 private struct BookmarkRows: View {
     let items: [BrowserImport.Item]
+    let depth: Int
     @Binding var chosen: Set<UUID>
 
     var body: some View {
         ForEach(items) { item in
             switch item.kind {
             case .tab(let tab):
-                BookmarkToggle(item: item, title: tab.displayTitle, chosen: $chosen)
-                    .padding(.leading, 18).help(tab.url?.absoluteString ?? "")
+                BookmarkRow(title: tab.displayTitle, isOn: chosen.contains(item.id), indent: CGFloat(depth) * 12) {
+                    toggle(item)
+                }
+                .help(tab.url?.absoluteString ?? "")
             case .folder(let folder):
-                BookmarkFolderRows(item: item, title: folder.displayTitle, chosen: $chosen)
+                BookmarkFolderRows(item: item, title: folder.displayTitle, depth: depth, chosen: $chosen)
             case .splitView, .container: EmptyView()
             }
         }
-        .font(.callout)
+    }
+
+    private func toggle(_ item: BrowserImport.Item) {
+        if chosen.contains(item.id) { chosen.remove(item.id) } else { chosen.insert(item.id) }
     }
 }
 
+/// A folder is ticked with everything under it, and reads as ticked only while all of that is. As seen in Arc, the
+/// source's root folder is open. Ody's own, untried in Arc: a folder's name opens and closes it.
 private struct BookmarkFolderRows: View {
     let item: BrowserImport.Item
     let title: String
+    let depth: Int
     @Binding var chosen: Set<UUID>
-    @State private var expanded = false
+    @State private var isOpen: Bool
+
+    init(item: BrowserImport.Item, title: String, depth: Int, chosen: Binding<Set<UUID>>) {
+        self.item = item
+        self.title = title
+        self.depth = depth
+        _chosen = chosen
+        _isOpen = State(initialValue: depth == 0)
+    }
 
     var body: some View {
-        HStack(spacing: 4) {
-            Button {
-                expanded.toggle()
-            } label: {
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                    .rotationEffect(.degrees(expanded ? 90 : 0)).frame(width: 14, height: 14)
+        let ids = Set(item.ids)
+        BookmarkRow(
+            title: title, isOn: ids.isSubset(of: chosen), indent: CGFloat(depth) * 10, isOpen: isOpen,
+            open: { isOpen.toggle() }
+        ) {
+            if ids.isSubset(of: chosen) { chosen.subtract(ids) } else { chosen.formUnion(ids) }
+        }
+        if isOpen { BookmarkRows(items: item.children, depth: depth + 1, chosen: $chosen) }
+    }
+}
+
+private struct BookmarkRow: View {
+    let title: String
+    let isOn: Bool
+    var isSelectAll = false
+    var indent: CGFloat = 0
+    /// Nil for a bookmark.
+    var isOpen: Bool?
+    var open: (() -> Void)?
+    let toggle: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: toggle) {
+                ImportCheck(isOn: isOn, ring: ImportColor.listAccent).padding(.leading, 17)
+                    .frame(width: 44.5, height: 40, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(expanded ? "Collapse \(title)" : "Expand \(title)")
-            BookmarkToggle(item: item, title: title, chosen: $chosen)
-        }
-        if expanded {
-            VStack(alignment: .leading, spacing: 6) { BookmarkRows(items: item.children, chosen: $chosen) }
-                .padding(.leading, 18)
+            .accessibilityLabel(title)
+            .accessibilityValue(isOn ? "1" : "0")
+            .accessibilityAddTraits(.isToggle)
+            Button(action: open ?? toggle) {
+                HStack(spacing: 6) {
+                    if let isOpen {
+                        Image(systemName: isOpen ? "folder" : "folder.fill")
+                            .font(.system(size: 14)).foregroundStyle(ImportColor.listAccent).frame(width: 19)
+                    }
+                    Text(title)
+                        .font(.system(size: 15, weight: isSelectAll ? .bold : .regular))
+                        .foregroundStyle(isSelectAll ? ImportColor.listAccent : ImportColor.listText)
+                        .lineLimit(2).multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 10).frame(minHeight: 40).contentShape(Rectangle())
+                .overlay(alignment: .bottom) { ImportColor.listRule.frame(height: 1) }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isOpen == true ? "Collapse \(title)" : "Expand \(title)")
+            .accessibilityHidden(isOpen == nil)
+            .padding(.leading, indent).padding(.trailing, 16)
         }
     }
 }
 
-/// A folder is chosen with everything under it, and reads as chosen only while all of that is.
-private struct BookmarkToggle: View {
-    let item: BrowserImport.Item
-    let title: String
-    @Binding var chosen: Set<UUID>
-
-    var body: some View {
-        let ids = Set(item.ids)
-        Toggle(
-            title,
-            isOn: Binding(
-                get: { ids.isSubset(of: chosen) },
-                set: { if $0 { chosen.formUnion(ids) } else { chosen.subtract(ids) } })
-        )
-        .lineLimit(1)
+extension NSImage {
+    /// The icon's mean colour, for the tile Arc tints behind a browser's icon.
+    fileprivate var averageColor: NSColor? {
+        guard
+            let pixel = NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: 1, pixelsHigh: 1, bitsPerSample: 8, samplesPerPixel: 4,
+                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 4, bitsPerPixel: 32),
+            let context = NSGraphicsContext(bitmapImageRep: pixel)
+        else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        draw(in: NSRect(x: 0, y: 0, width: 1, height: 1))
+        NSGraphicsContext.restoreGraphicsState()
+        return pixel.colorAt(x: 0, y: 0)?.withAlphaComponent(1)
     }
 }
