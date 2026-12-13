@@ -224,7 +224,7 @@ public struct ImportCategories: OptionSet, Hashable, Codable, Sendable {
 
 public enum ImportEvent: Sendable {
     case categoryStarted(ImportCategories)
-    /// With no error, the category is in the profile and on disk.
+    /// With no error, the category is in the profile, and history is on disk.
     case categoryEnded(ImportCategories, error: String?)
     case ended(error: String?)
 }
