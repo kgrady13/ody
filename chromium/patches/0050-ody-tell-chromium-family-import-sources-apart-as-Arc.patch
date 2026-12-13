@@ -1,0 +1,110 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: denchiklut <ollylut@gmail.com>
+Date: Sun, 13 Dec 2026 11:06:06 -0700
+Subject: [PATCH] ody: tell chromium-family import sources apart, as ArcCore
+ does
+
+---
+ chrome/browser/importer/importer_uma.cc          | 16 ++++++++--------
+ .../profile_import_process_param_traits_macros.h |  2 +-
+ chrome/utility/importer/importer_creator.cc      |  5 ++++-
+ .../user_data_importer/common/importer_type.h    |  8 +++++---
+ 4 files changed, 18 insertions(+), 13 deletions(-)
+
+diff --git a/chrome/browser/importer/importer_uma.cc b/chrome/browser/importer/importer_uma.cc
+index 7281ca0de5d226645786c6e0126b4942a892ac4d..70f956d6f5d47a25457c327b4ad870120bdc4451 100644
+--- a/chrome/browser/importer/importer_uma.cc
++++ b/chrome/browser/importer/importer_uma.cc
+@@ -2,9 +2,10 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
+-#include "build/build_config.h"
+ #include "chrome/browser/importer/importer_uma.h"
+ 
++#include "build/build_config.h"
++
+ namespace importer {
+ 
+ namespace {
+@@ -60,18 +61,17 @@ void LogImporterUseToMetrics(const std::string& metric_postfix,
+       metrics_type = IMPORTER_METRICS_BOOKMARKS_FILE;
+       break;
+     case user_data_importer::TYPE_CHROME:
++    case user_data_importer::TYPE_EDGE_CHROMIUM:
++    case user_data_importer::TYPE_BRAVE:
+       break;
+   }
+ 
+   // Note: This leaks memory, which is the expected behavior as the factory
+   // creates and owns the histogram.
+-  base::HistogramBase* histogram =
+-      base::LinearHistogram::FactoryGet(
+-          "Import.ImporterType." + metric_postfix,
+-          1,
+-          IMPORTER_METRICS_SIZE,
+-          IMPORTER_METRICS_SIZE + 1,
+-          base::HistogramBase::kUmaTargetedHistogramFlag);
++  base::HistogramBase* histogram = base::LinearHistogram::FactoryGet(
++      "Import.ImporterType." + metric_postfix, 1, IMPORTER_METRICS_SIZE,
++      IMPORTER_METRICS_SIZE + 1,
++      base::HistogramBase::kUmaTargetedHistogramFlag);
+   histogram->Add(metrics_type);
+ }
+ 
+diff --git a/chrome/common/importer/profile_import_process_param_traits_macros.h b/chrome/common/importer/profile_import_process_param_traits_macros.h
+index d0e48c97c2d04a6130a26eaaa73d087e091e643c..d48acc1bec074fc17139b781a3608b54dc3a8b05 100644
+--- a/chrome/common/importer/profile_import_process_param_traits_macros.h
++++ b/chrome/common/importer/profile_import_process_param_traits_macros.h
+@@ -27,7 +27,7 @@ IPC_ENUM_TRAITS_MIN_MAX_VALUE(user_data_importer::ImporterType,
+ #else
+ IPC_ENUM_TRAITS_MIN_MAX_VALUE(user_data_importer::ImporterType,
+                               user_data_importer::TYPE_UNKNOWN,
+-                              user_data_importer::TYPE_CHROME)
++                              user_data_importer::TYPE_BRAVE)
+ #endif
+ 
+ IPC_ENUM_TRAITS_MIN_MAX_VALUE(user_data_importer::ImportItem,
+diff --git a/chrome/utility/importer/importer_creator.cc b/chrome/utility/importer/importer_creator.cc
+index 8222c4f4f9277468bd22f69b3d56062e4b5de90e..e6476ee4bfd446482bfc431372ebb2dd5a723e58 100644
+--- a/chrome/utility/importer/importer_creator.cc
++++ b/chrome/utility/importer/importer_creator.cc
+@@ -31,8 +31,9 @@ scoped_refptr<Importer> CreateImporterByType(
+       return new IEImporter();
+     case user_data_importer::TYPE_EDGE:
+       // If legacy mode we pass back an IE importer.
+-      if (IsEdgeFavoritesLegacyMode())
++      if (IsEdgeFavoritesLegacyMode()) {
+         return new IEImporter();
++      }
+       return new EdgeImporter();
+ #endif
+     case user_data_importer::TYPE_BOOKMARKS_FILE:
+@@ -45,6 +46,8 @@ scoped_refptr<Importer> CreateImporterByType(
+     case user_data_importer::TYPE_SAFARI:
+       return new SafariImporter(base::apple::GetUserLibraryPath());
+     case user_data_importer::TYPE_CHROME:
++    case user_data_importer::TYPE_EDGE_CHROMIUM:
++    case user_data_importer::TYPE_BRAVE:
+       return new ody::ChromeImporter();
+ #endif
+     default:
+diff --git a/components/user_data_importer/common/importer_type.h b/components/user_data_importer/common/importer_type.h
+index b8baa17b09e047e6a05db879da734d470bf077d5..a279ab412d427f16cd4a8f6bd9a86b0e4c8afc3d 100644
+--- a/components/user_data_importer/common/importer_type.h
++++ b/components/user_data_importer/common/importer_type.h
+@@ -28,9 +28,11 @@ enum ImporterType {
+ #if BUILDFLAG(IS_WIN)
+   TYPE_EDGE = 6,
+ #endif
+-  // Ody: a Chromium-family browser's profile, read by //ody's importer as
+-  // ArcCore's ChromeImporter reads it.
+-  TYPE_CHROME = 7,
++  // Ody: Chromium-family browsers' profiles, read by //ody's importer as
++  // ArcCore's ChromeImporter reads them, at ArcCore's values.
++  TYPE_CHROME = 1,
++  TYPE_EDGE_CHROMIUM = 7,
++  TYPE_BRAVE = 8,
+ };
+ 
+ }  // namespace user_data_importer

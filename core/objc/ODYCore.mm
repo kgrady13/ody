@@ -82,6 +82,18 @@
 - (instancetype)initWithSetting:(const ody::SiteSetting&)setting;
 @end
 
+@interface ODYImportSource ()
+- (instancetype)initWithSource:(const ody::ImportSource&)source;
+@end
+
+@interface ODYImportSourceProfile ()
+- (instancetype)initWithProfile:(const ody::ImportSourceProfile&)profile;
+@end
+
+@interface ODYBookmarkTreeNode ()
+- (instancetype)initWithNode:(const ody::BookmarkTreeNode&)node;
+@end
+
 @interface ODYHistoryEntry ()
 - (instancetype)initWithEntry:(const ody::HistoryEntry&)entry;
 @end
@@ -1491,6 +1503,67 @@ ODYPageDialogKind ToDialogKind(ody::Dialog::Kind kind) {
 
 @end
 
+@implementation ODYImportSource
+
+@synthesize sourceID = _sourceID;
+@synthesize type = _type;
+@synthesize appPath = _appPath;
+
+- (instancetype)initWithSource:(const ody::ImportSource&)source {
+  if ((self = [super init])) {
+    _sourceID = source.id;
+    _type = source.type;
+    _appPath = @(source.app_path.c_str()) ?: @"";
+  }
+  return self;
+}
+
+@end
+
+@implementation ODYImportSourceProfile
+
+@synthesize name = _name;
+@synthesize profileName = _profileName;
+@synthesize type = _type;
+@synthesize sourcePath = _sourcePath;
+@synthesize supportedCategories = _supportedCategories;
+
+- (instancetype)initWithProfile:(const ody::ImportSourceProfile&)profile {
+  if ((self = [super init])) {
+    _name = @(profile.name.c_str()) ?: @"";
+    _profileName = @(profile.profile_name.c_str()) ?: @"";
+    _type = profile.type;
+    _sourcePath = @(profile.source_path.c_str()) ?: @"";
+    _supportedCategories = profile.supported_categories;
+  }
+  return self;
+}
+
+@end
+
+@implementation ODYBookmarkTreeNode
+
+@synthesize title = _title;
+@synthesize url = _url;
+@synthesize isFolder = _isFolder;
+@synthesize children = _children;
+
+- (instancetype)initWithNode:(const ody::BookmarkTreeNode&)node {
+  if ((self = [super init])) {
+    _title = @(node.title.c_str()) ?: @"";
+    _url = node.url.empty() ? nil : @(node.url.c_str());
+    _isFolder = node.is_folder;
+    NSMutableArray<ODYBookmarkTreeNode*>* children = [NSMutableArray array];
+    for (const ody::BookmarkTreeNode& child : node.children) {
+      [children addObject:[[ODYBookmarkTreeNode alloc] initWithNode:child]];
+    }
+    _children = children;
+  }
+  return self;
+}
+
+@end
+
 @implementation ODYHistoryEntry
 
 @synthesize url = _url;
@@ -2328,6 +2401,7 @@ class BrowserObserverBridge : public ody::Browser::Observer {
 }
 
 - (void)importFromProfileAtPath:(NSString*)sourcePath
+                     sourceType:(NSInteger)sourceType
                      categories:(ODYImportCategory)categories
                        delegate:(id<ODYImportDelegate>)delegate {
   auto error = [](const std::string& error) -> NSString* {
@@ -2338,8 +2412,8 @@ class BrowserObserverBridge : public ody::Browser::Observer {
     return;
   }
   ody::ImportData(
-      _identifier.UTF8String ?: "", base::SysNSStringToUTF8(sourcePath),
-      static_cast<int>(categories),
+      _identifier.UTF8String ?: "", static_cast<int>(sourceType),
+      base::SysNSStringToUTF8(sourcePath), static_cast<int>(categories),
       {[delegate](int category) { [delegate didImportCategoryStart:category]; },
        [delegate, error](int category, const std::string& message) {
          [delegate didImportCategoryEnd:category error:error(message)];
@@ -2347,6 +2421,30 @@ class BrowserObserverBridge : public ody::Browser::Observer {
        [delegate, error](const std::string& message) {
          [delegate didImportEnd:error(message)];
        }});
+}
+
+- (void)getImportedBookmarksTree:
+    (void (^)(NSArray<ODYBookmarkTreeNode*>*))completion {
+  void (^handler)(NSArray<ODYBookmarkTreeNode*>*) = [completion copy];
+  if (_type != ody::BrowserContextType::kNormal) {
+    handler(@[]);
+    return;
+  }
+  ody::GetImportedBookmarksTree(
+      _identifier.UTF8String ?: "",
+      [handler](std::vector<ody::BookmarkTreeNode> nodes) {
+        NSMutableArray<ODYBookmarkTreeNode*>* result = [NSMutableArray array];
+        for (const ody::BookmarkTreeNode& node : nodes) {
+          [result addObject:[[ODYBookmarkTreeNode alloc] initWithNode:node]];
+        }
+        handler(result);
+      });
+}
+
+- (void)clearBookmarks {
+  if (_type == ody::BrowserContextType::kNormal) {
+    ody::ClearBookmarks(_identifier.UTF8String ?: "");
+  }
 }
 
 - (void)queryHistoryWithSearchText:(NSString*)searchText
@@ -2424,6 +2522,35 @@ class BrowserObserverBridge : public ody::Browser::Observer {
         addObject:[[ODYProfileAttributes alloc] initWithAttributes:attributes]];
   }
   return result;
+}
+
+- (void)availableImportSources:
+    (void (^)(NSArray<ODYImportSource*>*))completion {
+  void (^handler)(NSArray<ODYImportSource*>*) = [completion copy];
+  ody::AvailableImportSources([handler](std::vector<ody::ImportSource> all) {
+    NSMutableArray<ODYImportSource*>* result = [NSMutableArray array];
+    for (const ody::ImportSource& source : all) {
+      [result addObject:[[ODYImportSource alloc] initWithSource:source]];
+    }
+    handler(result);
+  });
+}
+
+- (void)loadImportSourceProfiles:(NSInteger)sourceID
+                      completion:(void (^)(NSArray<ODYImportSourceProfile*>*))
+                                     completion {
+  void (^handler)(NSArray<ODYImportSourceProfile*>*) = [completion copy];
+  ody::LoadImportSourceProfiles(
+      static_cast<int>(sourceID),
+      [handler](std::vector<ody::ImportSourceProfile> all) {
+        NSMutableArray<ODYImportSourceProfile*>* result =
+            [NSMutableArray array];
+        for (const ody::ImportSourceProfile& profile : all) {
+          [result addObject:[[ODYImportSourceProfile alloc]
+                                initWithProfile:profile]];
+        }
+        handler(result);
+      });
 }
 
 - (void)createProfileWithIdentifier:(NSString*)identifier

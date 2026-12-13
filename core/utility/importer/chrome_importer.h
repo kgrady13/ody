@@ -28,6 +28,9 @@ class ChromeImporter : public Importer {
 
   base::expected<void, std::string> ImportHistory(
       user_data_importer::ImportItem item);
+  base::expected<void, std::string> ImportBookmarks(
+      const std::u16string& folder_name);
+  void ImportFavicons();
 
   base::FilePath source_path_;
 };

@@ -7,11 +7,21 @@ import Observation
 final class ImportHistory {
     struct Job: Codable, Identifiable {
         var id = UUID()
-        let source: ArcImport.History
+        /// An Arc profile, found again through its sidebar at each run.
+        var source: ArcImport.History?
+        /// Another browser's profile.
+        var profile: ImportSourceProfile?
         let destination: UUID
         let name: String
         var categories: ImportCategories = [.recentHistory, .notRecentHistory]
         var awaitingSpace: UUID?
+
+        var sourceProfile: ImportSourceProfile? {
+            profile
+                ?? source?.profile.map {
+                    ImportSourceProfile(name: name, browser: .chrome, path: $0, supportedCategories: categories)
+                }
+        }
     }
 
     private let file: URL
@@ -55,6 +65,33 @@ final class ImportHistory {
         }
         try sidebar()
         pending += jobs
+    }
+
+    /// For an import that leaves the sidebar as it is.
+    func add(_ job: Job) throws {
+        try save(pending + [job])
+        pending.append(job)
+    }
+
+    /// Has the engine import `categories` into `destination` and returns those that ended without an error. What
+    /// `job` still owed is saved as each of its categories ends.
+    func run(
+        _ categories: ImportCategories, from source: ImportSourceProfile, to destination: UUID, job: Job?,
+        engine: any BrowserApplication
+    ) async -> ImportCategories {
+        var finished: ImportCategories = []
+        var owed = job?.categories ?? []
+        running.insert(destination)
+        for await event in engine.browserContext(id: destination).importData(from: source, categories: categories) {
+            guard case .categoryEnded(let category, nil) = event else { continue }
+            finished.formUnion(category)
+            if let job, !owed.isDisjoint(with: category) {
+                owed.subtract(category)
+                keep(owed, of: job)
+            }
+        }
+        running.remove(destination)
+        return finished
     }
 
     // A marker left on disk would drop a committed job once its Space is deleted, so try again before the next
