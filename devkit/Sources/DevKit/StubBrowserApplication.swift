@@ -175,7 +175,7 @@ final class StubBrowserContext: BrowserContext {
             }
             if categories.contains(.bookmarks) {
                 continuation.yield(.categoryStarted(.bookmarks))
-                let read = StubImportSources.bookmarks(in: source.path)
+                let read = StubImportSources.bookmarks(in: source.path, from: source.browser)
                 bookmarks += read ?? []
                 continuation.yield(
                     .categoryEnded(.bookmarks, error: read == nil ? "Unable to find the bookmarks file." : nil))
