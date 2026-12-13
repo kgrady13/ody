@@ -56,6 +56,8 @@ constexpr Source kSources[] = {
      "BraveSoftware/Brave-Browser"},
     {3, user_data_importer::TYPE_EDGE_CHROMIUM, "com.microsoft.edgemac",
      "Microsoft Edge"},
+    {10, user_data_importer::TYPE_DIA, "company.thebrowser.dia",
+     "Dia/User Data"},
 };
 
 std::vector<ImportSource> AvailableSources() {
