@@ -395,6 +395,7 @@ final class SidebarStore {
     }
 
     private func save() {
+        importHistory.flush()
         persistence.save(
             state,
             windows: WindowsSnapshot(
