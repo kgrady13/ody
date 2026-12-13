@@ -163,7 +163,9 @@ final class SidebarStore {
     /// As Arc: never the default profile, and the UI offers it only for a profile without a Space. Every window lets
     /// go of the profile first, as ADK does, so the engine can delete its data at once.
     func deleteProfile(_ id: UUID, from engine: any BrowserApplication) -> Bool {
-        guard id != SidebarProfile.defaultID, !state.allSpaces.contains(where: { $0.profileID == id }) else {
+        guard id != SidebarProfile.defaultID, !state.allSpaces.contains(where: { $0.profileID == id }),
+            !importHistory.running.contains(id)
+        else {
             return false
         }
         for window in windows { window.forgetProfile(id) }

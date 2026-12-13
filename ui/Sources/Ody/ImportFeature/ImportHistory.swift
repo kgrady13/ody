@@ -16,6 +16,8 @@ final class ImportHistory {
 
     private let file: URL
     private(set) var pending: [Job] = []
+    /// Destinations the engine is writing history into, which must not be deleted meanwhile.
+    @ObservationIgnored var running = Set<UUID>()
     private var needsSave = false
 
     init(directory: URL, engine: any BrowserApplication) {
