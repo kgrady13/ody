@@ -131,6 +131,54 @@ store before the next import. Ody has no other use for the store.
 Passwords, cookies, extensions, saved cards and open tabs stay in the
 other browser.
 
+## Import from Safari
+
+Choose **Ody ▸ Import from Another Browser…** and pick Safari. The
+sheets and steps are Arc's, as for
+[Chrome](#import-from-chrome-brave-edge-or-dia). Safari's card lists no
+profiles: as in Arc, only Safari's default profile is read. Ody brings
+its browsing history and bookmarks.
+
+**Quit Safari.** While Safari is open, the sheet says "Quit Safari to
+continue importing" and **Next** stays off. Quit Safari and the line
+goes. As in Arc, Ody looks only on this step.
+
+**Give Full Disk Access.** macOS keeps Safari's files from other apps.
+If Ody can't read them, **Next** opens "Import from Safari" and System
+Settings ▸ Privacy & Security ▸ Full Disk Access. Click **+** there,
+pick Ody from Applications and leave its switch on. When the import is
+done you can switch Ody off in the same list, or select it and click
+**−**. If Ody already has access, this sheet is skipped.
+
+The sheet checks for access every second. Once Ody has it, **Restart
+Ody** comes on: Ody quits and opens again, and you start the import
+again from the menu. **Continue without restarting** goes on at once,
+with or without access. macOS may offer its own **Quit & Reopen** when
+you switch Ody on; that reopens Ody without the import too.
+
+Without access the import brings nothing and, as in Arc, says nothing:
+the bookmark list comes up empty. The history is kept for later. Give
+access, then choose **Retry unfinished history…** on the first sheet.
+
+**Pick the destination and the bookmarks** as for Chrome. The list
+shows Safari's Favorites as "Bookmarks Bar", the Bookmarks Menu's own
+bookmarks and folders beside it, and the Reading List as a plain folder
+named `com.apple.ReadingList`, as Arc shows it. Your choice becomes a
+pinned folder named **Imported From Safari**. Safari's bookmarks come
+without icons, as in Arc.
+
+**History** is every visit from the last 90 days, one entry per visit.
+A page without a title gets its address as the title. Ody copies
+Safari's history file and reads the copy, so Safari's own files stay as
+they are.
+
+Ody's own here: Arc reads Safari's history file in place. What Arc's
+**Restart Arc** does wasn't observed, so the relaunch is Ody's. The
+drawing of System Settings stands in for Arc's screenshot. The
+one-second check is Ody's interval; Arc's isn't known. Arc has no retry
+for history. And as on the other import sheets, the light colours are
+Ody's.
+
 ## Import from Arc
 
 Choose **Ody ▸ Import from Another Browser…** and pick Arc. On a fresh
