@@ -205,24 +205,51 @@ private struct BookmarkRows: View {
         ForEach(items) { item in
             switch item.kind {
             case .tab(let tab):
-                toggle(item, title: tab.displayTitle).help(tab.url?.absoluteString ?? "")
+                BookmarkToggle(item: item, title: tab.displayTitle, chosen: $chosen)
+                    .padding(.leading, 18).help(tab.url?.absoluteString ?? "")
             case .folder(let folder):
-                DisclosureGroup {
-                    VStack(alignment: .leading, spacing: 6) { BookmarkRows(items: item.children, chosen: $chosen) }
-                        .padding(.leading, 4)
-                } label: {
-                    toggle(item, title: folder.displayTitle)
-                }
+                BookmarkFolderRows(item: item, title: folder.displayTitle, chosen: $chosen)
             case .splitView, .container: EmptyView()
             }
         }
         .font(.callout)
     }
+}
 
-    /// A folder is chosen with everything under it, and stays chosen only while all of that is.
-    private func toggle(_ item: BrowserImport.Item, title: String) -> some View {
+private struct BookmarkFolderRows: View {
+    let item: BrowserImport.Item
+    let title: String
+    @Binding var chosen: Set<UUID>
+    @State private var expanded = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button {
+                expanded.toggle()
+            } label: {
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                    .rotationEffect(.degrees(expanded ? 90 : 0)).frame(width: 14, height: 14)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(expanded ? "Collapse \(title)" : "Expand \(title)")
+            BookmarkToggle(item: item, title: title, chosen: $chosen)
+        }
+        if expanded {
+            VStack(alignment: .leading, spacing: 6) { BookmarkRows(items: item.children, chosen: $chosen) }
+                .padding(.leading, 18)
+        }
+    }
+}
+
+/// A folder is chosen with everything under it, and reads as chosen only while all of that is.
+private struct BookmarkToggle: View {
+    let item: BrowserImport.Item
+    let title: String
+    @Binding var chosen: Set<UUID>
+
+    var body: some View {
         let ids = Set(item.ids)
-        return Toggle(
+        Toggle(
             title,
             isOn: Binding(
                 get: { ids.isSubset(of: chosen) },
