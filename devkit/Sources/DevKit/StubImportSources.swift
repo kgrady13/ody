@@ -7,6 +7,7 @@ enum StubImportSources {
         (0, .chrome, "com.google.Chrome", "Google/Chrome"),
         (2, .brave, "com.brave.Browser", "BraveSoftware/Brave-Browser"),
         (3, .edge, "com.microsoft.edgemac", "Microsoft Edge"),
+        (10, .dia, "company.thebrowser.dia", "Dia/User Data"),
     ]
 
     static var available: [ImportSource] {
@@ -55,8 +56,10 @@ enum StubImportSources {
             let nodes = children(of: root)
             return nodes.isEmpty ? nil : BookmarkTreeNode(title: name, url: nil, isFolder: true, children: nodes)
         }
-        let name = [.chrome: "Chrome", .edge: "Edge", .brave: "Brave"][browser] ?? ""
-        return [BookmarkTreeNode(title: "Imported From \(name)", url: nil, isFolder: true, children: folders)]
+        // As ArcCore: Dia's folder names no browser.
+        let name = [.chrome: "Chrome", .edge: "Edge", .brave: "Brave"][browser]
+        let title = name.map { "Imported From \($0)" } ?? "Imported"
+        return [BookmarkTreeNode(title: title, url: nil, isFolder: true, children: folders)]
     }
 
     private static func children(of folder: [String: Any]?) -> [BookmarkTreeNode] {
