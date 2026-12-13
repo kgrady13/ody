@@ -6,17 +6,38 @@
 
 #include <functional>
 #include <string>
+#include <vector>
 
 // Importing another browser's data into a profile, as ADK reaches it through
-// ArcCore's import call and its delegate. No Chromium headers here.
+// ArcCore's source catalogue, import call and delegate. No Chromium headers
+// here.
 
 namespace ody {
 
-// ArcCore's two history items, by the bits its importer takes. Chromium keeps
-// 90 days of history, so the older one ends there.
+// ArcCore's import items, by the bits its importer takes. Chromium keeps 90
+// days of history, so the older item ends there.
 enum ImportCategory {
+  kImportBookmarks = 1 << 1,          // With their favicons.
   kImportRecentHistory = 1 << 9,      // The last 30 days.
   kImportNotRecentHistory = 1 << 10,  // What is older.
+};
+
+// A browser installed on this Mac, by ArcCore's source id and importer type.
+struct ImportSource {
+  int id = 0;
+  int type = 0;
+  std::string app_path;
+};
+
+// One profile of a source, as ArcCore's ArcImportSourceProfile.
+struct ImportSourceProfile {
+  std::string name;
+  // The account signed in to it, empty when none is.
+  std::string profile_name;
+  int type = 0;
+  std::string source_path;
+  // The categories its folder holds data for.
+  int supported_categories = 0;
 };
 
 // The events ArcCore's import delegate gets. A category that ended with an
@@ -27,13 +48,42 @@ struct ImportDelegate {
   std::function<void(const std::string& error)> ended;
 };
 
+// A profile's bookmark, as ArcCore's ArcBookmarkTreeNode. A folder has no
+// `url`.
+struct BookmarkTreeNode {
+  std::string title;
+  std::string url;
+  bool is_folder = false;
+  std::vector<BookmarkTreeNode> children;
+};
+
+// The sources whose app is installed, in ArcCore's order.
+void AvailableImportSources(
+    std::function<void(std::vector<ImportSource>)> done);
+
+// The profiles in the data folder of the source `source_id`.
+void LoadImportSourceProfiles(
+    int source_id,
+    std::function<void(std::vector<ImportSourceProfile>)> done);
+
 // Imports `categories` from the Chromium-family profile folder `source_path`
-// into the app profile `profile_id`. Chromium's importer host reads the source
-// in a utility process and writes through its profile writer.
+// of importer type `source_type` into the app profile `profile_id`. Chromium's
+// importer host reads the source in a utility process and writes through its
+// profile writer; bookmarks go to the profile's bookmark model.
 void ImportData(const std::string& profile_id,
+                int source_type,
                 const std::string& source_path,
                 int categories,
                 ImportDelegate delegate);
+
+// The profile's bookmark model, where an import leaves its bookmarks for the
+// app to pick from: the bookmarks bar's children, then the other bookmarks'.
+void GetImportedBookmarksTree(
+    const std::string& profile_id,
+    std::function<void(std::vector<BookmarkTreeNode>)> done);
+
+// Empties the profile's bookmark model.
+void ClearBookmarks(const std::string& profile_id);
 
 }  // namespace ody
 

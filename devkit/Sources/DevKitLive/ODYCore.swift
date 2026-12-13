@@ -9,6 +9,11 @@ import AppKit
     @objc(profileWithIdentifier:incognito:) func profile(identifier: String, incognito: Bool) -> CoreProfile
     /// `ODYProfileAttributes`, which Swift can't check against `CoreProfileAttributes`.
     func availableProfileAttributes() -> [NSObject]
+    /// `ODYImportSource`s, which Swift can't check against `CoreImportSource`.
+    @objc(availableImportSources:) func availableImportSources(_ completion: @escaping ([NSObject]) -> Void)
+    /// `ODYImportSourceProfile`s, which Swift can't check against `CoreImportSourceProfile`.
+    @objc(loadImportSourceProfiles:completion:)
+    func loadImportSourceProfiles(_ sourceID: Int, completion: @escaping ([NSObject]) -> Void)
     @objc(createProfileWithIdentifier:name:completion:) func createProfile(
         identifier: String, name: String, completion: @escaping (Bool) -> Void)
     @objc(deleteProfileWithIdentifier:) func deleteProfile(identifier: String) -> Bool
@@ -30,6 +35,28 @@ import AppKit
 @MainActor @objc protocol CoreSiteSetting: NSObjectProtocol {
     var type: Int { get }
     var value: Int { get }
+}
+
+@MainActor @objc protocol CoreImportSource: NSObjectProtocol {
+    var sourceID: Int { get }
+    var type: Int { get }
+    var appPath: String { get }
+}
+
+@MainActor @objc protocol CoreImportSourceProfile: NSObjectProtocol {
+    var name: String { get }
+    var profileName: String { get }
+    var type: Int { get }
+    var sourcePath: String { get }
+    var supportedCategories: Int { get }
+}
+
+@MainActor @objc protocol CoreBookmarkTreeNode: NSObjectProtocol {
+    var title: String { get }
+    var url: String? { get }
+    var isFolder: Bool { get }
+    /// `ODYBookmarkTreeNode`s, which Swift can't check against `CoreBookmarkTreeNode`.
+    var children: [NSObject] { get }
 }
 
 @MainActor @objc protocol CoreHistoryEntry: NSObjectProtocol {
@@ -199,8 +226,11 @@ import AppKit
     @objc(setSiteSetting:to:forURL:) func setSiteSetting(_ type: Int, to value: Int, for url: URL)
     @objc(loadDocumentAtURL:completion:)
     func loadDocument(at url: URL, completion: @escaping (String, Int, Data?) -> Void)
-    @objc(importFromProfileAtPath:categories:delegate:)
-    func importFromProfile(atPath path: String, categories: Int, delegate: CoreImportDelegate)
+    @objc(importFromProfileAtPath:sourceType:categories:delegate:)
+    func importFromProfile(atPath path: String, sourceType: Int, categories: Int, delegate: CoreImportDelegate)
+    /// `ODYBookmarkTreeNode`s, which Swift can't check against `CoreBookmarkTreeNode`.
+    @objc(getImportedBookmarksTree:) func importedBookmarksTree(_ completion: @escaping ([NSObject]) -> Void)
+    func clearBookmarks()
     /// `ODYHistoryEntry`s, which Swift can't check against `CoreHistoryEntry`.
     @objc(queryHistoryWithSearchText:maxResults:completion:)
     func queryHistory(searchText: String, maxResults: Int, completion: @escaping ([NSObject]) -> Void)

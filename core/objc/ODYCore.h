@@ -459,12 +459,41 @@ typedef NS_ENUM(NSInteger, ODYDownloadState) {
 - (instancetype)init NS_UNAVAILABLE;
 @end
 
-// ArcCore's two history items, by the bits its importer takes. Chromium keeps
-// 90 days of history, so the older one ends there.
+// ArcCore's import items, by the bits its importer takes. Chromium keeps 90
+// days of history, so the older item ends there.
 typedef NS_OPTIONS(NSInteger, ODYImportCategory) {
+  ODYImportCategoryBookmarks = 1 << 1,          // With their favicons.
   ODYImportCategoryRecentHistory = 1 << 9,      // The last 30 days.
   ODYImportCategoryNotRecentHistory = 1 << 10,  // What is older.
 };
+
+// A browser installed on this Mac, as ArcCore's ArcImportSource.
+@interface ODYImportSource : NSObject
+@property(nonatomic, readonly) NSInteger sourceID;
+@property(nonatomic, readonly) NSInteger type;
+@property(nonatomic, readonly) NSString* appPath;
+- (instancetype)init NS_UNAVAILABLE;
+@end
+
+// One profile of a source, as ArcCore's ArcImportSourceProfile.
+@interface ODYImportSourceProfile : NSObject
+@property(nonatomic, readonly) NSString* name;
+// The account signed in to it, empty when none is.
+@property(nonatomic, readonly) NSString* profileName;
+@property(nonatomic, readonly) NSInteger type;
+@property(nonatomic, readonly) NSString* sourcePath;
+@property(nonatomic, readonly) ODYImportCategory supportedCategories;
+- (instancetype)init NS_UNAVAILABLE;
+@end
+
+// As ArcCore's ArcBookmarkTreeNode. A folder has no `url`.
+@interface ODYBookmarkTreeNode : NSObject
+@property(nonatomic, readonly) NSString* title;
+@property(nonatomic, readonly, nullable) NSString* url;
+@property(nonatomic, readonly) BOOL isFolder;
+@property(nonatomic, readonly) NSArray<ODYBookmarkTreeNode*>* children;
+- (instancetype)init NS_UNAVAILABLE;
+@end
 
 // As ArcCore's import delegate, held until the import ends. A category that
 // ended with no error is in the profile and on disk.
@@ -690,10 +719,18 @@ typedef NS_OPTIONS(NSInteger, ODYImportCategory) {
                                     NSData* _Nullable body))completion;
 // Imports from a Chromium-family browser's profile folder, as ArcCore's import
 // call: Chromium's importer host reads the source in a utility process and
-// writes it to this profile. Loads the profile if needed.
+// writes it to this profile, bookmarks to its bookmark model. Loads the
+// profile if needed.
 - (void)importFromProfileAtPath:(NSString*)sourcePath
+                     sourceType:(NSInteger)sourceType
                      categories:(ODYImportCategory)categories
                        delegate:(id<ODYImportDelegate>)delegate;
+// The bookmark model's bookmarks, where an import leaves them for the app to
+// pick from, as ArcCore's call of the same name.
+- (void)getImportedBookmarksTree:
+    (void (^)(NSArray<ODYBookmarkTreeNode*>* nodes))completion;
+// Empties the bookmark model, as ArcCore's clearBookmarks.
+- (void)clearBookmarks;
 // Chromium's history text search, newest first, as ArcCore's history query
 // options ask it. Loads the profile if needed.
 - (void)queryHistoryWithSearchText:(NSString*)searchText
@@ -738,6 +775,15 @@ typedef NS_OPTIONS(NSInteger, ODYImportCategory) {
                            incognito:(BOOL)incognito;
 // In Chromium's order, as ArcCore's availableBrowserContextAttributes.
 - (NSArray<ODYProfileAttributes*>*)availableProfileAttributes;
+// The browsers to import from whose app is installed, as ArcCore's call of the
+// same name.
+- (void)availableImportSources:
+    (void (^)(NSArray<ODYImportSource*>* sources))completion;
+// The profiles in a source's data folder, as ArcCore's call of the same name.
+- (void)loadImportSourceProfiles:(NSInteger)sourceID
+                      completion:
+                          (void (^)(NSArray<ODYImportSourceProfile*>* profiles))
+                              completion;
 - (void)createProfileWithIdentifier:(NSString*)identifier
                                name:(NSString*)name
                          completion:(void (^)(BOOL loaded))completion;

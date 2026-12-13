@@ -31,6 +31,10 @@ public protocol BrowserApplication: AnyObject {
     func browserContext(id: UUID, type: BrowserContextType) -> any BrowserContext
     /// The profiles the engine has, loaded or not, in the engine's own order, as ADK's `allProfiles()`.
     func allProfiles() -> [UUID]
+    /// The browsers to import from whose app is installed, as ArcCore's `availableImportSources:`.
+    func availableImportSources() async -> [ImportSource]
+    /// The profiles in a source's data folder, as ArcCore's `loadImportSourceProfiles:completion:`.
+    func importSourceProfiles(of source: ImportSource) async -> [ImportSourceProfile]
     /// Whether a profile absent from `allProfiles()` is gone. Not for the stub, which lists only the profiles made
     /// through it and may share its data directory with Chromium's.
     var listsEveryProfile: Bool { get }
@@ -84,9 +88,15 @@ public protocol BrowserContext: AnyObject {
     func changedSiteSettings(for url: URL) -> [SiteSetting]?
     /// For the site's whole origin, without reloading its pages, as Chrome's site settings page sets it.
     func setSiteSetting(_ type: SiteSettingType, to value: SiteSettingValue, for url: URL)
-    /// Imports from a Chromium-family browser's profile folder inside the engine, as ArcCore's import call, and
-    /// reports each category as its delegate does. The stream ends with the import.
-    func importData(fromProfileAt source: URL, categories: ImportCategories) -> AsyncStream<ImportEvent>
+    /// Imports from a Chromium-family browser's profile inside the engine, as ArcCore's import call, and reports
+    /// each category as its delegate does. Bookmarks go to the engine's bookmark store. The stream ends with the
+    /// import.
+    func importData(from source: ImportSourceProfile, categories: ImportCategories) -> AsyncStream<ImportEvent>
+    /// The engine's bookmark store, where an import leaves its bookmarks for the app to pick from, as ArcCore's
+    /// `getImportedBookmarksTree:`.
+    func importedBookmarksTree() async -> [BookmarkTreeNode]
+    /// Empties the engine's bookmark store, as ArcCore's `clearBookmarks`.
+    func clearBookmarks()
     /// The engine's history text search, newest first, as ADK's history query with a search text and a result limit.
     /// It matches words of a page's URL and title, so a host can find another site's page.
     func history(matching text: String, maxResults: Int) async -> [HistoryEntry]
@@ -138,15 +148,75 @@ public struct ProfileDocument: Sendable {
     }
 }
 
-/// ArcCore's two history items, by the bits its importer takes. The engine keeps 90 days of history, so the older
-/// one ends there.
-public struct ImportCategories: OptionSet, Codable, Sendable {
+/// A browser to import from whose app is installed, as ADK's `ImportSource`.
+public struct ImportSource: Identifiable, Hashable, Sendable {
+    /// By ArcCore's importer types.
+    public enum Browser: Int, Codable, Sendable {
+        case chrome = 1
+        case edge = 7
+        case brave = 8
+    }
+
+    /// ArcCore's source id.
+    public let id: Int
+    public let browser: Browser
+    public let app: URL
+
+    public init(id: Int, browser: Browser, app: URL) {
+        self.id = id
+        self.browser = browser
+        self.app = app
+    }
+}
+
+/// One profile of a source, as ArcCore's `ArcImportSourceProfile`.
+public struct ImportSourceProfile: Hashable, Codable, Sendable {
+    public let name: String
+    /// The account signed in to it, empty when none is.
+    public let accountName: String
+    public let browser: ImportSource.Browser
+    public let path: URL
+    /// The categories its folder holds data for.
+    public let supportedCategories: ImportCategories
+
+    public init(
+        name: String, accountName: String = "", browser: ImportSource.Browser, path: URL,
+        supportedCategories: ImportCategories
+    ) {
+        self.name = name
+        self.accountName = accountName
+        self.browser = browser
+        self.path = path
+        self.supportedCategories = supportedCategories
+    }
+}
+
+/// A bookmark in the engine's store, as ArcCore's `ArcBookmarkTreeNode`. A folder has no `url`.
+public struct BookmarkTreeNode: Sendable {
+    public let title: String
+    public let url: URL?
+    public let isFolder: Bool
+    public let children: [BookmarkTreeNode]
+
+    public init(title: String, url: URL?, isFolder: Bool, children: [BookmarkTreeNode]) {
+        self.title = title
+        self.url = url
+        self.isFolder = isFolder
+        self.children = children
+    }
+}
+
+/// ArcCore's import items, by the bits its importer takes. The engine keeps 90 days of history, so the older
+/// history item ends there.
+public struct ImportCategories: OptionSet, Hashable, Codable, Sendable {
     public let rawValue: Int
 
     public init(rawValue: Int) {
         self.rawValue = rawValue
     }
 
+    /// With their favicons.
+    public static let bookmarks = ImportCategories(rawValue: 1 << 1)
     /// The last 30 days.
     public static let recentHistory = ImportCategories(rawValue: 1 << 9)
     public static let notRecentHistory = ImportCategories(rawValue: 1 << 10)

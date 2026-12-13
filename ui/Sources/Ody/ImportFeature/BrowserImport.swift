@@ -128,16 +128,11 @@ struct BrowserImport {
             for var job in history {
                 if store.canImport, store.importHistory.pending.contains(where: { $0.id == job.id }),
                     store.importDestinations(in: engine).contains(where: { $0.id == job.destination }),
-                    let source = job.source.profile
+                    let source = job.sourceProfile
                 {
-                    let context = engine.browserContext(id: job.destination)
-                    store.importHistory.running.insert(job.destination)
-                    for await event in context.importData(fromProfileAt: source, categories: job.categories) {
-                        guard case .categoryEnded(let category, nil) = event else { continue }
-                        job.categories.subtract(category)
-                        store.importHistory.keep(job.categories, of: job)
-                    }
-                    store.importHistory.running.remove(job.destination)
+                    job.categories.subtract(
+                        await store.importHistory.run(
+                            job.categories, from: source, to: job.destination, job: job, engine: engine))
                 }
                 if job.categories.isEmpty { result.addedHistory = true } else { result.history.append(job) }
             }

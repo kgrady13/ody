@@ -51,6 +51,12 @@ public final class StubBrowserApplication: BrowserApplication {
     }
 
     public func allProfiles() -> [UUID] { profiles.map(\.id) }
+
+    public func availableImportSources() async -> [ImportSource] { StubImportSources.available }
+
+    public func importSourceProfiles(of source: ImportSource) async -> [ImportSourceProfile] {
+        StubImportSources.profiles(of: source)
+    }
     public let listsEveryProfile = false
 
     public func userVisibleName(of profileID: UUID) -> String? { profiles.first { $0.id == profileID }?.name }
@@ -101,6 +107,7 @@ final class StubBrowserContext: BrowserContext {
     let stubExtensions: StubExtensions
     var extensions: any Extensions { stubExtensions }
     private var browsers: [UUID: WeakBrowser] = [:]
+    private var bookmarks: [BookmarkTreeNode] = []
 
     private let parent: StubBrowserContext?
     var isIncognito: Bool { parent != nil }
@@ -157,19 +164,30 @@ final class StubBrowserContext: BrowserContext {
         visits.insert(entry, at: 0)
     }
 
-    func importData(fromProfileAt source: URL, categories: ImportCategories) -> AsyncStream<ImportEvent> {
-        // Nothing is read. A missing database fails as the engine's importer would.
-        let found = FileManager.default.fileExists(atPath: source.appendingPathComponent("History").path)
+    func importData(from source: ImportSourceProfile, categories: ImportCategories) -> AsyncStream<ImportEvent> {
+        // No history is read. A missing file fails as the engine's importer would.
+        let found = FileManager.default.fileExists(atPath: source.path.appendingPathComponent("History").path)
         let error = found ? nil : "Unable to find the history database."
         return AsyncStream { continuation in
             for category in [ImportCategories.recentHistory, .notRecentHistory] where categories.contains(category) {
                 continuation.yield(.categoryStarted(category))
                 continuation.yield(.categoryEnded(category, error: error))
             }
+            if categories.contains(.bookmarks) {
+                continuation.yield(.categoryStarted(.bookmarks))
+                let read = StubImportSources.bookmarks(in: source.path)
+                bookmarks += read ?? []
+                continuation.yield(
+                    .categoryEnded(.bookmarks, error: read == nil ? "Unable to find the bookmarks file." : nil))
+            }
             continuation.yield(.ended(error: nil))
             continuation.finish()
         }
     }
+
+    func importedBookmarksTree() async -> [BookmarkTreeNode] { bookmarks }
+
+    func clearBookmarks() { bookmarks = [] }
 
     func history(matching text: String, maxResults: Int) async -> [HistoryEntry] {
         let words = text.lowercased().split { !$0.isLetter && !$0.isNumber }

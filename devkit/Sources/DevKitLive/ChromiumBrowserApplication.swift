@@ -106,6 +106,43 @@ public final class ChromiumBrowserApplication: BrowserApplication {
         engine?.availableProfileAttributes().map { unsafeBitCast($0, to: CoreProfileAttributes.self) } ?? []
     }
 
+    public func availableImportSources() async -> [ImportSource] {
+        guard let engine else { return [] }
+        return await withCheckedContinuation { continuation in
+            engine.availableImportSources { sources in
+                let sources = MainActor.assumeIsolated {
+                    sources.compactMap { object -> ImportSource? in
+                        let source = unsafeBitCast(object, to: CoreImportSource.self)
+                        return ImportSource.Browser(rawValue: source.type).map {
+                            ImportSource(id: source.sourceID, browser: $0, app: URL(fileURLWithPath: source.appPath))
+                        }
+                    }
+                }
+                continuation.resume(returning: sources)
+            }
+        }
+    }
+
+    public func importSourceProfiles(of source: ImportSource) async -> [ImportSourceProfile] {
+        guard let engine else { return [] }
+        return await withCheckedContinuation { continuation in
+            engine.loadImportSourceProfiles(source.id) { profiles in
+                let profiles = MainActor.assumeIsolated {
+                    profiles.compactMap { object -> ImportSourceProfile? in
+                        let profile = unsafeBitCast(object, to: CoreImportSourceProfile.self)
+                        return ImportSource.Browser(rawValue: profile.type).map {
+                            ImportSourceProfile(
+                                name: profile.name, accountName: profile.profileName, browser: $0,
+                                path: URL(fileURLWithPath: profile.sourcePath, isDirectory: true),
+                                supportedCategories: ImportCategories(rawValue: profile.supportedCategories))
+                        }
+                    }
+                }
+                continuation.resume(returning: profiles)
+            }
+        }
+    }
+
     public func createBrowserContext(id: UUID, userVisibleName: String) async -> Bool {
         guard let engine else { return false }
         return await withCheckedContinuation { continuation in
@@ -218,15 +255,29 @@ final class ChromiumBrowserContext: BrowserContext {
         profile()?.setSiteSetting(type.rawValue, to: value.rawValue, for: url)
     }
 
-    func importData(fromProfileAt source: URL, categories: ImportCategories) -> AsyncStream<ImportEvent> {
+    func importData(from source: ImportSourceProfile, categories: ImportCategories) -> AsyncStream<ImportEvent> {
         AsyncStream { continuation in
             guard let profile = profile() else {
                 continuation.yield(.ended(error: "The profile is unavailable."))
                 return continuation.finish()
             }
             profile.importFromProfile(
-                atPath: source.path, categories: categories.rawValue, delegate: ImportDelegate(continuation))
+                atPath: source.path.path, sourceType: source.browser.rawValue, categories: categories.rawValue,
+                delegate: ImportDelegate(continuation))
         }
+    }
+
+    func importedBookmarksTree() async -> [BookmarkTreeNode] {
+        guard let profile = profile() else { return [] }
+        return await withCheckedContinuation { continuation in
+            profile.importedBookmarksTree { nodes in
+                continuation.resume(returning: MainActor.assumeIsolated { nodes.map(BookmarkTreeNode.init(core:)) })
+            }
+        }
+    }
+
+    func clearBookmarks() {
+        profile()?.clearBookmarks()
     }
 
     func history(matching text: String, maxResults: Int) async -> [HistoryEntry] {
@@ -274,6 +325,16 @@ final class ChromiumBrowserContext: BrowserContext {
 
 private struct WeakBrowser {
     weak var browser: ChromiumBrowser?
+}
+
+extension BookmarkTreeNode {
+    @MainActor
+    fileprivate init(core object: NSObject) {
+        let node = unsafeBitCast(object, to: CoreBookmarkTreeNode.self)
+        self.init(
+            title: node.title, url: node.url.flatMap(URL.init(string:)), isFolder: node.isFolder,
+            children: node.children.map(BookmarkTreeNode.init(core:)))
+    }
 }
 
 @MainActor
