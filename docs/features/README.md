@@ -322,7 +322,7 @@ Sources: Arc [2022][arc22], [2023][arc23], [2024–2026][arc24],
 | Delete account | ✅ | ☐ |
 | Cross-device Arc Sync | ✅ | ☐ |
 | Sync the sidebar between Mac and Windows † | ✅ | ☐ |
-| Import from another browser | ✅ | [Arc sidebar, local browsing history and Markdown links](profiles/README.md#import-from-arc) |
+| Import from another browser | ✅ | [Arc sidebar, local browsing history and Markdown links](profiles/README.md#import-from-arc); [history and bookmarks from Chrome, Brave and Edge](profiles/README.md#import-from-chrome-brave-or-edge) |
 | Import multiple browser profiles † | ✅ | [Arc Spaces and shared Favorites](profiles/README.md#import-from-arc) |
 | Export Spaces and tabs as a Markdown link list | ✅ | ☐ |
 
