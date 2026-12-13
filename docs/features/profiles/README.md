@@ -100,9 +100,20 @@ to skip history. History belongs to the whole profile, including Spaces
 you leave unchecked. Saved copies and Markdown exports only import the sidebar.
 
 Ody adds the most recent visit for each new web address from the last
-90 days. It skips addresses already in the destination profile. If history
-fails, **Retry History** retries only the affected profiles without adding
-the Spaces again. Restoring the sidebar leaves imported history in place.
+90 days. It skips addresses already in the destination profile.
+Restoring the sidebar leaves imported history in place.
+
+If history fails or Ody quits during import, reopen **Ody ▸ Import from
+Another Browser…** and choose **Retry History**. Ody shows the original
+profile destinations and retries only unfinished history. It skips visits
+made after the original import started and leaves Spaces and Favorites
+alone. **Remove from List** forgets those retries and keeps everything
+already imported.
+
+Ody checks that the original Arc profile and history database still match
+the preview. It reads a private copy so it can recover an interrupted
+Arc transaction without changing Arc’s files. Ody removes the copy when
+it finishes or when it next starts after an interruption.
 
 Passwords, extensions, cookies and active sign-ins stay in Arc.
 Sign in again in new profiles.
