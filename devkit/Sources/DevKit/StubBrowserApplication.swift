@@ -166,19 +166,23 @@ final class StubBrowserContext: BrowserContext {
 
     func importData(from source: ImportSourceProfile, categories: ImportCategories) -> AsyncStream<ImportEvent> {
         // No history is read. A missing file fails as the engine's importer would.
-        let found = FileManager.default.fileExists(atPath: source.path.appendingPathComponent("History").path)
-        let error = found ? nil : "Unable to find the history database."
+        let isSafari = source.browser == .safari
+        let history = StubImportSources.files(of: source.browser, at: source.path).history
+        let found = FileManager.default.fileExists(atPath: history.path)
+        let noHistory =
+            isSafari
+            ? "Didn't find the database file to import Safari history from" : "Unable to find the history database."
+        let noBookmarks = isSafari ? "Unable to find Safari bookmarks data file" : "Unable to find the bookmarks file."
         return AsyncStream { continuation in
             for category in [ImportCategories.recentHistory, .notRecentHistory] where categories.contains(category) {
                 continuation.yield(.categoryStarted(category))
-                continuation.yield(.categoryEnded(category, error: error))
+                continuation.yield(.categoryEnded(category, error: found ? nil : noHistory))
             }
             if categories.contains(.bookmarks) {
                 continuation.yield(.categoryStarted(.bookmarks))
-                let read = StubImportSources.bookmarks(in: source.path, from: source.browser)
+                let read = StubImportSources.bookmarks(of: source)
                 bookmarks += read ?? []
-                continuation.yield(
-                    .categoryEnded(.bookmarks, error: read == nil ? "Unable to find the bookmarks file." : nil))
+                continuation.yield(.categoryEnded(.bookmarks, error: read == nil ? noBookmarks : nil))
             }
             continuation.yield(.ended(error: nil))
             continuation.finish()

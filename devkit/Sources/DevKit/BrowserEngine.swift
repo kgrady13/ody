@@ -33,7 +33,7 @@ public protocol BrowserApplication: AnyObject {
     func allProfiles() -> [UUID]
     /// The browsers to import from whose app is installed, as ArcCore's `availableImportSources:`.
     func availableImportSources() async -> [ImportSource]
-    /// The profiles in a source's data folder, as ArcCore's `loadImportSourceProfiles:completion:`.
+    /// A source's profiles, as ArcCore's `loadImportSourceProfiles:completion:`. Safari has one, the user's Library.
     func importSourceProfiles(of source: ImportSource) async -> [ImportSourceProfile]
     /// Whether a profile absent from `allProfiles()` is gone. Not for the stub, which lists only the profiles made
     /// through it and may share its data directory with Chromium's.
@@ -88,7 +88,7 @@ public protocol BrowserContext: AnyObject {
     func changedSiteSettings(for url: URL) -> [SiteSetting]?
     /// For the site's whole origin, without reloading its pages, as Chrome's site settings page sets it.
     func setSiteSetting(_ type: SiteSettingType, to value: SiteSettingValue, for url: URL)
-    /// Imports from a Chromium-family browser's profile inside the engine, as ArcCore's import call, and reports
+    /// Imports from a source profile inside the engine, as ArcCore's import call, and reports
     /// each category as its delegate does. Bookmarks go to the engine's bookmark store. The stream ends with the
     /// import.
     func importData(from source: ImportSourceProfile, categories: ImportCategories) -> AsyncStream<ImportEvent>
@@ -153,6 +153,7 @@ public struct ImportSource: Identifiable, Hashable, Sendable {
     /// By ArcCore's importer types.
     public enum Browser: Int, Codable, Sendable {
         case chrome = 1
+        case safari = 3
         case edge = 7
         case brave = 8
         case dia = 14
@@ -216,7 +217,7 @@ public struct ImportCategories: OptionSet, Hashable, Codable, Sendable {
         self.rawValue = rawValue
     }
 
-    /// With their favicons.
+    /// With their favicons, except Safari's.
     public static let bookmarks = ImportCategories(rawValue: 1 << 1)
     /// The last 30 days.
     public static let recentHistory = ImportCategories(rawValue: 1 << 9)

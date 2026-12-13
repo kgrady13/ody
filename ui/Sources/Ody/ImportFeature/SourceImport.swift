@@ -5,11 +5,15 @@ extension ImportSource.Browser {
     var name: String {
         switch self {
         case .chrome: "Chrome"
+        case .safari: "Safari"
         case .edge: "Edge"
         case .brave: "Brave"
         case .dia: "Dia"
         }
     }
+
+    /// As Arc: Safari is one profile, so its card lists none and the card is the choice.
+    var listsProfiles: Bool { self != .safari }
 }
 
 /// One profile of another browser on its way into an Ody profile, as Arc's `ImportProfile`.

@@ -166,7 +166,10 @@ struct ImportSourceStep: View {
     private var blurb: String? {
         switch card {
         case .arc: "We can import your Spaces, Favorites, tabs and history from Arc."
-        case .source(let source): "We can import your history and bookmarks from \(source.browser.name)."
+        case .source(let source):
+            source.browser == .safari
+                ? "We can import your history, passwords, and bookmarks from Safari."
+                : "We can import your history and bookmarks from \(source.browser.name)."
         case nil: nil
         }
     }
@@ -203,7 +206,7 @@ struct ImportSourceStep: View {
         .buttonStyle(.plain)
         .accessibilityLabel(name.uppercased())
         .accessibilityAddTraits(isOn ? .isSelected : [])
-        if isOn, case .source = value, !profiles.isEmpty {
+        if isOn, case .source(let source) = value, source.browser.listsProfiles, !profiles.isEmpty {
             VStack(spacing: 0) {
                 ForEach(Array(profiles.enumerated()), id: \.offset) { index, item in
                     if index > 0 { ImportColor.rule.frame(height: 1) }
