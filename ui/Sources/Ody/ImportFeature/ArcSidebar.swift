@@ -13,15 +13,14 @@ enum ArcImport {
     struct History: Codable {
         fileprivate let key: ArcSidebar.ProfileKey
         let name: String
-        let database: ChromiumHistory
 
-        func read(through date: Date, add: @MainActor @Sendable ([ImportedHistoryPage]) async throws -> Void)
-            async throws
-        {
-            guard key.isLocal(to: machineID), profileNames()[key.directory] == name,
-                let file = ChromiumHistory.file(in: userData, profile: key.directory)
-            else { throw ImportError.history }
-            try await database.read(file, through: date, add: add)
+        // The sidebar names the folder, so keep it inside Arc's user data, and on the profile the dialog showed.
+        var profile: URL? {
+            let folder = key.directory
+            guard key.isLocal(to: machineID), profileNames()[folder] == name, !folder.isEmpty, !folder.contains("/"),
+                folder != ".", folder != ".."
+            else { return nil }
+            return userData.appendingPathComponent(folder, isDirectory: true)
         }
     }
 
@@ -41,10 +40,7 @@ enum ArcImport {
             reader.names = profileNames()
         }
         // A saved sidebar can describe a different Mac or an older owner of the same profile directory.
-        if url.standardizedFileURL == sidebar.standardizedFileURL {
-            reader.userData = userData
-            reader.machineID = machineID
-        }
+        reader.isInstalled = url.standardizedFileURL == sidebar.standardizedFileURL
         return try reader.read(data)
     }
 
@@ -64,8 +60,7 @@ private struct ArcSidebar {
     typealias Item = BrowserImport.Item
 
     var names: [String: String] = [:]
-    var userData: URL?
-    var machineID: String?
+    var isInstalled = false
     private var items: [String: Record] = [:]
     private var visited = Set<String>()
     private var result = BrowserImport()
@@ -132,11 +127,13 @@ private struct ArcSidebar {
             } else {
                 let name = names[key.directory]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 var profile = BrowserImport.Profile(name: name.isEmpty ? "Arc Profile \(profiles.count + 1)" : name)
-                if let userData, key.isLocal(to: machineID), let label = names[key.directory],
-                    let file = ChromiumHistory.file(in: userData, profile: key.directory),
-                    let database = try? ChromiumHistory(file)
-                {
-                    profile.history = ArcImport.History(key: key, name: label, database: database)
+                if isInstalled, let label = names[key.directory] {
+                    let history = ArcImport.History(key: key, name: label)
+                    if let folder = history.profile,
+                        FileManager.default.isReadableFile(atPath: folder.appendingPathComponent("History").path)
+                    {
+                        profile.history = history
+                    }
                 }
                 if let root = favorites[key] { profile.favorites = try children(of: root, section: .favorites) }
                 profileID = profile.id

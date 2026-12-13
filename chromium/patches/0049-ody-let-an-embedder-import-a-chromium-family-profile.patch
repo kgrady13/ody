@@ -1,0 +1,326 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: denchiklut <ollylut@gmail.com>
+Date: Sun, 13 Dec 2026 09:03:47 -0700
+Subject: [PATCH] ody: let an embedder import a chromium-family profile, as
+ ArcCore does
+
+---
+ .../importer/external_process_importer_client.cc     | 12 ++++++++++++
+ .../importer/external_process_importer_client.h      |  2 ++
+ .../importer/external_process_importer_host.cc       |  8 ++++++++
+ .../importer/external_process_importer_host.h        |  2 ++
+ chrome/browser/importer/importer_progress_observer.h |  6 ++++++
+ chrome/browser/importer/importer_uma.cc              |  2 ++
+ .../browser/importer/in_process_importer_bridge.cc   |  8 ++++++++
+ chrome/browser/importer/in_process_importer_bridge.h |  2 ++
+ chrome/common/importer/importer_bridge.h             |  5 +++++
+ chrome/common/importer/profile_import.mojom          |  3 +++
+ .../profile_import_process_param_traits_macros.h     |  4 ++--
+ .../importer/external_process_importer_bridge.cc     |  6 ++++++
+ .../importer/external_process_importer_bridge.h      |  2 ++
+ chrome/utility/importer/importer_creator.cc          |  3 +++
+ .../user_data_importer/common/importer_data_types.h  |  6 +++++-
+ components/user_data_importer/common/importer_type.h |  3 +++
+ tools/metrics/histograms/metadata/sql/histograms.xml |  1 +
+ 17 files changed, 72 insertions(+), 3 deletions(-)
+
+diff --git a/chrome/browser/importer/external_process_importer_client.cc b/chrome/browser/importer/external_process_importer_client.cc
+index cf319714e5c89d052477e42686a5ccdcdfdf9f5f..0398d0093b5e998418f326c795c0c6b2d675c6b8 100644
+--- a/chrome/browser/importer/external_process_importer_client.cc
++++ b/chrome/browser/importer/external_process_importer_client.cc
+@@ -143,12 +143,24 @@ void ExternalProcessImporterClient::OnImportItemFinished(
+   profile_import_->ReportImportItemFinished(import_item);
+ }
+ 
++void ExternalProcessImporterClient::OnImportItemFailed(
++    user_data_importer::ImportItem import_item,
++    const std::string& error) {
++  if (cancelled_) {
++    return;
++  }
++
++  bridge_->NotifyItemFailed(import_item, error);
++}
++
+ void ExternalProcessImporterClient::OnHistoryImportStart(
+     uint32_t total_history_rows_count) {
+   if (cancelled_)
+     return;
+ 
+   total_history_rows_count_ = total_history_rows_count;
++  // Ody: an import can hold two history items, and each starts from no rows.
++  history_rows_.clear();
+   history_rows_.reserve(total_history_rows_count);
+ }
+ 
+diff --git a/chrome/browser/importer/external_process_importer_client.h b/chrome/browser/importer/external_process_importer_client.h
+index 42b466d3ce66beb8cbd6af2ac11d52b4e03507d5..dab5058652b34360db8d0066bb7f94fdbcd86bdf 100644
+--- a/chrome/browser/importer/external_process_importer_client.h
++++ b/chrome/browser/importer/external_process_importer_client.h
+@@ -58,6 +58,8 @@ class ExternalProcessImporterClient
+   void OnImportFinished(bool succeeded, const std::string& error_msg) override;
+   void OnImportItemStart(user_data_importer::ImportItem item) override;
+   void OnImportItemFinished(user_data_importer::ImportItem item) override;
++  void OnImportItemFailed(user_data_importer::ImportItem item,
++                          const std::string& error) override;
+   void OnHistoryImportStart(uint32_t total_history_rows_count) override;
+   void OnHistoryImportGroup(
+       const std::vector<user_data_importer::ImporterURLRow>& history_rows_group,
+diff --git a/chrome/browser/importer/external_process_importer_host.cc b/chrome/browser/importer/external_process_importer_host.cc
+index 051ffd1259dd1373470c56e8a49dd21ad8e57170..3ee7503aa39873b75d3691165ee3074fe102e61d 100644
+--- a/chrome/browser/importer/external_process_importer_host.cc
++++ b/chrome/browser/importer/external_process_importer_host.cc
+@@ -81,6 +81,14 @@ void ExternalProcessImporterHost::NotifyImportItemEnded(
+     observer_->ImportItemEnded(item);
+ }
+ 
++void ExternalProcessImporterHost::NotifyImportItemFailed(
++    user_data_importer::ImportItem item,
++    const std::string& error) {
++  if (observer_) {
++    observer_->ImportItemFailed(item, error);
++  }
++}
++
+ void ExternalProcessImporterHost::NotifyImportEnded() {
+   CHECK_CURRENTLY_ON(BrowserThread::UI, base::NotFatalUntil::M161);
+   firefox_lock_.reset();
+diff --git a/chrome/browser/importer/external_process_importer_host.h b/chrome/browser/importer/external_process_importer_host.h
+index e30cfba33a058c8fab9fedceab4563af4c358338..744652ecd99bc65e3d046c430e89107911328b60 100644
+--- a/chrome/browser/importer/external_process_importer_host.h
++++ b/chrome/browser/importer/external_process_importer_host.h
+@@ -79,6 +79,8 @@ class ExternalProcessImporterHost
+   void NotifyImportStarted();
+   void NotifyImportItemStarted(user_data_importer::ImportItem item);
+   void NotifyImportItemEnded(user_data_importer::ImportItem item);
++  void NotifyImportItemFailed(user_data_importer::ImportItem item,
++                              const std::string& error);
+   void NotifyImportEnded();
+ 
+  private:
+diff --git a/chrome/browser/importer/importer_progress_observer.h b/chrome/browser/importer/importer_progress_observer.h
+index 320ba63054fcb75b3dd6c9d0dc39d502a09c5b7a..a0441063925c90da63e4a3b280f143938a6e2bb5 100644
+--- a/chrome/browser/importer/importer_progress_observer.h
++++ b/chrome/browser/importer/importer_progress_observer.h
+@@ -5,6 +5,8 @@
+ #ifndef CHROME_BROWSER_IMPORTER_IMPORTER_PROGRESS_OBSERVER_H_
+ #define CHROME_BROWSER_IMPORTER_IMPORTER_PROGRESS_OBSERVER_H_
+ 
++#include <string>
++
+ #include "components/user_data_importer/common/importer_data_types.h"
+ 
+ namespace importer {
+@@ -23,6 +25,10 @@ class ImporterProgressObserver {
+   // source profile and is now ready for further processing.
+   virtual void ImportItemEnded(user_data_importer::ImportItem item) = 0;
+ 
++  // Ody: invoked before ImportItemEnded for an item that could not be read.
++  virtual void ImportItemFailed(user_data_importer::ImportItem item,
++                                const std::string& error) {}
++
+   // Invoked when the source profile has been imported.
+   virtual void ImportEnded() = 0;
+ 
+diff --git a/chrome/browser/importer/importer_uma.cc b/chrome/browser/importer/importer_uma.cc
+index d50675a79eb60f86b0278934884add02407a725a..7281ca0de5d226645786c6e0126b4942a892ac4d 100644
+--- a/chrome/browser/importer/importer_uma.cc
++++ b/chrome/browser/importer/importer_uma.cc
+@@ -59,6 +59,8 @@ void LogImporterUseToMetrics(const std::string& metric_postfix,
+     case user_data_importer::TYPE_BOOKMARKS_FILE:
+       metrics_type = IMPORTER_METRICS_BOOKMARKS_FILE;
+       break;
++    case user_data_importer::TYPE_CHROME:
++      break;
+   }
+ 
+   // Note: This leaks memory, which is the expected behavior as the factory
+diff --git a/chrome/browser/importer/in_process_importer_bridge.cc b/chrome/browser/importer/in_process_importer_bridge.cc
+index da614f0e7db5628e258f07fe0d7f2967dc1207f1..e89c86f3783808b937eb45cfa742189dd9990a53 100644
+--- a/chrome/browser/importer/in_process_importer_bridge.cc
++++ b/chrome/browser/importer/in_process_importer_bridge.cc
+@@ -53,6 +53,8 @@ history::VisitSource ConvertImporterVisitSourceToHistoryVisitSource(
+       return history::SOURCE_IE_IMPORTED;
+     case user_data_importer::VISIT_SOURCE_SAFARI_IMPORTED:
+       return history::SOURCE_SAFARI_IMPORTED;
++    case user_data_importer::VISIT_SOURCE_CHROME_IMPORTED:
++      return history::SOURCE_OS_MIGRATION_IMPORTED;
+   }
+   NOTREACHED();
+ }
+@@ -186,6 +188,12 @@ void InProcessImporterBridge::NotifyItemEnded(
+   host_->NotifyImportItemEnded(item);
+ }
+ 
++void InProcessImporterBridge::NotifyItemFailed(
++    user_data_importer::ImportItem item,
++    const std::string& error) {
++  host_->NotifyImportItemFailed(item, error);
++}
++
+ void InProcessImporterBridge::NotifyEnded() {
+   host_->NotifyImportEnded();
+ }
+diff --git a/chrome/browser/importer/in_process_importer_bridge.h b/chrome/browser/importer/in_process_importer_bridge.h
+index 61190844025f04ef83bcfe2c056f9f61661ca132..78a517dcff5e589982e65d9dca5924826687b3dd 100644
+--- a/chrome/browser/importer/in_process_importer_bridge.h
++++ b/chrome/browser/importer/in_process_importer_bridge.h
+@@ -55,6 +55,8 @@ class InProcessImporterBridge : public ImporterBridge {
+   void NotifyStarted() override;
+   void NotifyItemStarted(user_data_importer::ImportItem item) override;
+   void NotifyItemEnded(user_data_importer::ImportItem item) override;
++  void NotifyItemFailed(user_data_importer::ImportItem item,
++                        const std::string& error) override;
+   void NotifyEnded() override;
+ 
+   std::u16string GetLocalizedString(int message_id) override;
+diff --git a/chrome/common/importer/importer_bridge.h b/chrome/common/importer/importer_bridge.h
+index 1738a3baff3e4a2f45de8c8c54c64e34156d1a1b..288a637c193b51582a6a27a0f3dd468e0477191a 100644
+--- a/chrome/common/importer/importer_bridge.h
++++ b/chrome/common/importer/importer_bridge.h
+@@ -62,6 +62,11 @@ class ImporterBridge : public base::RefCountedThreadSafe<ImporterBridge> {
+   // item has completed.
+   virtual void NotifyItemEnded(user_data_importer::ImportItem item) = 0;
+ 
++  // Ody: called before NotifyItemEnded for an item that could not be read, as
++  // ArcCore's bridge ends an item with a status.
++  virtual void NotifyItemFailed(user_data_importer::ImportItem item,
++                                const std::string& error) {}
++
+   // Notifies the coordinator that the entire import operation has completed.
+   virtual void NotifyEnded() = 0;
+ 
+diff --git a/chrome/common/importer/profile_import.mojom b/chrome/common/importer/profile_import.mojom
+index 815b91161f772d93e6114b0843895cfd020275fb..86d47146050f71e25c0bcaeb461043cc2d7a4704 100644
+--- a/chrome/common/importer/profile_import.mojom
++++ b/chrome/common/importer/profile_import.mojom
+@@ -62,6 +62,9 @@ interface ProfileImportObserver {
+   OnImportFinished(bool succeeded, string error_msg);
+   OnImportItemStart(ImportItem item);
+   OnImportItemFinished(ImportItem item);
++  // Ody: sent before OnImportItemFinished for an item that could not be read,
++  // as ArcCore's importer ends an item with a status.
++  OnImportItemFailed(ImportItem item, string error);
+ 
+   // These messages send data from the external importer process back to the
+   // process host so it can be written to the profile.
+diff --git a/chrome/common/importer/profile_import_process_param_traits_macros.h b/chrome/common/importer/profile_import_process_param_traits_macros.h
+index b19a5aa8cee272d0c37e227e163f2481ac33b5f6..d0e48c97c2d04a6130a26eaaa73d087e091e643c 100644
+--- a/chrome/common/importer/profile_import_process_param_traits_macros.h
++++ b/chrome/common/importer/profile_import_process_param_traits_macros.h
+@@ -27,12 +27,12 @@ IPC_ENUM_TRAITS_MIN_MAX_VALUE(user_data_importer::ImporterType,
+ #else
+ IPC_ENUM_TRAITS_MIN_MAX_VALUE(user_data_importer::ImporterType,
+                               user_data_importer::TYPE_UNKNOWN,
+-                              user_data_importer::TYPE_BOOKMARKS_FILE)
++                              user_data_importer::TYPE_CHROME)
+ #endif
+ 
+ IPC_ENUM_TRAITS_MIN_MAX_VALUE(user_data_importer::ImportItem,
+                               user_data_importer::NONE,
+-                              user_data_importer::ALL)
++                              user_data_importer::NOT_RECENT_HISTORY)
+ 
+ IPC_STRUCT_TRAITS_BEGIN(user_data_importer::SourceProfile)
+   IPC_STRUCT_TRAITS_MEMBER(importer_name)
+diff --git a/chrome/utility/importer/external_process_importer_bridge.cc b/chrome/utility/importer/external_process_importer_bridge.cc
+index 67092331c3801deddd2848162f5e4f3d41bff257..4c9cfb5b592c7ddd73db6aaa2f357638f4f9898d 100644
+--- a/chrome/utility/importer/external_process_importer_bridge.cc
++++ b/chrome/utility/importer/external_process_importer_bridge.cc
+@@ -149,6 +149,12 @@ void ExternalProcessImporterBridge::NotifyItemEnded(
+   observer_->OnImportItemFinished(item);
+ }
+ 
++void ExternalProcessImporterBridge::NotifyItemFailed(
++    user_data_importer::ImportItem item,
++    const std::string& error) {
++  observer_->OnImportItemFailed(item, error);
++}
++
+ void ExternalProcessImporterBridge::NotifyEnded() {
+   observer_->OnImportFinished(true, std::string());
+ }
+diff --git a/chrome/utility/importer/external_process_importer_bridge.h b/chrome/utility/importer/external_process_importer_bridge.h
+index 2f36e248431a347761704a2020f0d2c7949526dd..fba7a625d2b01b764942d0289697f977484e4580 100644
+--- a/chrome/utility/importer/external_process_importer_bridge.h
++++ b/chrome/utility/importer/external_process_importer_bridge.h
+@@ -68,6 +68,8 @@ class ExternalProcessImporterBridge : public ImporterBridge {
+   void NotifyStarted() override;
+   void NotifyItemStarted(user_data_importer::ImportItem item) override;
+   void NotifyItemEnded(user_data_importer::ImportItem item) override;
++  void NotifyItemFailed(user_data_importer::ImportItem item,
++                        const std::string& error) override;
+   void NotifyEnded() override;
+ 
+   std::u16string GetLocalizedString(int message_id) override;
+diff --git a/chrome/utility/importer/importer_creator.cc b/chrome/utility/importer/importer_creator.cc
+index 5f8f27c70bafe3eb6377350bcab26b51aae1cc7f..8222c4f4f9277468bd22f69b3d56062e4b5de90e 100644
+--- a/chrome/utility/importer/importer_creator.cc
++++ b/chrome/utility/importer/importer_creator.cc
+@@ -18,6 +18,7 @@
+ #if BUILDFLAG(IS_MAC)
+ #include "base/apple/foundation_util.h"
+ #include "chrome/utility/importer/safari_importer.h"
++#include "ody/utility/importer/chrome_importer.h"
+ #endif
+ 
+ namespace importer {
+@@ -43,6 +44,8 @@ scoped_refptr<Importer> CreateImporterByType(
+ #if BUILDFLAG(IS_MAC)
+     case user_data_importer::TYPE_SAFARI:
+       return new SafariImporter(base::apple::GetUserLibraryPath());
++    case user_data_importer::TYPE_CHROME:
++      return new ody::ChromeImporter();
+ #endif
+     default:
+       NOTREACHED();
+diff --git a/components/user_data_importer/common/importer_data_types.h b/components/user_data_importer/common/importer_data_types.h
+index 3cac91f8d58380b688ad95177d0841cadeb5728c..b9871a159d8d113c455307b92ce56687e1382e3f 100644
+--- a/components/user_data_importer/common/importer_data_types.h
++++ b/components/user_data_importer/common/importer_data_types.h
+@@ -29,7 +29,10 @@ enum ImportItem {
+   SEARCH_ENGINES = 1 << 4,
+   HOME_PAGE = 1 << 5,
+   AUTOFILL_FORM_DATA = 1 << 6,
+-  ALL = (1 << 7) - 1  // All the bits should be 1, hence the -1.
++  ALL = (1 << 7) - 1,  // All the bits should be 1, hence the -1.
++  // Ody: ArcCore's two history items, the last 30 days and what is older.
++  RECENT_HISTORY = 1 << 9,
++  NOT_RECENT_HISTORY = 1 << 10,
+ };
+ 
+ // Information about a profile needed by an importer to do import work.
+@@ -111,6 +114,7 @@ enum VisitSource {
+   VISIT_SOURCE_FIREFOX_IMPORTED = 1,
+   VISIT_SOURCE_IE_IMPORTED = 2,
+   VISIT_SOURCE_SAFARI_IMPORTED = 3,
++  VISIT_SOURCE_CHROME_IMPORTED = 4,  // Ody: as ArcCore's ChromeImporter sends.
+ };
+ 
+ }  // namespace user_data_importer
+diff --git a/components/user_data_importer/common/importer_type.h b/components/user_data_importer/common/importer_type.h
+index d4f7de8d9a49a5d84f3bfdfcc431b8873f02bf66..b8baa17b09e047e6a05db879da734d470bf077d5 100644
+--- a/components/user_data_importer/common/importer_type.h
++++ b/components/user_data_importer/common/importer_type.h
+@@ -28,6 +28,9 @@ enum ImporterType {
+ #if BUILDFLAG(IS_WIN)
+   TYPE_EDGE = 6,
+ #endif
++  // Ody: a Chromium-family browser's profile, read by //ody's importer as
++  // ArcCore's ChromeImporter reads it.
++  TYPE_CHROME = 7,
+ };
+ 
+ }  // namespace user_data_importer
+diff --git a/tools/metrics/histograms/metadata/sql/histograms.xml b/tools/metrics/histograms/metadata/sql/histograms.xml
+index 4987233523965916b6c184263ede1a49817d20e2..5c6cbf5c45f481c9d9f44f7cdbed6b4f497a49cf 100644
+--- a/tools/metrics/histograms/metadata/sql/histograms.xml
++++ b/tools/metrics/histograms/metadata/sql/histograms.xml
+@@ -39,6 +39,7 @@ chromium-metrics-reviews@google.com.
+   <variant name="BackgroundRequestQueue" summary="BackgroundRequestQueue"/>
+   <variant name="BrowsingTopics" summary="BrowsingTopics"/>
+   <variant name="CdmStorage" summary="CdmStorage"/>
++  <variant name="ChromeImporter" summary="ChromeImporter"/>
+   <variant name="Chromoting" summary="Chromoting"/>
+   <variant name="CodeCache"/>
+   <variant name="CollaborationMessageStorage"

@@ -28,6 +28,7 @@ source_set("ody") {
     "browser/forwarding_web_contents_delegate.h",
     "browser/history_impl.mm",
     "browser/image_handle.h",
+    "browser/importer_impl.cc",
 
     "browser/page_impl.h",
     "browser/page_impl.mm",
@@ -84,6 +85,7 @@ source_set("ody") {
     "public/engine.h",
     "public/extensions.h",
     "public/history.h",
+    "public/importer.h",
     "public/page.h",
     "public/preferences.h",
     "public/profile_document.h",
@@ -91,6 +93,8 @@ source_set("ody") {
     "public/site_settings.h",
     "renderer/content_renderer_client.cc",
     "renderer/content_renderer_client.h",
+    "utility/importer/chrome_importer.cc",
+    "utility/importer/chrome_importer.h",
   ]
 
   # ChromeMainDelegate's sources live in //chrome:chrome_dll, which links this
@@ -130,6 +134,7 @@ source_set("ody") {
     "//components/subresource_filter/core/common",
     "//components/subresource_filter/tools/ruleset_converter:support",
     "//components/url_formatter",
+    "//components/user_data_importer/common",
     "//components/viz/common",
     "//components/web_modal",
     "//components/zoom",
@@ -145,6 +150,7 @@ source_set("ody") {
     "//services/media_session/public/mojom",
     "//services/network/public/cpp",
     "//skia",
+    "//sql",
     "//third_party/blink/public:blink",
     "//third_party/blink/public/common",
     "//third_party/metrics_proto",

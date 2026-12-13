@@ -10,7 +10,7 @@ final class ImportHistory {
         let source: ArcImport.History
         let destination: UUID
         let name: String
-        var requestedAt = Date()
+        var categories: ImportCategories = [.recentHistory, .notRecentHistory]
         var awaitingSpace: UUID?
     }
 
@@ -21,7 +21,6 @@ final class ImportHistory {
     init(directory: URL, engine: any BrowserApplication) {
         let name = engine is StubBrowserApplication ? "StubPendingHistory.json" : "PendingHistory.json"
         file = directory.appendingPathComponent(name)
-        ChromiumHistory.cleanUpSnapshots()
     }
 
     func recover(keeping state: SidebarState?) {
@@ -61,6 +60,15 @@ final class ImportHistory {
     func flush() {
         guard needsSave else { return }
         needsSave = (try? save(pending)) == nil
+    }
+
+    // The engine adds every visit it reads, so a finished category must never run again, even if this save fails.
+    func keep(_ categories: ImportCategories, of job: Job) {
+        guard let index = pending.firstIndex(where: { $0.id == job.id }) else { return }
+        pending[index].categories = categories
+        if categories.isEmpty { pending.remove(at: index) }
+        needsSave = true
+        flush()
     }
 
     func remove(_ jobs: [Job]) throws {

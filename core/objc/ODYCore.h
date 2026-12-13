@@ -459,12 +459,20 @@ typedef NS_ENUM(NSInteger, ODYDownloadState) {
 - (instancetype)init NS_UNAVAILABLE;
 @end
 
-@protocol ODYImportedHistoryPage
-@property(nonatomic, readonly) NSString* url;
-@property(nonatomic, readonly) NSString* title;
-@property(nonatomic, readonly) NSDate* visitTime;
-@property(nonatomic, readonly) int32_t visitCount;
-@property(nonatomic, readonly) int32_t typedCount;
+// ArcCore's two history items, by the bits its importer takes. Chromium keeps
+// 90 days of history, so the older one ends there.
+typedef NS_OPTIONS(NSInteger, ODYImportCategory) {
+  ODYImportCategoryRecentHistory = 1 << 9,      // The last 30 days.
+  ODYImportCategoryNotRecentHistory = 1 << 10,  // What is older.
+};
+
+// As ArcCore's import delegate, held until the import ends. A category that
+// ended with no error is in the profile and on disk.
+@protocol ODYImportDelegate <NSObject>
+- (void)didImportCategoryStart:(ODYImportCategory)category;
+- (void)didImportCategoryEnd:(ODYImportCategory)category
+                       error:(nullable NSString*)error;
+- (void)didImportEnd:(nullable NSString*)error;
 @end
 
 @interface ODYHistoryEntry : NSObject
@@ -680,8 +688,12 @@ typedef NS_ENUM(NSInteger, ODYDownloadState) {
                completion:(void (^)(NSString* finalURL,
                                     NSInteger status,
                                     NSData* _Nullable body))completion;
-- (void)importHistory:(NSArray<id<ODYImportedHistoryPage>>*)pages
-           completion:(void (^)(NSInteger added))completion;
+// Imports from a Chromium-family browser's profile folder, as ArcCore's import
+// call: Chromium's importer host reads the source in a utility process and
+// writes it to this profile. Loads the profile if needed.
+- (void)importFromProfileAtPath:(NSString*)sourcePath
+                     categories:(ODYImportCategory)categories
+                       delegate:(id<ODYImportDelegate>)delegate;
 // Chromium's history text search, newest first, as ArcCore's history query
 // options ask it. Loads the profile if needed.
 - (void)queryHistoryWithSearchText:(NSString*)searchText

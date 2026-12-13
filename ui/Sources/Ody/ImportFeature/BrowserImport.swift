@@ -118,29 +118,25 @@ struct BrowserImport {
     struct Result {
         var firstSpace: UUID?
         var history: [ImportHistory.Job] = []
-        var addedPages: Int?
+        var addedHistory = false
 
-        // History belongs to the engine. Only start after the sidebar commits, and retry just the failed profiles.
+        // The engine reads and writes history. Only start after the sidebar commits, and retry just what failed.
         @MainActor
         func importingHistory(to store: SidebarStore, engine: any BrowserApplication) async -> Self {
             var result = self
             result.history = []
-            for job in history {
-                do {
-                    guard store.canImport, store.importHistory.pending.contains(where: { $0.id == job.id }),
-                        store.importDestinations(in: engine).contains(where: { $0.id == job.destination })
-                    else { throw ImportError.history }
-                    try await job.source.read(through: job.requestedAt) { pages in
-                        guard store.canImport, store.state.profile(job.destination) != nil,
-                            let count = await engine.browserContext(id: job.destination).importHistory(pages)
-                        else { throw ImportError.history }
-                        result.addedPages = (result.addedPages ?? 0) + count
+            for var job in history {
+                if store.canImport, store.importHistory.pending.contains(where: { $0.id == job.id }),
+                    store.importDestinations(in: engine).contains(where: { $0.id == job.destination }),
+                    let source = job.source.profile
+                {
+                    let context = engine.browserContext(id: job.destination)
+                    for await event in context.importData(fromProfileAt: source, categories: job.categories) {
+                        if case .categoryEnded(let category, nil) = event { job.categories.subtract(category) }
                     }
-                    try store.importHistory.remove([job])
-                    if result.addedPages == nil { result.addedPages = 0 }
-                } catch {
-                    result.history.append(job)
+                    store.importHistory.keep(job.categories, of: job)
                 }
+                if job.categories.isEmpty { result.addedHistory = true } else { result.history.append(job) }
             }
             return result
         }
@@ -214,7 +210,7 @@ struct BrowserImport {
 }
 
 enum ImportError: LocalizedError {
-    case invalid, version, noLinks, destination, profile, save, cleanup, history
+    case invalid, version, noLinks, destination, profile, save, cleanup
 
     var errorDescription: String? {
         switch self {
@@ -225,7 +221,6 @@ enum ImportError: LocalizedError {
         case .profile: "Ody couldn’t create a Profile. Your sidebar hasn’t changed."
         case .save: "Ody couldn’t save the import. Your sidebar hasn’t changed."
         case .cleanup: "Ody couldn’t finish cleaning up the last import. Restart Ody to try again."
-        case .history: "Ody couldn’t import browsing history."
         }
     }
 }

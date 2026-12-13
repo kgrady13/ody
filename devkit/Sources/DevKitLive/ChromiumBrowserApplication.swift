@@ -218,10 +218,14 @@ final class ChromiumBrowserContext: BrowserContext {
         profile()?.setSiteSetting(type.rawValue, to: value.rawValue, for: url)
     }
 
-    func importHistory(_ pages: [ImportedHistoryPage]) async -> Int? {
-        guard let profile = profile() else { return nil }
-        return await withCheckedContinuation { continuation in
-            profile.importHistory(pages) { continuation.resume(returning: $0 < 0 ? nil : $0) }
+    func importData(fromProfileAt source: URL, categories: ImportCategories) -> AsyncStream<ImportEvent> {
+        AsyncStream { continuation in
+            guard let profile = profile() else {
+                continuation.yield(.ended(error: "The profile is unavailable."))
+                return continuation.finish()
+            }
+            profile.importFromProfile(
+                atPath: source.path, categories: categories.rawValue, delegate: ImportDelegate(continuation))
         }
     }
 
@@ -270,6 +274,28 @@ final class ChromiumBrowserContext: BrowserContext {
 
 private struct WeakBrowser {
     weak var browser: ChromiumBrowser?
+}
+
+@MainActor
+private final class ImportDelegate: NSObject, CoreImportDelegate {
+    private let events: AsyncStream<ImportEvent>.Continuation
+
+    init(_ events: AsyncStream<ImportEvent>.Continuation) {
+        self.events = events
+    }
+
+    func didImportCategoryStart(_ category: Int) {
+        events.yield(.categoryStarted(ImportCategories(rawValue: category)))
+    }
+
+    func didImportCategoryEnd(_ category: Int, error: String?) {
+        events.yield(.categoryEnded(ImportCategories(rawValue: category), error: error))
+    }
+
+    func didImportEnd(_ error: String?) {
+        events.yield(.ended(error: error))
+        events.finish()
+    }
 }
 
 @MainActor
