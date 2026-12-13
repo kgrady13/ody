@@ -2,12 +2,13 @@ import DevKit
 import Foundation
 
 enum ArcImport {
+    static let bundleID = "company.thebrowser.Browser"
     private static let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Arc")
     static let sidebar = directory.appendingPathComponent("StorableSidebar.json")
     private static let userData = directory.appendingPathComponent("User Data", isDirectory: true)
     private static var machineID: String? {
-        CFPreferencesCopyAppValue("machineID" as CFString, "company.thebrowser.Browser" as CFString) as? String
+        CFPreferencesCopyAppValue("machineID" as CFString, bundleID as CFString) as? String
     }
 
     struct History: Codable {

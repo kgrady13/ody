@@ -432,7 +432,10 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
         model.bringToFront()
         importWindow = window
         DialogSheet.present(on: window, onDismiss: { [weak self] in self?.importWindow = nil }) { dismiss in
-            BrowserImportView(store: store, engine: engine, dismiss: dismiss) { [weak model] id in
+            BrowserImportView(
+                store: store, engine: engine, currentSpace: { [weak model] in model?.selectedSpaceID },
+                dismiss: dismiss
+            ) { [weak model] id in
                 model?.closeCommandBar()
                 model?.exitLibrary()
                 model?.selectSpace(id)
