@@ -345,8 +345,9 @@ struct SourceImportView: View {
         if source.browser == .safari { step = .passwords } else { dismiss() }
     }
 
-    /// As Arc, the toast follows Done and Maybe Later. Ody's own, where Arc wasn't observed: none when something
-    /// didn't come or macOS kept it from the importer, and none after ✕.
+    /// As Arc, the toast follows Done and Maybe Later. Ody's own: none when something didn't come or macOS kept it
+    /// from the importer, and none after ✕. Arc's toast window flashed after an import that brought nothing too;
+    /// its words then weren't read.
     @ViewBuilder private var passwords: some View {
         if let result {
             SafariPasswordsView(

@@ -132,6 +132,13 @@ store before the next import. Ody has no other use for the store.
 Passwords, cookies, extensions, saved cards and open tabs stay in the
 other browser.
 
+Two things Arc does here that Ody doesn't. Arc shows the bookmark list at
+once, empty, and fills it when the import ends; Ody waits under "Now
+importing… Sit tight!" and shows no list when no bookmark came. And by
+its code, Arc's engine also reads the bookmarks Chrome keeps for a
+signed-in account, in `AccountBookmarks`; Ody reads the `Bookmarks` file
+alone.
+
 ## Import from Safari
 
 Choose **Ody ▸ Import from Another Browser…** and pick Safari. The
@@ -206,7 +213,10 @@ none. As in Arc, a "Success! We imported all of your stuff" toast then
 shows at the top right of the window for about two and a half seconds.
 Imports from the other browsers end with no toast, as in Arc.
 
-Ody's own here: Arc reads Safari's history file in place. What Arc's
+Ody's own here: Arc reads Safari's history file in place. Arc brought
+visits older than 90 days too; Ody's engine keeps 90 days, as Chromium
+does. A history file that stops reading part-way brings no history; by
+its code, Arc's engine keeps the visits it read. What Arc's
 **Restart Arc** does wasn't observed, so the relaunch is Ody's. The
 drawing of System Settings stands in for Arc's screenshot, and so does
 the drawing of Safari under **How do I find this?**. The one-second check
@@ -234,7 +244,9 @@ Ody's own with the passwords file:
 - **The toast means everything came.** There is none when history or
   bookmarks failed or macOS kept them from Ody, when the box is red, and
   when you close the sheet with ✕. While a file is importing, **Done**
-  and **Maybe Later** wait for it. Arc wasn't observed in these cases.
+  and **Maybe Later** wait for it. Arc's toast came up after an import
+  that brought nothing too, but what it said then wasn't read; the other
+  cases weren't observed in Arc.
 - The toast is Ody's own window toast, tinted by the Space like the
   others. Arc's was seen in one Space only.
 
@@ -275,7 +287,7 @@ history isn't brought.
 
 **Keywords.** A bookmark with a keyword also becomes a
 [Site Search](../command-bar/README.md#site-search) under that keyword,
-as in Arc. A bookmark whose keyword posts a form is left out altogether.
+as in Arc. Ody leaves out a bookmark whose keyword posts a form.
 
 The sheet then closes. As in Arc, no passwords sheet and no toast
 follow. Passwords, cookies, extensions, open tabs and the home page stay
@@ -300,7 +312,12 @@ Ody's own here:
   keyword, and what it posts, with the page. Chromium's importer and
   Arc's engine look for it on the bookmark, where Firefox no longer
   writes it, so from a profile Firefox itself made they bring no site
-  search.
+  search, and a bookmark whose keyword posts a form comes as a plain
+  bookmark where Ody leaves it out. That is read from the engine's code;
+  Arc wasn't tried on such a profile.
+- **History ends at 90 days.** Arc brought older visits too.
+- **A profile with nothing to bring isn't listed.** Arc lists every
+  profile that Firefox 48 or later has used.
 - **No bookmark starts ticked.** Arc ticked the one bookmark that the
   imported history had visits for. Its rule isn't known, so Ody ticks
   none, as for the other browsers.
@@ -446,6 +463,10 @@ archive interval stays, as in Arc. Archive entries record a Space, not a
 profile, so they stay too; one whose Space is gone returns to the window's
 Space. The pane then selects the profile of the frontmost browser window's
 Space.
+
+While an import is writing history into the profile, Delete leaves the
+sheet open and says "Ody is importing into this Profile. Delete it once
+the import is done." That is Ody's own; Arc wasn't tried there.
 
 ## Archive tabs after
 
