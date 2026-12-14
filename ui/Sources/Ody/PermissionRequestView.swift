@@ -87,7 +87,7 @@ extension PermissionKind {
         case .camera: "camera"
         case .capturedSurfaceControl: "captured surface control"
         case .clipboard: "clipboard"
-        case .topLevelStorageAccess, .storageAccess, .quota: "storage"
+        case .storageAccess, .quota: "storage"
         case .fileSystemAccess: "file system access"
         case .geolocation: "location"
         case .handTracking: "hand tracking"

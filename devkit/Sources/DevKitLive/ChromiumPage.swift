@@ -577,7 +577,7 @@ extension PermissionKind {
     init?(core: Int) {
         let kinds: [PermissionKind] = [
             .ambientLogin, .ar, .cameraPanTiltZoom, .camera, .capturedSurfaceControl, .clipboard,
-            .topLevelStorageAccess, .quota, .fileSystemAccess, .geolocation, .handTracking, .identityProvider,
+            .quota, .fileSystemAccess, .geolocation, .handTracking, .identityProvider,
             .idleDetection, .localFonts, .localNetwork, .loopbackNetwork, .microphone, .midiSysex, .multipleDownloads,
             .notifications, .keyboardLock, .pointerLock, .protocolHandler, .sensors, .storageAccess, .vr,
             .webAppInstallation, .windowManagement,

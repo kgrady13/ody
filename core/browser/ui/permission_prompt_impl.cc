@@ -41,8 +41,6 @@ PermissionKind ToKind(permissions::RequestType type) {
       return PermissionKind::kCapturedSurfaceControl;
     case RequestType::kClipboard:
       return PermissionKind::kClipboard;
-    case RequestType::kTopLevelStorageAccess:
-      return PermissionKind::kTopLevelStorageAccess;
     case RequestType::kDiskQuota:
       return PermissionKind::kDiskQuota;
     case RequestType::kFileSystemAccess:

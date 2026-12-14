@@ -1188,7 +1188,6 @@ public enum PermissionKind: Sendable, Equatable {
     case camera
     case capturedSurfaceControl
     case clipboard
-    case topLevelStorageAccess
     case quota
     case fileSystemAccess
     case geolocation

@@ -90,7 +90,6 @@ enum class PermissionKind {
   kCamera,
   kCapturedSurfaceControl,
   kClipboard,
-  kTopLevelStorageAccess,
   kDiskQuota,
   kFileSystemAccess,
   kGeolocation,
