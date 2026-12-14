@@ -6,9 +6,10 @@ import UniformTypeIdentifiers
 /// Arc's "Stay logged in" sheet, which ends a Safari import: the steps to export Safari's passwords, and a target
 /// that takes the exported CSV and imports it at once. The prompt to delete the file that Arc has words for never
 /// showed there and isn't here. Ody's own, where Arc wasn't observed: a file that brought nothing turns the target
-/// red with the reason and the target takes another, and one that came leaves the target done.
+/// red with the reason and the target takes another, and one that came leaves the target done. Done and Maybe Later
+/// wait for a file that is coming, and end as ✕ after one that brought nothing.
 struct SafariPasswordsView: View {
-    let context: any BrowserContext
+    let importPasswords: (URL) async -> PasswordsImportResult
     /// For ✕, which Ody's own rule ends with no toast.
     let dismiss: () -> Void
     let done: () -> Void
@@ -63,8 +64,8 @@ struct SafariPasswordsView: View {
             ImportCloseButton(action: dismiss).offset(x: 876, y: 28)
 
             HStack(spacing: 7) {
-                ImportButton(title: "Maybe Later", primary: false, action: done)
-                ImportButton(title: "Done", action: done)
+                ImportButton(title: "Maybe Later", primary: false, isEnabled: upload != .running, action: finish)
+                ImportButton(title: "Done", isEnabled: upload != .running, action: finish)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             .padding(28)
@@ -110,7 +111,7 @@ struct SafariPasswordsView: View {
         .buttonStyle(.plain)
         .dropDestination(for: URL.self) { files, _ in
             guard takesFile, let file = files.first else { return false }
-            importPasswords(from: file)
+            take(file)
             return true
         }
         .accessibilityLabel(words.replacingOccurrences(of: "\n", with: " "))
@@ -119,17 +120,21 @@ struct SafariPasswordsView: View {
 
     private var takesFile: Bool { upload != .running && upload != .succeeded }
 
+    private func finish() {
+        if case .failed = upload { dismiss() } else { done() }
+    }
+
     private func choose() {
         guard takesFile else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.commaSeparatedText]
-        if panel.runModal() == .OK, let file = panel.url { importPasswords(from: file) }
+        if panel.runModal() == .OK, let file = panel.url { take(file) }
     }
 
-    private func importPasswords(from file: URL) {
+    private func take(_ file: URL) {
         upload = .running
         Task {
-            let result = await context.importPasswords(from: file)
+            let result = await importPasswords(file)
             upload = result == .imported ? .succeeded : .failed(result)
         }
     }

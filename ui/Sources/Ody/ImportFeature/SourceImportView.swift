@@ -344,8 +344,8 @@ struct SourceImportView: View {
     @ViewBuilder private var passwords: some View {
         if let result {
             SafariPasswordsView(
-                context: engine.browserContext(id: result.destination), dismiss: dismiss,
-                done: result.failed.isEmpty ? succeed : dismiss)
+                importPasswords: { await result.importingPasswords(from: $0, store: store, engine: engine) },
+                dismiss: dismiss, done: result.failed.isEmpty ? succeed : dismiss)
         }
     }
 
