@@ -307,7 +307,6 @@ class PageImpl : public Page,
   void Bind(content::WebContents* contents);
   zoom::ZoomController* GetZoomController() const;
   content::MediaSession* GetMediaSession() const;
-  bool OpensAsNewPage(const content::OpenURLParams& params) const;
   void Unbind();
   static void OnFrameMetadata(content::RenderWidgetHost* widget_host,
                               content::WebContents* web_contents,

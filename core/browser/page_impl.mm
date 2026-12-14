@@ -713,20 +713,6 @@ void PageImpl::StopFinding() {
   }
 }
 
-// As ArcCore, whose OpenURLFromTab asks the app and applies its answer: the
-// app holds the rules for which links leave a page.
-bool PageImpl::OpensAsNewPage(const content::OpenURLParams& params) const {
-  if (!observer_ || !params.is_renderer_initiated || params.post_data ||
-      ui::PageTransitionCoreTypeIs(params.transition,
-                                   ui::PAGE_TRANSITION_FORM_SUBMIT) ||
-      !params.url.SchemeIsHTTPOrHTTPS() ||
-      !web_contents()->GetLastCommittedURL().SchemeIsHTTPOrHTTPS()) {
-    return false;
-  }
-  return observer_->OnPageDecideNavigationPolicy(params.url.spec()) ==
-         NavigationPolicy::kNewPage;
-}
-
 std::unique_ptr<Page> PageImpl::Clone() {
   if (!web_contents()) {
     return nullptr;
@@ -1078,9 +1064,16 @@ content::WebContents* PageImpl::OpenURLFromTab(
     content::WebContents* source,
     const content::OpenURLParams& params,
     base::OnceCallback<void(content::NavigationHandle&)> callback) {
+  // As ArcCore: an address the browser refused the page goes nowhere.
+  if (params.url.spec() == content::kBlockedURL) {
+    return nullptr;
+  }
   OpenDisposition disposition;
   if (params.disposition == WindowOpenDisposition::kCurrentTab) {
-    if (!OpensAsNewPage(params)) {
+    // As ArcCore, which asks the app whatever made the request and whatever
+    // the addresses are: the app holds the rules for which links leave a page.
+    if (!observer_ || observer_->OnPageDecideNavigationPolicy(
+                          params.url.spec()) != NavigationPolicy::kNewPage) {
       return ForwardingWebContentsDelegate::OpenURLFromTab(source, params,
                                                            std::move(callback));
     }
