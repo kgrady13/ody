@@ -350,24 +350,14 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
         }
     }
 
-    /// AppKit's About panel with the engine's line under the version, as Arc's window words it. The line naming Arc
-    /// and Dia in place of a copyright is Ody's own.
+    /// AppKit's About panel with the engine's line under the version, as Arc's window words it, and no copyright.
     @objc func showAbout(_ sender: Any?) {
         let info = Bundle.main.infoDictionary ?? [:]
         var version =
             "\(info["CFBundleShortVersionString"] as? String ?? "") (\(info["CFBundleVersion"] as? String ?? ""))"
         if let chromium = engine.chromiumVersion { version += "\nChromium Engine Version \(chromium)" }
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = .center
         NSApp.orderFrontStandardAboutPanel(options: [
-            .applicationVersion: version, .version: "",
-            .credits: NSAttributedString(
-                string: "Inspired by Arc and Dia from The Browser Company.",
-                attributes: [
-                    .font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.labelColor,
-                    .paragraphStyle: paragraph,
-                ]),
-            NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "",
+            .applicationVersion: version, .version: "", NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "",
         ])
     }
     @objc func showSettings(_ sender: Any?) { settings.showWindow(nil) }
