@@ -3,9 +3,11 @@ import SwiftUI
 /// Arc's `DeleteProfileDialog`: Delete stays off until the profile's name is typed, in any case and untrimmed.
 struct DeleteProfileDialog: View {
     let profileName: String
-    let delete: () -> Void
+    /// Returns why the profile can't be deleted now, which the sheet then says.
+    let delete: () -> String?
     let cancel: () -> Void
     @State private var typed = ""
+    @State private var problem: String?
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -25,10 +27,16 @@ struct DeleteProfileDialog: View {
                 .focused($focused)
                 .padding(.top, 8)
                 .onAppear { focused = true }
+            if let problem {
+                Text(problem).font(.system(size: 13)).foregroundStyle(DialogColor.error)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+            }
             HStack(spacing: 8) {
                 Spacer()
                 DialogButtonView(title: "Cancel", kind: .cancel, action: cancel)
-                DialogButtonView(title: "Delete", kind: .destructive, isEnabled: canDeleteProfile, action: delete)
+                DialogButtonView(title: "Delete", kind: .destructive, isEnabled: canDeleteProfile) {
+                    problem = delete()
+                }
             }
             .padding(.top, 26)
         }
