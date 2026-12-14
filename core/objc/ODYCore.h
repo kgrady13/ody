@@ -481,6 +481,8 @@ typedef NS_ENUM(NSInteger, ODYPasswordsImportResult) {
   ODYPasswordsImportResultTooLarge,  // Over Chromium's 1000 KB.
   ODYPasswordsImportResultTooMany,   // Over Chromium's 3000 rows.
   ODYPasswordsImportResultProfileUnavailable,
+  // The store wrote some of the file's new logins and not the others.
+  ODYPasswordsImportResultPartlyImported,
 };
 
 // A browser installed on this Mac, as ArcCore's ArcImportSource.

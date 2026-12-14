@@ -1,6 +1,7 @@
 // Copyright 2026 The Ody Authors
 // Use of this source code is governed by the license in the LICENSE file.
 
+#include <algorithm>
 #include <functional>
 #include <optional>
 #include <string>
@@ -35,8 +36,8 @@ namespace {
 // StartupPasswordsImporter builds it. Owns itself until the end is reported.
 //
 // Ody's own: the importer tells neither a failed read of the saved logins nor
-// a failed write from a success. The store is read before the import, and
-// where it was empty, after it too.
+// a failed write from a success. The store's logins are counted before the
+// import and, where the importer sent it new ones, after it too.
 class PasswordsImport : public password_manager::PasswordStoreConsumer {
  public:
   PasswordsImport(Profile* profile,
@@ -71,9 +72,14 @@ class PasswordsImport : public password_manager::PasswordStoreConsumer {
       End(PasswordsImportResult::kProfileUnavailable);
       return;
     }
-    if (was_empty_) {
-      End(logins->empty() ? PasswordsImportResult::kProfileUnavailable
-                          : PasswordsImportResult::kImported);
+    // Without the "never save" entries: the store puts a login that has no
+    // username in the place of its site's.
+    const size_t saved = std::ranges::count_if(
+        *logins, [](const auto& login) { return !login.blocked_by_user; });
+    if (added_) {
+      End(saved >= saved_ + *added_ ? PasswordsImportResult::kImported
+          : saved > saved_ ? PasswordsImportResult::kPartlyImported
+                           : PasswordsImportResult::kProfileUnavailable);
       return;
     }
     // The presenter ends its load the same way after a failed read, with
@@ -82,7 +88,7 @@ class PasswordsImport : public password_manager::PasswordStoreConsumer {
       End(PasswordsImportResult::kProfileUnavailable);
       return;
     }
-    was_empty_ = logins->empty();
+    saved_ = saved;
     importer_.Import(
         path_, password_manager::PasswordForm::Store::kProfileStore,
         base::BindOnce(&PasswordsImport::Ended, base::Unretained(this)));
@@ -105,9 +111,8 @@ class PasswordsImport : public password_manager::PasswordStoreConsumer {
           result = PasswordsImportResult::kNothingImported;
           break;
         }
-        // The importer counts a login before the store writes it, and one
-        // that is saved already. Over an empty store each counted one is new.
-        if (*was_empty_) {
+        if (results.number_added) {
+          added_ = results.number_added;
           Count();
           return;
         }
@@ -138,8 +143,9 @@ class PasswordsImport : public password_manager::PasswordStoreConsumer {
   password_manager::PasswordImporter importer_;
   const base::FilePath path_;
   std::function<void(PasswordsImportResult)> done_;
-  // Set once the store is read: whether it held no login before the import.
-  std::optional<bool> was_empty_;
+  size_t saved_ = 0;
+  // Set once the importer has sent the store its new logins.
+  std::optional<size_t> added_;
   base::WeakPtrFactory<PasswordsImport> weak_factory_{this};
 };
 
