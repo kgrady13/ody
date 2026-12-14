@@ -20,7 +20,7 @@ let package = Package(
             ],
             resources: [
                 .copy("Resources/ThemeTextures"), .copy("Resources/mark-github.svg"),
-                .copy("Resources/web_content_behavior.json"),
+                .copy("Resources/web_content_behavior.json"), .copy("Resources/Credits.html"),
             ]
         )
     ]

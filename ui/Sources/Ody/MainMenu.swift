@@ -13,7 +13,7 @@ final class MainMenu {
 
         let app = submenu(appName, in: menu)
         app.addItem(
-            item("About \(appName)", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+            item("About \(appName)", #selector(ApplicationDelegate.showAbout(_:)))
                 .typeTravel("aboutArc", icon: "book.closed"))
         app.addItem(.separator())
         app.addItem(item("Settings…", #selector(ApplicationDelegate.showSettings(_:)), key: ",", id: "viewPreferences"))

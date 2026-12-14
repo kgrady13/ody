@@ -47,6 +47,8 @@ finish_bundle() {
   local executable="$1" bundle="$2"
   cp "$repo_root/ui/AppIcon.icns" "$bundle/Contents/Resources/app.icns"
   plutil -replace CFBundleIconFile -string app.icns "$bundle/Contents/Info.plist"
+  plutil -replace NSHumanReadableCopyright -string "Copyright © $(date +%Y) The Ody Authors. All rights reserved." \
+    "$bundle/Contents/Info.plist"
   plutil -replace OdyOutlookClientID -string \
     "${ODY_OUTLOOK_CLIENT_ID-${OA_OUTLOOK_CLIENT_ID-c5787d3e-5f9c-49af-aace-4f653aed9a5b}}" "$bundle/Contents/Info.plist"
   local resources

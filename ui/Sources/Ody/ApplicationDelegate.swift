@@ -15,6 +15,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
         engine: engine, store: store, openSettings: { [weak self] in self?.openSettings($0, in: $1) },
         openHelp: { [weak self] in self?.openHelp($0) }, createProfile: { [weak self] in self?.createProfile() },
         frontProfile: { [weak self] in self?.frontWindows.first?.space?.profileID })
+    private lazy var about = AboutWindow(chromiumVersion: engine.chromiumVersion) { [weak self] in self?.openHelp($0) }
     private var globalHotkey: GlobalHotkeyManager?
     private let softwareUpdate = SoftwareUpdate(client: .disabled) { ApplicationDelegate.relaunch() }
     private let spaceNamesWithMissingProfiles: [String]
@@ -350,6 +351,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
         }
     }
 
+    @objc func showAbout(_ sender: Any?) { about.makeKeyAndOrderFront(nil) }
     @objc func showSettings(_ sender: Any?) { settings.showWindow(nil) }
     func showSettingsPane(_ pane: SettingsPane, showAirTrafficControl: Bool = false) {
         settings.showPane(pane, showAirTrafficControl: showAirTrafficControl)
