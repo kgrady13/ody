@@ -182,8 +182,6 @@ final class SidebarStore {
         return true
     }
 
-    /// Where Air Traffic Control sends `url`: the first matching route's Space, else `unmatched` or the Default.
-    /// As seen in Arc, a route or Default whose Space is gone goes to `recent`, the Most Recent Space.
     /// As seen in Arc: a route to Little Arc sends a link from another app there, and a link with no route goes
     /// there while "Links from other apps open in Little Arc" is on, else where the default says.
     func routesToLittleWindow(_ url: URL) -> Bool {
@@ -193,12 +191,20 @@ final class SidebarStore {
         return false
     }
 
-    func routedSpace(for url: URL?, recent: UUID, unmatched: UUID? = nil) -> UUID {
-        let rule = linkRouting.state.rule(for: url)
-        if rule == nil, let unmatched { return unmatched }
-        guard case .space(let id) = (rule?.destination ?? linkRouting.state.defaultDestination).target,
+    /// Where Air Traffic Control sends a link from another app: the first matching route's Space, else the Default's.
+    /// As seen in Arc, a route or Default whose Space is gone goes to `recent`, the Most Recent Space.
+    func routedSpace(for url: URL?, recent: UUID) -> UUID {
+        let destination = linkRouting.state.rule(for: url)?.destination ?? linkRouting.state.defaultDestination
+        guard case .space(let id) = destination.target, state.space(id) != nil else { return recent }
+        return id
+    }
+
+    /// As Arc's lookup for a page already in the app, which never reads the Default: only a matching route moves it,
+    /// and one to Most Recent Space, to a Space that is gone or to the Space it is in moves nothing.
+    func routedSpace(for url: URL?, from spaceID: UUID) -> UUID? {
+        guard case .space(let id)? = linkRouting.state.rule(for: url)?.destination.target, id != spaceID,
             state.space(id) != nil
-        else { return recent }
+        else { return nil }
         return id
     }
 
