@@ -30,7 +30,9 @@ before the tab's host, any `oauth` host or path, and Google, Apple, Okta,
 Microsoft and Atlassian addresses. When the page's address changes to such an
 address on another host, by a link or by a redirect, the page is unlocked for
 the sign-in and every link navigates in place, whatever its host, until the
-page is back on the host it left or on its saved host. The registrable domain
+page is back on the host it left or on its saved host. The first address a
+page leaves is its tab's saved one, where Arc's page state starts, so a page
+that comes up already on a sign-in page is unlocked. The registrable domain
 comes from the DomainParser package at the version Arc bundles.
 
 Script navigations without a
