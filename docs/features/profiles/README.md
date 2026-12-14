@@ -137,7 +137,8 @@ Choose **Ody ▸ Import from Another Browser…** and pick Safari. The
 sheets and steps are Arc's, as for
 [Chrome](#import-from-chrome-brave-edge-or-dia). Safari's card lists no
 profiles: as in Arc, only Safari's default profile is read. Ody brings
-its browsing history and bookmarks.
+its browsing history and bookmarks, and then its passwords from a file
+you export.
 
 **Quit Safari.** While Safari is open, the sheet says "Quit Safari to
 continue importing" and **Next** stays off. Quit Safari and the line
@@ -172,12 +173,63 @@ A page without a title gets its address as the title. Ody copies
 Safari's history file and reads the copy, so Safari's own files stay as
 they are.
 
+**Passwords.** After the bookmarks, on **Next** and on **Maybe Later**
+alike, Arc's "Stay logged in" sheet comes up. It comes straight after the
+import when Safari has no bookmarks to list. macOS doesn't let another
+app read Safari's passwords, so you export them to a file:
+
+1. Open **Safari ▸ Settings**.
+2. Click **Passwords**, click the **⋯** button and choose **Export All
+   Passwords**. Safari writes `Passwords.csv`. On macOS 15 and later the
+   passwords are in the Passwords app, where **File ▸ Export All Passwords
+   to File…** writes the same file.
+3. Drag the file onto the dashed box, or click the box and choose it.
+
+**How do I find this?** shows the first two steps on a picture; ✕ there
+goes back to the sheet.
+
+Ody imports the file at once, through Chromium's own passwords importer,
+as Arc does. The passwords go into the destination profile's password
+store, encrypted with the key in the
+[`Ody Safe Storage`](https://github.com/odybrowser/ody/blob/main/CONTRIBUTING.md)
+keychain item, the same place [a password you save](../passwords/README.md)
+goes. The box turns green and says "Success!". A website's note comes
+along; a one-time code setup doesn't. The importer takes a CSV of up to
+1000 KB and 3000 rows.
+
+The file holds your passwords as plain text. Ody leaves it where it is,
+as Arc does, so delete it yourself once the box is green.
+
+**Done** and **Maybe Later** both close the sheet, whether or not a file
+came. As in Arc, a "Success! We imported all of your stuff" toast then
+shows at the top right of the window for about two and a half seconds.
+Imports from the other browsers end with no toast, as in Arc.
+
 Ody's own here: Arc reads Safari's history file in place. What Arc's
 **Restart Arc** does wasn't observed, so the relaunch is Ody's. The
-drawing of System Settings stands in for Arc's screenshot. The
-one-second check is Ody's interval; Arc's isn't known. Arc has no retry
-for history. And as on the other import sheets, the light colours are
-Ody's.
+drawing of System Settings stands in for Arc's screenshot, and so does
+the drawing of Safari under **How do I find this?**. The one-second check
+is Ody's interval; Arc's isn't known. Arc has no retry for history. And
+as on the other import sheets, the light colours are Ody's.
+
+Ody's own with the passwords file:
+
+- **A password you already have stays.** When the file has another
+  password for a site and user name that Ody has saved, Ody keeps the
+  saved one and brings the file's other rows. By its code, Arc's engine
+  stops at such a file and brings none of it; that wasn't tried there.
+- **A file that brings nothing says so.** The box turns red with the
+  reason: the file isn't a passwords CSV, couldn't be read, is over the
+  size or row limit, or holds no password Ody doesn't have. Drop or
+  choose another file to try again. Arc gets no answer from its engine;
+  what it shows then wasn't observed.
+- **A green box is done.** It takes no second file. Start the import
+  again to bring another.
+- **The toast means everything came.** There is none when history or
+  bookmarks failed or macOS kept them from Ody, and none when you close
+  the sheet with ✕. Arc wasn't observed in either case.
+- The toast is Ody's own window toast, tinted by the Space like the
+  others. Arc's was seen in one Space only.
 
 ## Import from Arc
 
