@@ -1,0 +1,120 @@
+// Copyright 2026 The Ody Authors
+// Use of this source code is governed by the license in the LICENSE file.
+
+#include <functional>
+#include <string>
+#include <utility>
+
+#include "base/files/file_path.h"
+#include "base/functional/bind.h"
+#include "base/memory/scoped_refptr.h"
+#include "chrome/browser/affiliations/affiliation_service_factory.h"
+#include "chrome/browser/password_manager/factories/account_password_store_factory.h"
+#include "chrome/browser/password_manager/factories/profile_password_store_factory.h"
+#include "chrome/browser/profiles/profile.h"
+#include "components/keyed_service/core/service_access_type.h"
+#include "components/password_manager/core/browser/import/import_results.h"
+#include "components/password_manager/core/browser/import/password_importer.h"
+#include "components/password_manager/core/browser/password_form.h"
+#include "components/password_manager/core/browser/password_store/password_store_interface.h"
+#include "components/password_manager/core/browser/ui/saved_passwords_presenter.h"
+#include "ody/browser/profile_services.h"
+#include "ody/public/importer.h"
+
+namespace ody {
+namespace {
+
+// Chromium's importer over the profile's stores, as its
+// StartupPasswordsImporter builds it. Owns itself until the importer reports
+// the end.
+class PasswordsImport {
+ public:
+  PasswordsImport(Profile* profile,
+                  scoped_refptr<password_manager::PasswordStoreInterface> store,
+                  const base::FilePath& path,
+                  std::function<void(PasswordsImportResult)> done)
+      : presenter_(AffiliationServiceFactory::GetForProfile(profile),
+                   std::move(store),
+                   AccountPasswordStoreFactory::GetForProfile(
+                       profile,
+                       ServiceAccessType::EXPLICIT_ACCESS)),
+        importer_(presenter_),
+        done_(std::move(done)) {
+    // Unlike the startup importer, which never loads the saved logins: the
+    // importer then sees no conflict, and the store can replace a saved
+    // password with the file's.
+    presenter_.Init(
+        base::BindOnce(&PasswordsImport::Start, base::Unretained(this), path));
+  }
+
+ private:
+  void Start(const base::FilePath& path) {
+    importer_.Import(
+        path, password_manager::PasswordForm::Store::kProfileStore,
+        base::BindOnce(&PasswordsImport::Ended, base::Unretained(this)));
+  }
+
+  void Ended(const password_manager::ImportResults& results) {
+    using Status = password_manager::ImportResults::Status;
+    if (results.status == Status::CONFLICTS) {
+      // Ody's own: none chosen for replacing, so the saved passwords stay and
+      // the rows without a conflict come. ArcCore never answers, which by its
+      // code leaves the whole file out.
+      importer_.ContinueImport(
+          {}, base::BindOnce(&PasswordsImport::Ended, base::Unretained(this)));
+      return;
+    }
+    PasswordsImportResult result;
+    switch (results.status) {
+      case Status::SUCCESS:
+        result = results.number_imported
+                     ? PasswordsImportResult::kImported
+                     : PasswordsImportResult::kNothingImported;
+        break;
+      case Status::BAD_FORMAT:
+        result = PasswordsImportResult::kNotPasswords;
+        break;
+      case Status::MAX_FILE_SIZE:
+        result = PasswordsImportResult::kTooLarge;
+        break;
+      case Status::NUM_PASSWORDS_EXCEEDED:
+        result = PasswordsImportResult::kTooMany;
+        break;
+      default:
+        result = PasswordsImportResult::kUnreadable;
+    }
+    done_(result);
+    delete this;
+  }
+
+  password_manager::SavedPasswordsPresenter presenter_;
+  password_manager::PasswordImporter importer_;
+  std::function<void(PasswordsImportResult)> done_;
+};
+
+}  // namespace
+
+void ImportPasswords(const std::string& profile_id,
+                     const std::string& path,
+                     std::function<void(PasswordsImportResult)> done) {
+  LoadBrowserProfile(
+      profile_id,
+      base::BindOnce(
+          [](const std::string& path,
+             std::function<void(PasswordsImportResult)> done,
+             Profile* profile) {
+            scoped_refptr<password_manager::PasswordStoreInterface> store =
+                profile ? ProfilePasswordStoreFactory::GetForProfile(
+                              profile, ServiceAccessType::EXPLICIT_ACCESS)
+                        : nullptr;
+            if (!store) {
+              done(PasswordsImportResult::kProfileUnavailable);
+              return;
+            }
+            new PasswordsImport(profile, std::move(store), base::FilePath(path),
+                                std::move(done));
+          },
+          path, std::move(done)));
+}
+
+}  // namespace ody

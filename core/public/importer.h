@@ -88,6 +88,31 @@ void GetImportedBookmarksTree(
 // Empties the profile's bookmark model.
 void ClearBookmarks(const std::string& profile_id);
 
+// How a passwords file's import ended, by what Chromium's importer reports.
+enum class PasswordsImportResult {
+  kImported,
+  // No row brought a login: none is valid, or each has a saved login with
+  // another password.
+  kNothingImported,
+  kUnreadable,
+  // Not a CSV with site, username and password columns.
+  kNotPasswords,
+  // Over Chromium's 1000 KB.
+  kTooLarge,
+  // Over Chromium's 3000 rows.
+  kTooMany,
+  kProfileUnavailable,
+};
+
+// Imports the passwords CSV at `path` into the profile's password store
+// through Chromium's PasswordImporter, as ArcCore's importPasswords:. Ody's
+// own, where ArcCore drops the importer's answer: `done` gets how the import
+// ended, and a row whose site and username are saved with another password
+// leaves the saved one and no longer holds back the file's other rows.
+void ImportPasswords(const std::string& profile_id,
+                     const std::string& path,
+                     std::function<void(PasswordsImportResult)> done);
+
 }  // namespace ody
 
 #endif  // ODY_PUBLIC_IMPORTER_H_
