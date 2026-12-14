@@ -20,14 +20,16 @@ struct SidebarHeader: View {
                         .font(.system(size: 16))
                         .frame(width: 32, height: 32)
                 }
-                .buttonStyle(ChromeButtonStyle())
-                .accessibilityLabel(layout.sidebarPresentation == .locked ? "Hide sidebar" : "Lock sidebar")
+                .buttonStyle(ChromeButtonStyle(showsHover: true))
+                .accessibilityLabel(sidebarToggleLabel)
+                .odyToolTip(sidebarToggleLabel, shortcut: model.keyBindings.state.shortcut(for: "showSidebar"))
                 Spacer(minLength: 0)
                 if !showsToolbar || model.developerMode.isEnabled(for: model.developerModeURL),
                     layout.sidebarWidth >= 215
                 {
                     NavigationButtons(
-                        model: model, page: model.frontPage, size: CGSize(width: 32, height: 32), spacing: 2)
+                        model: model, page: model.frontPage, size: CGSize(width: 32, height: 32), spacing: 2,
+                        showsHover: true)
                 }
             }
             .padding(.leading, 77)
@@ -56,6 +58,10 @@ struct SidebarHeader: View {
                 .padding(.leading, 13)
                 .padding(.top, 17)
         }
+    }
+
+    private var sidebarToggleLabel: String {
+        layout.sidebarPresentation == .locked ? "Hide sidebar" : "Lock sidebar"
     }
 }
 
@@ -221,50 +227,79 @@ struct NavigationButtons: View {
     let size: CGSize
     let spacing: CGFloat
     var showsReload = true
+    var showsHover = false
 
     var body: some View {
+        let isLoading = page?.isLoading == true
         HStack(spacing: spacing) {
-            button("arrow.left", 17, "Go back") { model.goBack(page) }
-                .disabled(!model.canGoBack(page))
-            button("arrow.right", 17, "Go forward") { page?.goForward() }
-                .disabled(!(page?.canGoForward ?? false))
+            button("arrow.left", 17, "Go back", "goBack", enabled: model.canGoBack(page)) { model.goBack(page) }
+            button("arrow.right", 17, "Go forward", "goForward", enabled: page?.canGoForward ?? false) {
+                page?.goForward()
+            }
             if showsReload {
-                button(page?.isLoading == true ? "xmark" : "arrow.clockwise", 16, "Reload this page") {
-                    if page?.isLoading == true { page?.stopLoading() } else { page?.reload() }
+                // Ody's own: while loading, the tooltip names the stop the button does.
+                button(
+                    isLoading ? "xmark" : "arrow.clockwise", 16, "Reload this page", "reloadPage",
+                    toolTip: isLoading ? ("Stop loading", "stopLoading") : nil, enabled: page != nil
+                ) {
+                    if isLoading { page?.stopLoading() } else { page?.reload() }
                 }
-                .disabled(page == nil)
             }
         }
-        .buttonStyle(ChromeButtonStyle())
+        .buttonStyle(ChromeButtonStyle(showsHover: showsHover))
     }
 
+    /// The tooltip goes outside `disabled`, which would stop its hover: Arc's greyed Back still shows its own.
     private func button(
-        _ symbol: String, _ points: CGFloat, _ label: String, action: @escaping () -> Void
+        _ symbol: String, _ points: CGFloat, _ label: String, _ shortcut: String,
+        toolTip: (title: String, shortcut: String)? = nil, enabled: Bool, action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
+        let tip = toolTip ?? (label, shortcut)
+        return Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: points))
                 .frame(width: size.width, height: size.height)
         }
         .accessibilityLabel(label)
+        .disabled(!enabled)
+        .odyToolTip(
+            showsHover
+                ? OdyToolTipConfiguration(
+                    title: tip.title, shortcut: model.keyBindings.state.shortcut(for: tip.shortcut))
+                : nil)
     }
 }
 
-/// The theme's icon colours and nothing else: Arc showed no hover fill on its header controls.
+/// The theme's icon colours. With `showsHover`, as the author's recording of Arc's sidebar header shows: GrayA4 over
+/// the whole button while it is enabled and under the pointer. The pressed fill is Ody's own.
 struct ChromeButtonStyle: ButtonStyle {
+    var showsHover = false
+
     func makeBody(configuration: Configuration) -> some View {
-        Glyph(label: configuration.label)
+        Glyph(configuration: configuration, showsHover: showsHover)
     }
 
     private struct Glyph: View {
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.theme) private var theme
-        let label: Configuration.Label
+        @State private var hovering = false
+        let configuration: Configuration
+        let showsHover: Bool
 
         var body: some View {
-            label
+            let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+            let lit = showsHover && isEnabled
+            configuration.label
                 .foregroundStyle(isEnabled ? theme.icon : theme.disabledIcon)
+                .background {
+                    if lit, configuration.isPressed {
+                        shape.fill(theme.itemHoveredFill)
+                    } else if lit, hovering {
+                        shape.fill(theme.dockHoverFill)
+                    }
+                }
                 .contentShape(Rectangle())
+                .onHover { hovering = $0 }
         }
     }
 }
