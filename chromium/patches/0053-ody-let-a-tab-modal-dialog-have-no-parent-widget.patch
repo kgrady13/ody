@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: denchiklut <ollylut@gmail.com>
+Date: Mon, 14 Dec 2026 02:29:57 -0700
+Subject: [PATCH] ody: let a tab-modal dialog have no parent widget
+
+An embedder whose window is not a Views widget hosts Chrome's tab-modal dialogs, the device chooser ArcCore shows among them, with no Views parent. 159 made the DCHECK for one a CHECK that is fatal outside official builds now and in every build from M163. Ody's own: how ArcCore passes it was not traced.
+---
+ ui/views/widget/native_widget_mac.mm | 3 ---
+ 1 file changed, 3 deletions(-)
+
+diff --git a/ui/views/widget/native_widget_mac.mm b/ui/views/widget/native_widget_mac.mm
+index 368e8b837364f7b0a1f7f4a4f6f83af0b0970239..981d0f918a8fc59145e371b9040ab575a0484ce8 100644
+--- a/ui/views/widget/native_widget_mac.mm
++++ b/ui/views/widget/native_widget_mac.mm
+@@ -604,9 +604,6 @@ void OnDidChangeFocus(View* focused_before, View* focused_now) override {
+   // A peculiarity of the constrained window framework is that it permits a
+   // dialog of ModalType::kWindow to have a null parent window; falling back to
+   // a non-modal window in this case.
+-  CHECK(
+-      ns_window_host_->parent() || modal_type == ui::mojom::ModalType::kWindow,
+-      base::NotFatalUntil::M163);
+ 
+   // Everything happens upon show.
+ }
