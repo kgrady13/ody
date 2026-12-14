@@ -1,0 +1,406 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: denchiklut <ollylut@gmail.com>
+Date: Sun, 13 Dec 2026 17:48:55 -0700
+Subject: [PATCH] ody: import firefox's history, bookmarks and form entries as
+ ArcCore does
+
+---
+ .../external_process_importer_host.cc         |   8 +-
+ .../importer/importer_progress_observer.h     |   4 +
+ chrome/utility/importer/firefox_importer.cc   | 137 ++++++++++++++----
+ chrome/utility/importer/firefox_importer.h    |  11 +-
+ .../history/core/browser/history_backend.cc   |   3 +-
+ 5 files changed, 135 insertions(+), 28 deletions(-)
+
+diff --git a/chrome/browser/importer/external_process_importer_host.cc b/chrome/browser/importer/external_process_importer_host.cc
+index 3ee7503aa39873b75d3691165ee3074fe102e61d..f843d4fc9beaf1d6b543bd3b093b97c727d83e26 100644
+--- a/chrome/browser/importer/external_process_importer_host.cc
++++ b/chrome/browser/importer/external_process_importer_host.cc
+@@ -177,8 +177,14 @@ bool ExternalProcessImporterHost::CheckForFirefoxLock(
+   // show a warning dialog, unless running without UI (in which case the import
+   // must be aborted).
+   is_source_readable_ = false;
+-  if (headless_)
++  if (headless_) {
++    // Ody: ArcCore hands its delegate a lock dialog here. The embedder gets
++    // the reason the import ends with nothing.
++    if (observer_) {
++      observer_->ImportSourceLocked();
++    }
+     return false;
++  }
+ 
+   ShowWarningDialog();
+   return true;
+diff --git a/chrome/browser/importer/importer_progress_observer.h b/chrome/browser/importer/importer_progress_observer.h
+index a0441063925c90da63e4a3b280f143938a6e2bb5..2505cf3f8f7fa748cdb375de62979061dcb02587 100644
+--- a/chrome/browser/importer/importer_progress_observer.h
++++ b/chrome/browser/importer/importer_progress_observer.h
+@@ -29,6 +29,10 @@ class ImporterProgressObserver {
+   virtual void ImportItemFailed(user_data_importer::ImportItem item,
+                                 const std::string& error) {}
+ 
++  // Ody: invoked before ImportEnded when a headless import ends at once
++  // because Firefox holds the source profile's lock.
++  virtual void ImportSourceLocked() {}
++
+   // Invoked when the source profile has been imported.
+   virtual void ImportEnded() = 0;
+ 
+diff --git a/chrome/utility/importer/firefox_importer.cc b/chrome/utility/importer/firefox_importer.cc
+index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..847db75cc3886ccf91fba25cf35a981a40c04d30 100644
+--- a/chrome/utility/importer/firefox_importer.cc
++++ b/chrome/utility/importer/firefox_importer.cc
+@@ -11,6 +11,8 @@
+ #include "base/files/file_enumerator.h"
+ #include "base/files/file_util.h"
+ #include "base/json/json_file_value_serializer.h"
++#include "base/strings/strcat.h"
++#include "base/strings/string_number_conversions.h"
+ #include "base/strings/string_util.h"
+ #include "base/strings/utf_string_conversions.h"
+ #include "base/time/time.h"
+@@ -126,6 +128,17 @@ void FirefoxImporter::StartImport(
+   // The order here is important!
+   bridge_->NotifyStarted();
+   if (!source_path_copy_.CreateUniqueTempDir()) {
++    // Ody: ArcCore ends the import with this status. The bridge's end carries
++    // none here, so each asked item ends with it.
++    for (int item = 1; item <= items; item <<= 1) {
++      if (items & item) {
++        bridge_->NotifyItemFailed(
++            static_cast<user_data_importer::ImportItem>(item),
++            "Unable to create temp dir required for Firefox import.");
++        bridge_->NotifyItemEnded(
++            static_cast<user_data_importer::ImportItem>(item));
++      }
++    }
+     bridge->NotifyEnded();
+     return;
+   }
+@@ -138,10 +151,16 @@ void FirefoxImporter::StartImport(
+   // Note history should be imported before bookmarks because bookmark import
+   // will also import favicons and we store favicon for a URL only if the URL
+   // exist in history or bookmarks.
+-  if ((items & user_data_importer::HISTORY) && !cancelled()) {
+-    bridge_->NotifyItemStarted(user_data_importer::HISTORY);
+-    ImportHistory();
+-    bridge_->NotifyItemEnded(user_data_importer::HISTORY);
++  // Ody: ArcCore's items for the last 30 days and for what is older follow
++  // the whole history, in its order.
++  for (auto item :
++       {user_data_importer::HISTORY, user_data_importer::RECENT_HISTORY,
++        user_data_importer::NOT_RECENT_HISTORY}) {
++    if ((items & item) && !cancelled()) {
++      bridge_->NotifyItemStarted(item);
++      ImportHistory(item);
++      bridge_->NotifyItemEnded(item);
++    }
+   }
+ 
+   if ((items & user_data_importer::FAVORITES) && !cancelled()) {
+@@ -170,34 +189,55 @@ void FirefoxImporter::ImportRemainingItems() {
+   bridge_->NotifyEnded();
+ }
+ 
+-void FirefoxImporter::ImportHistory() {
++void FirefoxImporter::ImportHistory(user_data_importer::ImportItem item) {
+   base::FilePath file = GetCopiedSourcePath("places.sqlite");
+-  if (!base::PathExists(file))
++  if (!base::PathExists(file)) {
++    bridge_->NotifyItemFailed(item, "Unable to find Firefox history database");
+     return;
++  }
+ 
+   sql::Database db(kDatabaseTag);
+-  if (!db.Open(file))
++  if (!db.Open(file)) {
++    bridge_->NotifyItemFailed(item, "Unable to open Firefox history database");
+     return;
++  }
+ 
+   // |visit_type| represent the transition type of URLs (typed, click,
+   // redirect, bookmark, etc.) We eliminate some URLs like sub-frames and
+   // redirects, since we don't want them to appear in history.
+   // Firefox transition types are defined in:
+   //   toolkit/components/places/nsINavHistoryService.idl
+-  const char query[] =
++  std::string query =
+       "SELECT h.url, h.title, h.visit_count, "
+       "h.hidden, h.typed, v.visit_date "
+       "FROM moz_places h JOIN moz_historyvisits v "
+       "ON h.id = v.place_id "
+       "WHERE v.visit_type <= 3";
++  // Ody: ArcCore's clauses for its two history items.
++  if (item == user_data_importer::RECENT_HISTORY) {
++    query += " AND v.visit_date >= ?";
++  } else if (item == user_data_importer::NOT_RECENT_HISTORY) {
++    query += " AND v.visit_date < ?";
++  }
+ 
+   sql::Statement s(db.GetUniqueStatement(query));
+   if (!s.is_valid()) {
++    // Ody's own text: ArcCore reads on and ends the item with nothing.
++    bridge_->NotifyItemFailed(
++        item, "Unable to create SQL statement for Firefox history");
+     return;
+   }
++  if (item != user_data_importer::HISTORY) {
++    // Firefox keeps a visit's time as microseconds since 1970.
++    s.BindInt64(0,
++                (base::Time::Now() - base::Days(30) - base::Time::UnixEpoch())
++                    .InMicroseconds());
++  }
+ 
++  int found = 0;
+   std::vector<user_data_importer::ImporterURLRow> rows;
+   while (s.Step() && !cancelled()) {
++    ++found;
+     GURL url(s.ColumnStringView(0));
+ 
+     // Filter out unwanted URLs.
+@@ -215,11 +255,31 @@ void FirefoxImporter::ImportHistory() {
+     rows.push_back(row);
+   }
+ 
++  if (rows.empty() && found && !cancelled()) {
++    bridge_->NotifyItemFailed(
++        item, base::StrCat({"Found ", base::NumberToString(found),
++                            " history entries in Firefox, but none of them is "
++                            "importable (invalid URL or forbidden schema)."}));
++    return;
++  }
++
+   if (!rows.empty() && !cancelled())
+     bridge_->SetHistoryItems(rows,
+                              user_data_importer::VISIT_SOURCE_FIREFOX_IMPORTED);
+ }
+ 
++void FirefoxImporter::EndBookmarks(std::string_view error) {
++  if (!bookmarks_error_.empty()) {
++    error = bookmarks_error_;
++  }
++  if (!error.empty()) {
++    bridge_->NotifyItemFailed(user_data_importer::FAVORITES,
++                              std::string(error));
++  }
++  bridge_->NotifyItemEnded(user_data_importer::FAVORITES);
++  ImportRemainingItems();
++}
++
+ void FirefoxImporter::SetBookmarkHtmlParser(
+     mojo::PendingRemote<user_data_importer::mojom::BookmarkHtmlParser> parser) {
+   html_parser_remote_ = std::move(parser);
+@@ -228,15 +288,13 @@ void FirefoxImporter::SetBookmarkHtmlParser(
+ void FirefoxImporter::ImportBookmarks() {
+   base::FilePath sqlite_file = GetCopiedSourcePath("places.sqlite");
+   if (!base::PathExists(sqlite_file)) {
+-    bridge_->NotifyItemEnded(user_data_importer::FAVORITES);
+-    ImportRemainingItems();
++    EndBookmarks("Unable to find Firefox bookmarks database");
+     return;
+   }
+ 
+   auto db = std::make_unique<sql::Database>(kDatabaseTag);
+   if (!db->Open(sqlite_file)) {
+-    bridge_->NotifyItemEnded(user_data_importer::FAVORITES);
+-    ImportRemainingItems();
++    EndBookmarks("Unable to open Firefox bookmarks database");
+     return;
+   }
+ 
+@@ -285,8 +343,10 @@ void FirefoxImporter::ImportBookmarks() {
+ }
+ 
+ void FirefoxImporter::OnBookmarkHtmlParserDisconnected() {
+-  bridge_->NotifyItemEnded(user_data_importer::FAVORITES);
+-  ImportRemainingItems();
++  // Ody: ArcCore's text for its bookmarks file importer; none is known for
++  // this one.
++  EndBookmarks(
++      "Bookmark HTML parser disconnected before completing the import.");
+ }
+ 
+ void FirefoxImporter::OnDefaultBookmarksParsed(
+@@ -304,10 +364,12 @@ void FirefoxImporter::OnDefaultBookmarksParsed(
+     default_urls.insert(bookmark.url);
+   }
+ 
++  // Ody: ArcCore's titles for the roots, in place of those Firefox stores
++  // ("toolbar", "menu", "unfiled"). The menu's is in no bookmark's path.
+   BookmarkList list;
+-  GetTopBookmarkFolder(db.get(), toolbar_folder_id, &list);
+-  GetTopBookmarkFolder(db.get(), menu_folder_id, &list);
+-  GetTopBookmarkFolder(db.get(), unsorted_folder_id, &list);
++  GetTopBookmarkFolder(db.get(), toolbar_folder_id, u"Bookmarks Bar", &list);
++  GetTopBookmarkFolder(db.get(), menu_folder_id, u"Bookmarks Menu", &list);
++  GetTopBookmarkFolder(db.get(), unsorted_folder_id, u"Other Bookmarks", &list);
+   size_t count = list.size();
+   for (size_t i = 0; i < count; ++i) {
+     GetWholeBookmarkFolder(db.get(), &list, i, favicons_location, nullptr);
+@@ -328,8 +390,8 @@ void FirefoxImporter::OnDefaultBookmarksParsed(
+   sql::Statement s(db->GetUniqueStatement(query));
+ 
+   if (!s.is_valid()) {
+-    bridge_->NotifyItemEnded(user_data_importer::FAVORITES);
+-    ImportRemainingItems();
++    EndBookmarks(
++        "Unable to read PostData for Firefox bookmarks (sql is invalid)");
+     return;
+   }
+ 
+@@ -345,7 +407,9 @@ void FirefoxImporter::OnDefaultBookmarksParsed(
+       continue;
+     }
+ 
+-    if (CanImportURL(item->url)) {
++    // Ody: as ArcCore, an empty folder comes too. It has no URL, so upstream
++    // passes it over here.
++    if (CanImportURL(item->url) || item->type == TYPE_FOLDER) {
+       // Skip the default bookmarks and unwanted URLs.
+       if (default_urls.find(item->url) != default_urls.end() ||
+           post_keyword_ids.find(item->id) != post_keyword_ids.end()) {
+@@ -450,8 +514,7 @@ void FirefoxImporter::OnDefaultBookmarksParsed(
+     }
+   }
+ 
+-  bridge_->NotifyItemEnded(user_data_importer::FAVORITES);
+-  ImportRemainingItems();
++  EndBookmarks({});
+ }
+ 
+ #if !BUILDFLAG(IS_MAC)
+@@ -491,12 +554,18 @@ void FirefoxImporter::ImportHomepage() {
+ 
+ void FirefoxImporter::ImportAutofillFormData() {
+   base::FilePath file = GetCopiedSourcePath("formhistory.sqlite");
+-  if (!base::PathExists(file))
++  if (!base::PathExists(file)) {
++    bridge_->NotifyItemFailed(user_data_importer::AUTOFILL_FORM_DATA,
++                              "Unable to find Firefox autofill database file");
+     return;
++  }
+ 
+   sql::Database db(kDatabaseTag);
+-  if (!db.Open(file))
++  if (!db.Open(file)) {
++    bridge_->NotifyItemFailed(user_data_importer::AUTOFILL_FORM_DATA,
++                              "Unable to open Firefox autofill database");
+     return;
++  }
+ 
+   const char query[] =
+       "SELECT fieldname, value, timesUsed, firstUsed, lastUsed FROM "
+@@ -504,6 +573,9 @@ void FirefoxImporter::ImportAutofillFormData() {
+ 
+   sql::Statement s(db.GetUniqueStatement(query));
+   if (!s.is_valid()) {
++    bridge_->NotifyItemFailed(
++        user_data_importer::AUTOFILL_FORM_DATA,
++        "Unable to create SQL statement for Firefox autofill form data");
+     return;
+   }
+ 
+@@ -568,6 +640,7 @@ void FirefoxImporter::LoadLivemarkIDs(sql::Database* db,
+ 
+ void FirefoxImporter::GetTopBookmarkFolder(sql::Database* db,
+                                            int folder_id,
++                                           std::u16string_view title,
+                                            BookmarkList* list) {
+   const char query[] =
+       "SELECT b.title "
+@@ -576,6 +649,9 @@ void FirefoxImporter::GetTopBookmarkFolder(sql::Database* db,
+       "ORDER BY b.position";
+   sql::Statement s(db->GetUniqueStatement(query));
+   if (!s.is_valid()) {
++    NoteBookmarksError(
++        "Unable to create SQL statement for Firefox top level bookmarks "
++        "folder");
+     return;
+   }
+ 
+@@ -585,11 +661,21 @@ void FirefoxImporter::GetTopBookmarkFolder(sql::Database* db,
+     std::unique_ptr<BookmarkItem> item = std::make_unique<BookmarkItem>();
+     item->parent = -1;  // The top level folder has no parent.
+     item->id = folder_id;
+-    item->title = s.ColumnString16(0);
++    item->title = title;
+     item->type = TYPE_FOLDER;
+     item->favicon = 0;
+     item->empty_folder = true;
+     list->push_back(std::move(item));
++  } else {
++    NoteBookmarksError(base::StrCat(
++        {"Unable to find Firefox top level bookmarks folder with id ",
++         base::NumberToString(folder_id)}));
++  }
++}
++
++void FirefoxImporter::NoteBookmarksError(std::string_view error) {
++  if (bookmarks_error_.empty()) {
++    bookmarks_error_ = error;
+   }
+ }
+ 
+@@ -615,6 +701,7 @@ void FirefoxImporter::GetWholeBookmarkFolder(sql::Database* db,
+       "ORDER BY b.position";
+   sql::Statement s(db->GetUniqueStatement(query));
+   if (!s.is_valid()) {
++    NoteBookmarksError("Unable to create SQL statement for Firefox bookmarks");
+     return;
+   }
+ 
+diff --git a/chrome/utility/importer/firefox_importer.h b/chrome/utility/importer/firefox_importer.h
+index 838c01f39bf84add10552532c40282015ab4921c..4576d3c4dab57af4ded941bf98654d8f265f5ee1 100644
+--- a/chrome/utility/importer/firefox_importer.h
++++ b/chrome/utility/importer/firefox_importer.h
+@@ -79,7 +79,8 @@ class FirefoxImporter : public Importer {
+ #if !BUILDFLAG(IS_MAC)
+   void ImportPasswords();
+ #endif
+-  void ImportHistory();
++  // Ody: the whole history, or one of ArcCore's two items.
++  void ImportHistory(user_data_importer::ImportItem item);
+   // Import the user's home page, unless it is set to default home page as
+   // defined in browserconfig.properties.
+   void ImportHomepage();
+@@ -100,6 +101,7 @@ class FirefoxImporter : public Importer {
+   // if successful.
+   void GetTopBookmarkFolder(sql::Database* db,
+                             int folder_id,
++                            std::u16string_view title,
+                             BookmarkList* list);
+ 
+   // Loads all children of the given folder, and appends them to the |list|.
+@@ -146,10 +148,17 @@ class FirefoxImporter : public Importer {
+   // terminates.
+   void OnBookmarkHtmlParserDisconnected();
+ 
++  // Ody: an item ends with ArcCore's error where upstream ends it without a
++  // word. The bookmarks item ends with the first one a root or a folder gave,
++  // else with `error`, as ArcCore keeps an item's first status.
++  void NoteBookmarksError(std::string_view error);
++  void EndBookmarks(std::string_view error);
++
+   base::FilePath source_path_;
+   base::FilePath app_path_;
+   base::ScopedTempDir source_path_copy_;
+   uint16_t items_ = 0;
++  std::string bookmarks_error_;
+ 
+ #if BUILDFLAG(IS_POSIX)
+   // Stored because we can only access it from the UI thread.
+diff --git a/components/history/core/browser/history_backend.cc b/components/history/core/browser/history_backend.cc
+index d52f40f2ab3b25ae879c6b7fc0a5421cbdc1ce37..e96d998bfd19b24dd21b8fd0eec890178d9b8697 100644
+--- a/components/history/core/browser/history_backend.cc
++++ b/components/history/core/browser/history_backend.cc
+@@ -1618,7 +1618,8 @@ void HistoryBackend::AddPagesWithDetails(const URLRows& urls,
+   // Ody can quit as soon as the importer reports success, before the delayed
+   // commit runs.
+   if (visit_source == SOURCE_OS_MIGRATION_IMPORTED ||
+-      visit_source == SOURCE_SAFARI_IMPORTED) {
++      visit_source == SOURCE_SAFARI_IMPORTED ||
++      visit_source == SOURCE_FIREFOX_IMPORTED) {
+     Commit();
+     return;
+   }
