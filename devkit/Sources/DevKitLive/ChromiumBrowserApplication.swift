@@ -14,6 +14,11 @@ public final class ChromiumBrowserApplication: BrowserApplication {
     private var deletedProfiles: Set<UUID> = []
     private let dataDirectory: URL
     public let incognitoDisabled = UserDefaults.standard.integer(forKey: "IncognitoModeAvailability") == 1
+    public let chromiumVersion =
+        Bundle.main.privateFrameworksURL.flatMap {
+            Bundle(url: $0.appendingPathComponent("Chromium Framework.framework"))
+        }?
+        .object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
     public lazy var adBlocker = AdBlocker(
         directory: dataDirectory,
         apply: { [weak self] texts in
