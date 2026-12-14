@@ -80,9 +80,9 @@ the entry, as Arc does; nothing shows when the tab already has a Peek, or when
 the tab is gone, which also keeps the entry. A Peek that closed itself, one
 replaced by a new request and one archived with its opener are not brought
 back. Restore in the Archive makes the entry a tab at the top of the unpinned
-section, not selected, as Arc does. A matching route decides the Space. With no
-route it goes back to the Space it came from, and to the shown Space when that
-one is gone; the Default doesn't apply. A toast says "Tab restored to ‹Space›.
+section, not selected, as Arc does. A route to another Space than the shown one
+decides the Space. Otherwise it goes back to the Space it came from, and to the
+shown Space when that one is gone; the Default doesn't apply. A toast says "Tab restored to ‹Space›.
 Click to view.", and a click on it leaves the Archive and selects the tab.
 Nothing about a Peek is saved, so none survives a relaunch, as in Arc.
 
@@ -105,7 +105,8 @@ Arc's copy-link icon doesn't exist in Ody yet.
 
 In Settings → Links, choose **Air Traffic Control…**. As in Arc, **New Route**
 adds a row at the bottom: **Contains** or **Is equal to**, a URL pattern, and
-the Space it opens in. The **Default** menu handles links no route matches.
+the Space it opens in. The **Default** menu handles links from other apps that
+no route matches.
 Both menus list every Space as "Space (Profile)", then **Most Recent Space**
 and **Little Ody**, which takes links from other apps. Edits apply when the dialog closes with ✕ or Escape, and
 blank routes are dropped then. Routes are kept in `StorableLinkRouting.json`,
@@ -115,14 +116,22 @@ As in Arc, the first matching route in the list wins. Contains looks for the
 pattern anywhere in the URL, ignoring case. Is equal to compares the host and
 path, ignoring case, scheme, port, query, fragment and a trailing slash; a
 pattern without a scheme is a host, so `host:port` never matches. A route whose
-Space was deleted stays, with a blank menu, and its links go to Most Recent
-Space.
+Space was deleted stays, with a blank menu, and its links from other apps go to
+Most Recent Space.
 
 Links from other apps open in a new tab at the top of the routed Space, in the
 last active window, which switches to that Space; Most Recent Space is the
 Space it shows. Arc makes a new tab each time, even when one is already at that
-URL, and so does Ody. Archive Restore and Peek Expand use routes as described
-above.
+URL, and so does Ody.
+
+Inside the app only a matching route moves a page, as in Arc, whose lookup there
+never reads the Default: a link from a pinned tab or Favorite, Peek Expand and
+Archive Restore stay where they are with no route, and with a route to Most
+Recent Space, to a deleted Space or to the Space they are already in. Arc asks
+from the Space in front, and a page out of sight opens no tab there. Ody's own
+choice is to ask from the Space of the page that opened the link, so a pinned
+tab or Favorite still loading behind another profile's Space keeps its link:
+the Peek waits on its tab, and a tab it opens joins its own Space.
 
 Related: [UI architecture](../../architecture/ui/README.md) · [Sidebar state](../sidebar/README.md) · [Favorites](../favorites/README.md) · [Saved state and recovery](../saved-state/README.md).
 
