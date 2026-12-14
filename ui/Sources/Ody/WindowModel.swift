@@ -2432,12 +2432,12 @@ final class WindowModel {
         frontPage?.activate()
     }
 
-    /// As seen in Arc: a matching route wins; else back to the Space it came from (1.19.1), else the shown one. The
-    /// Default doesn't apply, and the tab isn't selected.
+    /// As Arc's `unarchiveAndPutBackItem`: a route to another Space than the shown one wins; else back to the Space it
+    /// came from, else the shown one. The Default doesn't apply, and the tab isn't selected.
     func restoreArchived(_ id: UUID) {
         guard let entry = state.archive.first(where: { $0.id == id }) else { return }
         let origin = entry.spaceID.flatMap { state.isGlobal($0) || $0 == selectedSpaceID ? $0 : nil } ?? selectedSpaceID
-        let spaceID = store.routedSpace(for: entry.url, recent: selectedSpaceID, unmatched: origin)
+        let spaceID = store.routedSpace(for: entry.url, from: selectedSpaceID) ?? origin
         store.edit { $0.restoreArchived(id, in: spaceID) }
         guard let space = state.space(containing: id) else { return }
         createdDates[id] = .now
@@ -2475,7 +2475,7 @@ final class WindowModel {
         guard ownerID != archivePeekID else { return expandArchivePeek(page, entryID: ownerID) }
         // As seen in Arc: Expand follows Air Traffic Control and moves the live page, with a new tab even where one is
         // at that URL. Across profiles Arc opens no Peek; a page that got there since loads afresh, Ody's own.
-        let spaceID = store.routedSpace(for: page.url, recent: selectedSpaceID)
+        let spaceID = store.routedSpace(for: page.url, from: selectedSpaceID) ?? selectedSpaceID
         guard state.space(spaceID)?.profileID == profile(containing: ownerID)?.id else {
             discardPeekPage(page)
             if let url = page.url { openRoutedLink(url, in: spaceID) }
@@ -3560,9 +3560,11 @@ final class WindowModel {
 
     private var allowsShiftClickToPeek: Bool { store.peekOnShiftClick && !isLittle }
 
-    private func otherProfileSpace(for url: URL, from openerID: UUID) -> UUID? {
-        let spaceID = store.routedSpace(for: url, recent: selectedSpaceID)
-        return state.space(spaceID)?.profileID == profile(containing: openerID)?.id ? nil : spaceID
+    /// Arc asks its routes from the Space in front, where a page out of sight opens no tab. Ody's own: from the
+    /// opener's Space, so a page left loading behind another profile's Space keeps its link in its own profile.
+    private func otherProfileSpace(for url: URL, from origin: UUID) -> UUID? {
+        guard let spaceID = store.routedSpace(for: url, from: origin) else { return nil }
+        return state.space(spaceID)?.profileID == state.space(origin)?.profileID ? nil : spaceID
     }
 
     /// As Arc; a Shift-click arrives as the page's own new window, and the engine's, as its page menu's Open Link in
@@ -3610,19 +3612,19 @@ final class WindowModel {
             listen(to: page)
             return inWindow ? openWindow(tab.id) : select(tab.id)
         }
+        guard let spaceID = spaceToShow(openerID) else { return page.drop() }
         let background = disposition == .backgroundTab
-        let split = disposition == .splitView
+        let split = disposition == .splitView && spaceID == selectedSpaceID
         if !insidePeek, !inWindow, disposition == .newWindow || (!background && !split && peeksFromLinks(in: openerID))
         {
             // As seen in Arc: no Peek for a link routed to another profile's Space; it loads there afresh.
-            guard let url, let spaceID = otherProfileSpace(for: url, from: openerID) else {
+            guard let url, let destination = otherProfileSpace(for: url, from: spaceID) else {
                 return peek(page, from: openerID)
             }
             page.drop()
-            return openRoutedLink(url, in: spaceID)
+            return openRoutedLink(url, in: destination)
         }
         let tab = makeTab(url: url, opener: openerID)
-        let spaceID = selectedSpaceID
         // As seen in Arc: the link's page on the right of the one it came from, focused, a pinned tab or Favorite
         // going in as itself. Ody's own where that one can't take a pane: a tab.
         editSplitView(taking: split ? [openerID] : []) {
