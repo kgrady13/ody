@@ -13,15 +13,20 @@ extension ImportSource.Browser {
         }
     }
 
-    /// As Arc: Safari is one profile, so its card lists none and the card is the choice.
-    var listsProfiles: Bool { self != .safari }
-
     /// As Arc: the bundle identifier of the app that has to be quit before its import, if it has.
     var appToQuit: String? {
         switch self {
         case .safari: "com.apple.Safari"
-        case .chrome, .firefox, .edge, .brave, .dia: nil
+        case .firefox: "org.mozilla.firefox"
+        case .chrome, .edge, .brave, .dia: nil
         }
+    }
+}
+
+extension ImportSourceProfile {
+    /// As Arc's rows: a Chromium-family profile with its account, a Firefox one as "Profile (‹name›)".
+    var label: String {
+        browser == .firefox ? "Profile (\(name))" : accountName.isEmpty ? name : "\(name) (\(accountName))"
     }
 }
 
