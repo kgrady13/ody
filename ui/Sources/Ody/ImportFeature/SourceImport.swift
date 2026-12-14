@@ -5,6 +5,7 @@ extension ImportSource.Browser {
     var name: String {
         switch self {
         case .chrome: "Chrome"
+        case .firefox: "Firefox"
         case .safari: "Safari"
         case .edge: "Edge"
         case .brave: "Brave"
@@ -19,7 +20,7 @@ extension ImportSource.Browser {
     var appToQuit: String? {
         switch self {
         case .safari: "com.apple.Safari"
-        case .chrome, .edge, .brave, .dia: nil
+        case .chrome, .firefox, .edge, .brave, .dia: nil
         }
     }
 }

@@ -165,8 +165,8 @@ final class StubBrowserContext: BrowserContext {
     }
 
     func importData(from source: ImportSourceProfile, categories: ImportCategories) -> AsyncStream<ImportEvent> {
-        // No history is read. A missing file fails as the engine's importer would, and so does a file of Safari's
-        // that macOS keeps from the app.
+        // No history or form entry is read. A missing file fails as the engine's importer would, and so does a file
+        // of Safari's that macOS keeps from the app.
         let isSafari = source.browser == .safari
         let files = StubImportSources.files(of: source.browser, at: source.path)
         let found = FileManager.default.fileExists(atPath: files.history.path)
@@ -176,10 +176,17 @@ final class StubBrowserContext: BrowserContext {
             else { return nil }
             return "Safari \(name) database is unreadable for the importer. Database path: \(file.path)"
         }
-        let noHistory =
-            isSafari
-            ? "Didn't find the database file to import Safari history from" : "Unable to find the history database."
-        let noBookmarks = isSafari ? "Unable to find Safari bookmarks data file" : "Unable to find the bookmarks file."
+        let (noHistory, noBookmarks) =
+            switch source.browser {
+            case .safari:
+                (
+                    "Didn't find the database file to import Safari history from",
+                    "Unable to find Safari bookmarks data file"
+                )
+            case .firefox: ("Unable to find Firefox history database", "Unable to find Firefox bookmarks database")
+            case .chrome, .edge, .brave, .dia:
+                ("Unable to find the history database.", "Unable to find the bookmarks file.")
+            }
         return AsyncStream { continuation in
             for category in [ImportCategories.recentHistory, .notRecentHistory] where categories.contains(category) {
                 continuation.yield(.categoryStarted(category))
@@ -194,6 +201,13 @@ final class StubBrowserContext: BrowserContext {
                     .categoryEnded(
                         .bookmarks,
                         error: read == nil ? unreadable(files.bookmarks, "bookmarks") ?? noBookmarks : nil))
+            }
+            if categories.contains(.autofillFormData) {
+                continuation.yield(.categoryStarted(.autofillFormData))
+                let hasForms = files.forms.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+                continuation.yield(
+                    .categoryEnded(
+                        .autofillFormData, error: hasForms ? nil : "Unable to find Firefox autofill database file"))
             }
             continuation.yield(.ended(error: nil))
             continuation.finish()
