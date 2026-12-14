@@ -1735,7 +1735,7 @@ final class WindowModel {
         queuedHotkey = item
     }
 
-    /// One toast at a time, for Arc's five seconds; a new one takes the place of the one that is up.
+    /// One toast at a time, for as long as Arc shows its kind; a new one takes the place of the one that is up.
     func present(_ type: ToastType, at location: WindowToast.Location) {
         dismissToast()
         let toast = WindowToast(type: type, location: location)
@@ -1743,7 +1743,7 @@ final class WindowModel {
         hoversToast = false
         toastRemoval = Task { [weak self] in
             repeat {
-                try? await Task.sleep(for: .seconds(ToastConstants.toastVisibilityDuration), tolerance: .zero)
+                try? await Task.sleep(for: .seconds(type.visibilityDuration), tolerance: .zero)
             } while !Task.isCancelled && self?.holds(toast) == true
             if !Task.isCancelled, self?.toast?.id == toast.id { self?.dismissToast() }
         }

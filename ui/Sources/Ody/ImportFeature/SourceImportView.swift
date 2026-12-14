@@ -26,16 +26,32 @@ enum ImportColor {
     static let listAccent = Color(nsColor: NSColor(srgbRed: 0.192, green: 0.22, blue: 0.988, alpha: 1))
     /// Arc's flat tile behind Dia's icon, where the other browsers get a tint of their own icon.
     static let diaTile = Color(nsColor: NSColor(srgbRed: 0.173, green: 0.475, blue: 0.894, alpha: 1))
+    /// The passwords sheet's words, white in Arc's.
+    static let title = dynamic(0x212429, 0xFFFFFF)
+    /// Arc's `AuthFlow` colours for the passwords target, with the light and dark its asset catalogue gives.
+    static let dropTarget = dynamic(0xE0E1FF, 0x191B4C)
+    static let dropTargetBorder = dynamic(0x2C33E1, 0x3239FB)
+    static let completed = Color(nsColor: NSColor(srgbRed: 0.773, green: 0.898, blue: 0.753, alpha: 1))
+    static let completedInk = Color(nsColor: NSColor(srgbRed: 0.243, green: 0.659, blue: 0.18, alpha: 1))
+    static let dropTargetError = Color(nsColor: NSColor(srgbRed: 0.788, green: 0.2, blue: 0.2, alpha: 1))
+    static let help = Color(nsColor: NSColor(white: 0.518, alpha: 1))
+    /// The target's key as captured in Arc's dark sheet: outside sRGB.
+    static let key = dynamic(
+        color(0x2C33E1), NSColor(displayP3Red: 0.522, green: 0.533, blue: 0.969, alpha: 1))
+    static let stepNumber = dynamic(0x2C33E1, 0xFFFFFF)
 
-    private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
-        func color(_ hex: UInt32) -> NSColor {
-            NSColor(
-                srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
-                blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
-        }
-        return Color(
+    private static func color(_ hex: UInt32) -> NSColor {
+        NSColor(
+            srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+
+    private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color { dynamic(color(light), color(dark)) }
+
+    private static func dynamic(_ light: NSColor, _ dark: NSColor) -> Color {
+        Color(
             nsColor: NSColor(name: nil) { appearance in
-                color(appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light)
+                appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
             })
     }
 }
@@ -266,18 +282,21 @@ struct ImportSourceStep: View {
     }
 }
 
-/// Arc's steps after the browser is chosen: the destination, then the bookmark picker. Like Arc it shows no result
-/// when everything came over. Ody's own: what failed is named before the sheet closes.
+/// Arc's steps after the browser is chosen: the destination, the bookmark picker, and for Safari its passwords.
+/// Like Arc it shows no result when everything came over. Ody's own: what failed is named before the sheet closes
+/// or goes on to the passwords.
 struct SourceImportView: View {
     let source: ImportSourceProfile
     let store: SidebarStore
     let engine: any BrowserApplication
     let currentSpace: () -> UUID?
     let dismiss: () -> Void
+    /// Closes the sheet as `dismiss` and shows Arc's toast.
+    let succeed: () -> Void
     let open: (UUID) -> Void
     @Binding var progress: String?
 
-    private enum Step { case destination, bookmarks, failed }
+    private enum Step { case destination, bookmarks, failed, passwords }
     @State private var step = Step.destination
     @State private var plan: SourceImport
     /// Arc starts with no destination chosen.
@@ -289,14 +308,15 @@ struct SourceImportView: View {
 
     init(
         source: ImportSourceProfile, store: SidebarStore, engine: any BrowserApplication,
-        currentSpace: @escaping () -> UUID?, dismiss: @escaping () -> Void, open: @escaping (UUID) -> Void,
-        progress: Binding<String?>
+        currentSpace: @escaping () -> UUID?, dismiss: @escaping () -> Void, succeed: @escaping () -> Void,
+        open: @escaping (UUID) -> Void, progress: Binding<String?>
     ) {
         self.source = source
         self.store = store
         self.engine = engine
         self.currentSpace = currentSpace
         self.dismiss = dismiss
+        self.succeed = succeed
         self.open = open
         _progress = progress
         _plan = State(initialValue: SourceImport(source: source))
@@ -310,6 +330,22 @@ struct SourceImportView: View {
         case .destination: destination
         case .bookmarks: bookmarks
         case .failed: failed
+        case .passwords: passwords
+        }
+    }
+
+    /// As Arc: Safari's import goes on to its passwords, after the picker or with none, and the others end.
+    private func end() {
+        if source.browser == .safari { step = .passwords } else { dismiss() }
+    }
+
+    /// As Arc, the toast follows Done and Maybe Later. Ody's own, where Arc wasn't observed: none when something
+    /// didn't come or macOS kept it from the importer, and none after ✕.
+    @ViewBuilder private var passwords: some View {
+        if let result {
+            SafariPasswordsView(
+                context: engine.browserContext(id: result.destination), dismiss: dismiss,
+                done: result.failed.isEmpty ? succeed : dismiss)
         }
     }
 
@@ -414,7 +450,7 @@ struct SourceImportView: View {
                 if !result.bookmarks.isEmpty || result.unreadable.contains(.bookmarks) {
                     step = .bookmarks
                 } else if result.status == .allSucceeded {
-                    dismiss()
+                    end()
                 } else {
                     step = .failed
                 }
@@ -475,7 +511,7 @@ struct SourceImportView: View {
                 error = "That Profile has no Space left. Add one, then choose Next again."
                 return
             }
-            if result.status == .allSucceeded { dismiss() } else { step = .failed }
+            if result.status == .allSucceeded { end() } else { step = .failed }
         }
     }
 
@@ -490,7 +526,7 @@ struct SourceImportView: View {
                 chosen = []
                 step = .bookmarks
             } else if result.status == .allSucceeded {
-                dismiss()
+                end()
             }
         }
     }
@@ -508,7 +544,7 @@ struct SourceImportView: View {
                 )
                 HStack(spacing: 7) {
                     Spacer()
-                    ImportButton(title: "Done", primary: false, action: dismiss)
+                    ImportButton(title: "Done", primary: false, action: end)
                     ImportButton(title: "Try Again") { retry(result) }
                 }
             }
