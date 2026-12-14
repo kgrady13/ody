@@ -18,9 +18,14 @@ links navigate the pinned tab in place, and so do links to the host of its
 saved address. Core does what ArcCore does: every page has Chromium's renderer
 preference that hands every top-level navigation to the browser, so the
 navigation reaches the page's `OpenURLFromTab`, which asks the app through
-DevKit before a link navigates the page. The app answers from the page's tab,
+DevKit before a link navigates the page. It asks whatever made the request and
+whatever the two addresses are, as ArcCore does, so a pinned tab on a `file:`
+or internal page follows the same rules; an address the browser refused the
+page, `about:blank#blocked`, goes nowhere. The app answers from the page's tab,
 as Arc's `navigationAction` does, and a link it turns away becomes a new page,
-reported like any opened page. Hosts, not origins: Arc peeks `example.com` →
+reported like any opened page. A link another app opens, `mailto:` and the
+like, navigates, and the engine hands it to that app; Arc's app does that
+before its rules too. One no app opens goes through the rules. Hosts, not origins: Arc peeks `example.com` →
 `www.example.com` and navigates an http → https change in place. A pinned tab
 or Favorite that is a pane of a split view navigates freely, as an unpinned
 tab does: Arc's rule stops at a split view ancestor.
@@ -32,7 +37,10 @@ before the tab's host, any `oauth` host or path, and Google, Apple, Okta,
 Microsoft and Atlassian addresses. When the page's address changes to such an
 address on another host, by a link or by a redirect, the page is unlocked for
 the sign-in and every link navigates in place, whatever its host, until the
-page is back on the host it left or on its saved host. The first address a
+page is back on the host it left or on its saved host. The address is the
+committed one, `Page.committedURL`, as Arc's page URL is: one that a load asks
+for and is redirected away from never opens the lock, and is never the host
+the page left. The first address a
 page leaves is its tab's saved one, where Arc's page state starts, so a page
 that comes up already on a sign-in page is unlocked. The registrable domain
 comes from the DomainParser package at the version Arc bundles.
