@@ -107,6 +107,8 @@ enum class PasswordsImportResult {
   kTooMany,
   // No password store, or one that could not be read or written.
   kProfileUnavailable,
+  // The store wrote some of the file's new logins and not the others.
+  kPartlyImported,
 };
 
 // Imports the passwords CSV at `path` into the profile's password store
