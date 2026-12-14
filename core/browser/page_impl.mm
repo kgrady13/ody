@@ -344,6 +344,11 @@ std::string PageImpl::VisibleURL() const {
                         : std::string();
 }
 
+std::string PageImpl::CommittedURL() const {
+  return web_contents() ? web_contents()->GetLastCommittedURL().spec()
+                        : std::string();
+}
+
 std::string PageImpl::Title() const {
   return web_contents() ? base::UTF16ToUTF8(web_contents()->GetTitle())
                         : std::string();

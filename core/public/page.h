@@ -379,6 +379,9 @@ class Page {
   virtual void SetObserver(Observer* observer) = 0;
   virtual void* NativeView() const = 0;
   virtual std::string VisibleURL() const = 0;
+  // As ArcCore's page URL, the last committed entry's: the address a load asks
+  // for and its redirects never show here.
+  virtual std::string CommittedURL() const = 0;
   virtual std::string Title() const = 0;
   virtual bool IsLoading() const = 0;
   virtual double LoadProgress() const = 0;

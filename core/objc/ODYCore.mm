@@ -805,6 +805,14 @@ ODYPageDialogKind ToDialogKind(ody::Dialog::Kind kind) {
   return url.empty() ? nil : [NSURL URLWithString:ToNSString(url)];
 }
 
+- (nullable NSURL*)committedURL {
+  if (!_page) {
+    return nil;
+  }
+  std::string url = _page->CommittedURL();
+  return url.empty() ? nil : [NSURL URLWithString:ToNSString(url)];
+}
+
 - (NSString*)title {
   return _page ? ToNSString(_page->Title()) : @"";
 }

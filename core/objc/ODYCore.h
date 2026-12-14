@@ -297,6 +297,7 @@ typedef NS_ENUM(NSInteger, ODYStyleSheetResult) {
 // Nil once the page is closed or dropped.
 @property(nonatomic, readonly, nullable) NSView* view;
 @property(nonatomic, readonly, nullable) NSURL* url;
+@property(nonatomic, readonly, nullable) NSURL* committedURL;
 @property(nonatomic, readonly) NSString* title;
 @property(nonatomic, readonly, getter=isLoading) BOOL loading;
 @property(nonatomic, readonly) double loadProgress;

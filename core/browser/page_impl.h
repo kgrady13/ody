@@ -116,6 +116,7 @@ class PageImpl : public Page,
   void SetObserver(Page::Observer* observer) override;
   void* NativeView() const override;
   std::string VisibleURL() const override;
+  std::string CommittedURL() const override;
   std::string Title() const override;
   bool IsLoading() const override;
   double LoadProgress() const override;
