@@ -81,6 +81,7 @@ if [[ -f "$synced_revision" ]]; then
   read -r saved_version saved_commit < "$synced_revision"
 fi
 if [[ "$saved_version" != "$version" || ! -d src/.git ]]; then
+  revision="refs/tags/$version"
   if [[ -d src/.git ]]; then
     require_clean_tree
     git -C src checkout --quiet --detach
@@ -90,10 +91,14 @@ if [[ "$saved_version" != "$version" || ! -d src/.git ]]; then
         git -C "$dep" checkout --quiet --detach
       fi
     done
+    # For a tag an existing checkout lacks, gclient fetches every branch, which Google's server doesn't send to a
+    # checkout without history. It fetches nothing for a commit that is already here.
+    git -C src fetch --quiet --depth=1 --no-tags origin "refs/tags/$version:refs/tags/$version"
+    revision="$(git -C src rev-parse "refs/tags/$version^{commit}")"
   fi
   log "Downloading Chromium $version and its dependencies; the first download can take hours"
   gclient config --managed --name=src https://chromium.googlesource.com/chromium/src.git
-  caffeinate -i gclient sync --no-history --revision "src@refs/tags/$version"
+  caffeinate -i gclient sync --no-history --revision "src@$revision"
   saved_commit="$(git -C src rev-parse HEAD)"
   printf '%s %s\n' "$version" "$saved_commit" > "$synced_revision"
 fi
