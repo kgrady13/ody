@@ -201,9 +201,11 @@ struct ImportSourceStep: View {
         switch card {
         case .arc: "We can import your Spaces, Favorites, tabs and history from Arc."
         case .source(let source):
-            source.browser == .safari
-                ? "We can import your history, passwords, and bookmarks from Safari."
-                : "We can import your history and bookmarks from \(source.browser.name)."
+            switch source.browser {
+            case .safari: "We can import your history, passwords, and bookmarks from Safari."
+            case .firefox: "We can import your history, autocomplete data, and bookmarks from Firefox."
+            case .chrome, .edge, .brave, .dia: "We can import your history and bookmarks from \(source.browser.name)."
+            }
         case nil: nil
         }
     }

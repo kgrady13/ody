@@ -34,6 +34,7 @@ public protocol BrowserApplication: AnyObject {
     /// The browsers to import from whose app is installed, as ArcCore's `availableImportSources:`.
     func availableImportSources() async -> [ImportSource]
     /// A source's profiles, as ArcCore's `loadImportSourceProfiles:completion:`. Safari has one, the user's Library.
+    /// Firefox's are named as the engine names them: a dash as a space, and no name when Firefox lists one profile.
     func importSourceProfiles(of source: ImportSource) async -> [ImportSourceProfile]
     /// Whether a profile absent from `allProfiles()` is gone. Not for the stub, which lists only the profiles made
     /// through it and may share its data directory with Chromium's.
@@ -90,7 +91,8 @@ public protocol BrowserContext: AnyObject {
     func setSiteSetting(_ type: SiteSettingType, to value: SiteSettingValue, for url: URL)
     /// Imports from a source profile inside the engine, as ArcCore's import call, and reports
     /// each category as its delegate does. Bookmarks go to the engine's bookmark store. The stream ends with the
-    /// import.
+    /// import. While Firefox holds the profile's lock, nothing is read and every category ends with the error "To
+    /// finish importing, close all Firefox windows."
     func importData(from source: ImportSourceProfile, categories: ImportCategories) -> AsyncStream<ImportEvent>
     /// The engine's bookmark store, where an import leaves its bookmarks for the app to pick from, as ArcCore's
     /// `getImportedBookmarksTree:`.
@@ -156,6 +158,7 @@ public struct ImportSource: Identifiable, Hashable, Sendable {
     /// By ArcCore's importer types.
     public enum Browser: Int, Codable, Sendable {
         case chrome = 1
+        case firefox = 2
         case safari = 3
         case edge = 7
         case brave = 8
@@ -222,6 +225,8 @@ public struct ImportCategories: OptionSet, Hashable, Codable, Sendable {
 
     /// With their favicons, except Safari's.
     public static let bookmarks = ImportCategories(rawValue: 1 << 1)
+    /// What Firefox remembers of form fields, as the engine's autocomplete suggestions.
+    public static let autofillFormData = ImportCategories(rawValue: 1 << 6)
     /// The last 30 days.
     public static let recentHistory = ImportCategories(rawValue: 1 << 9)
     public static let notRecentHistory = ImportCategories(rawValue: 1 << 10)
