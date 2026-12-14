@@ -221,19 +221,14 @@ Ody's own with the passwords file:
   stops at such a file and brings none of it; that wasn't tried there.
 - **A file that brings nothing says so.** The box turns red with the
   reason: the file isn't a passwords CSV, couldn't be read, is over the
-  size or row limit, or holds no password Ody doesn't have. Drop or
+  size or row limit, or brings no password because no row is valid or
+  each has another password saved for its site and user name. Drop or
   choose another file to try again. Arc gets no answer from its engine;
   what it shows then wasn't observed.
-- **A profile whose passwords can't be read takes no file.** The box
-  turns red. Chromium's importer reports that as a success.
-- **A password the profile failed to save is told.** Ody counts the
-  profile's passwords before and after the import. When fewer came than
-  the file's new ones, the box turns red: "Some passwords couldn't be
-  saved" when some came, "This Profile can't take passwords" when none
-  did. Chromium's importer reports both as a success. Two things the
-  count can't see: a note the importer failed to add to a password you
-  already have, and a password saved or deleted elsewhere in Ody at the
-  same moment.
+- **The box goes by what Chromium's importer says.** A password the
+  profile failed to save still counts as imported, as in Arc and in
+  Chrome's own import. So does a row for a password you already have,
+  so a file of only those turns the box green.
 - **A green box is done.** It takes no second file. Start the import
   again to bring another.
 - **The toast means everything came.** There is none when history or
