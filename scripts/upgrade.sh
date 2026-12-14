@@ -116,8 +116,9 @@ check_series() {
 
   fetch_contents "$new"
   git checkout --quiet --force -B target "$new"
-  local patch number subject outcome detail review=0
+  local patch number subject outcome detail before review=0
   for patch in "${patches[@]}"; do
+    before="$(git rev-parse HEAD)"
     number="$(basename "$patch" | cut -d- -f1)"
     subject="$(git mailinfo /dev/null /dev/null < "$patch" | sed -n 's/^Subject: //p')"
     detail=''
@@ -127,6 +128,7 @@ check_series() {
       git am --abort
       if git am --quiet --3way "$patch" > /dev/null 2> "$work/am.err"; then
         outcome=merged
+        [[ "$(git rev-parse HEAD)" != "$before" ]] || detail='already in this release, so dropped'
       else
         outcome=review
         review=$((review + 1))
@@ -154,7 +156,7 @@ report() {
     !($1 in seen) {seen[$1] = 1; names[++n] = $1}
     {count[$1, $4]++}
     $4 == "review" {review = review sprintf("| %s %s %s | %s |\n", $1, $2, $3, $5)}
-    $4 == "merged" {merged = merged sprintf("%s%s %s", merged == "" ? "" : ", ", $1, $2)}
+    $4 == "merged" {merged = merged sprintf("%s%s %s%s", merged == "" ? "" : ", ", $1, $2, $5 == "" ? "" : " (" $5 ")")}
     END {
       print "| Series | Direct | Merged | Need review |\n| --- | ---: | ---: | ---: |"
       for (i = 1; i <= n; i++)

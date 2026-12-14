@@ -85,7 +85,7 @@ plan() {
     git hash-object --stdin)"
   {
     printf 'target=%s\nseries=%s\nowner=%s\nhead=%s\n' "$target" "$series" "$owner" "$head"
-    printf 'base=%s\ntitle=%s\npropose=%s\nkey=%s\n' "$(git rev-parse HEAD)" "$title" "$propose" "$key"
+    printf 'title=%s\npropose=%s\nkey=%s\n' "$title" "$propose" "$key"
   } >> "${GITHUB_OUTPUT:-/dev/stdout}"
 }
 
@@ -109,11 +109,13 @@ propose() {
   if [[ "$owner" == bot ]]; then
     printf '%s\n' "$target" > chromium/VERSION
     # A series that needs review stays as it is, so scripts/build.sh stops at the first conflict as it always has.
-    if [[ -d "$work/out/patches" ]]; then
+    if grep -qx 'applies=true' "$work/out/result.env"; then
       local dir
       for dir in . devtools-frontend ffmpeg; do
         find "chromium/patches/$dir" -maxdepth 1 -name '*.patch' -delete
-        find "$work/out/patches/$dir" -maxdepth 1 -name '[0-9][0-9][0-9][0-9]-*.patch' -exec cp {} "chromium/patches/$dir/" \;
+        # A series whose patches are all in the release exports nothing, and the artifact carries no empty directory.
+        [[ ! -d "$work/out/patches/$dir" ]] ||
+          find "$work/out/patches/$dir" -maxdepth 1 -name '[0-9][0-9][0-9][0-9]-*.patch' -exec cp {} "chromium/patches/$dir/" \;
       done
     fi
     git add --all chromium/VERSION chromium/patches
@@ -122,8 +124,14 @@ propose() {
     else
       git -c user.name="$bot_name" -c user.email="$bot_email" commit --quiet --message "chore: update chromium to $target"
       git push --quiet --force-with-lease="refs/heads/$branch:$head" origin "HEAD:refs/heads/$branch"
+      head="$(git rev-parse HEAD)"
       log "pushed $branch"
     fi
+  fi
+  # The report is for the commit that was checked. If the branch has moved since, the next run reports on it.
+  if [[ "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" != "$head" ]]; then
+    summary "\`$branch\` moved during the check, so the pull request keeps its last report until the next run."
+    return 0
   fi
 
   local pr number
@@ -132,8 +140,9 @@ propose() {
   if [[ -z "$pr" ]]; then
     [[ "$owner" == bot ]] || return 0
     # A maintainer who closed the draft for this version doesn't get it back every six hours.
-    if [[ "$(gh pr list --head "$branch" --base main --state closed --json title,mergedAt,isCrossRepository --jq \
-      "any(.[]; .title == \"$title\" and .mergedAt == null and (.isCrossRepository | not))")" == true ]]; then
+    if gh pr list --head "$branch" --base main --state closed --json body,mergedAt,isCrossRepository |
+      jq --exit-status --arg target "$target" 'any(.[]; .mergedAt == null and (.isCrossRepository | not) and
+        (.body + "\n" | contains(" → \($target)\n") or contains(" → \($target)\r\n")))' > /dev/null; then
       summary "The draft for $target was closed, so it stays closed."
       return 0
     fi
