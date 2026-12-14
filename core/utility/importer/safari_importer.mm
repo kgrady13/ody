@@ -177,15 +177,12 @@ base::expected<void, std::string> SafariImporter::ImportHistory(
     return base::unexpected("Unable to open Safari history database.");
   }
 
-  // ArcCore's query, one row per visit, split at 30 days ago. Ody's own, as
-  // its ChromeImporter: newest first, so a new page's row takes its latest
-  // visit.
+  // ArcCore's query, one row per visit, split at 30 days ago.
   const std::string query = base::StrCat(
       {"select i.url, v.title, i.visit_count, v.visit_time from history_items "
        "i join history_visits v on i.id = v.history_item ",
        item == user_data_importer::RECENT_HISTORY ? " AND v.visit_time >= ?"
-                                                  : " AND v.visit_time < ?",
-       " ORDER BY v.visit_time DESC"});
+                                                  : " AND v.visit_time < ?"});
   sql::Statement statement(db.GetUniqueStatement(query));
   if (!statement.is_valid()) {
     return base::unexpected(
@@ -215,11 +212,6 @@ base::expected<void, std::string> SafariImporter::ImportHistory(
   }
   if (cancelled()) {
     return base::ok();
-  }
-  // Ody's own, as its ChromeImporter: a read that stops on an error brings
-  // nothing. ArcCore's item is fine once a row came.
-  if (!statement.Succeeded()) {
-    return base::unexpected("Unable to read Safari history database.");
   }
   // As ArcCore: an address that does not parse fails the item only when no
   // visit came.

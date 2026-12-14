@@ -21,7 +21,6 @@
 #include "components/user_data_importer/common/imported_bookmark_entry.h"
 #include "components/user_data_importer/common/importer_url_row.h"
 #include "components/user_data_importer/content/favicon_reencode.h"
-#include "ody/utility/importer/database_copy.h"
 #include "sql/database.h"
 #include "sql/statement.h"
 #include "ui/base/page_transition_types.h"
@@ -142,7 +141,8 @@ base::expected<void, std::string> ChromeImporter::ImportHistory(
     return base::unexpected("Unable to copy the history database.");
   }
   const base::FilePath copy = directory.GetPath().AppendASCII("History");
-  if (!CopyDatabase(source, copy)) {
+  // As ArcCore: the file alone, without the journal beside it.
+  if (!base::CopyFile(source, copy)) {
     return base::unexpected("Unable to copy the history database.");
   }
   sql::Database db(kDatabaseTag);
@@ -151,9 +151,7 @@ base::expected<void, std::string> ChromeImporter::ImportHistory(
   }
 
   // ArcCore's query: one row per visit that ended a navigation, without
-  // subframe loads and generated keyword visits, split at 30 days ago. Ody's
-  // own: newest first, so a new page's row takes its latest visit. ArcCore
-  // reads in table order, which leaves the row at the oldest one.
+  // subframe loads and generated keyword visits, split at 30 days ago.
   std::string query =
       "SELECT u.url, u.title, v.visit_time, u.typed_count, u.visit_count "
       "FROM urls u JOIN visits v ON u.id = v.url "
@@ -161,7 +159,6 @@ base::expected<void, std::string> ChromeImporter::ImportHistory(
       "AND (transition & ?) NOT IN (?, ?, ?)";
   query += item == user_data_importer::RECENT_HISTORY ? " AND v.visit_time >= ?"
                                                       : " AND v.visit_time < ?";
-  query += " ORDER BY v.visit_time DESC";
   sql::Statement statement(db.GetUniqueStatement(query));
   if (!statement.is_valid()) {
     return base::unexpected("Unable to query the history database.");
@@ -181,13 +178,7 @@ base::expected<void, std::string> ChromeImporter::ImportHistory(
     row.typed_count = statement.ColumnInt(3);
     row.visit_count = statement.ColumnInt(4);
   }
-  if (cancelled()) {
-    return base::ok();
-  }
-  if (!statement.Succeeded()) {
-    return base::unexpected("Unable to read the history database.");
-  }
-  if (!rows.empty()) {
+  if (!rows.empty() && !cancelled()) {
     bridge_->SetHistoryItems(rows,
                              user_data_importer::VISIT_SOURCE_CHROME_IMPORTED);
   }
@@ -239,7 +230,7 @@ void ChromeImporter::ImportFavicons() {
   }
   const base::FilePath copy = directory.GetPath().AppendASCII("Favicons");
   sql::Database db(kDatabaseTag);
-  if (!CopyDatabase(source, copy) || !db.Open(copy)) {
+  if (!base::CopyFile(source, copy) || !db.Open(copy)) {
     return;
   }
 
