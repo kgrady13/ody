@@ -12,13 +12,26 @@ A Peek shows a page over the window as part of the tab it was opened from.
 By default, a pinned tab's cross-host link clicks, `target=_blank` links,
 `window.open` calls and sized popups open a Peek, as in Arc. A Shift-click on a
 link in any tab does too. Chromium reports it as a new-window open. Same-host
-links navigate the pinned tab in place. The pinned tab's page is marked as keeping its address
-through DevKit, and Core does what Arc does: every page has Chromium's renderer
+links navigate the pinned tab in place, and so do links to the host of its
+saved address. Core does what ArcCore does: every page has Chromium's renderer
 preference that hands every top-level navigation to the browser, so the
-navigation reaches the page's `OpenURLFromTab`, where for such a page one to another host
-becomes a new page, reported like any opened page, and the rest navigate in
-place. Hosts, not origins: Arc peeks `example.com` → `www.example.com` and
-navigates an http → https change in place. Script navigations without a
+navigation reaches the page's `OpenURLFromTab`, which asks the app through
+DevKit before a link navigates the page. The app answers from the page's tab,
+as Arc's `navigationAction` does, and a link it turns away becomes a new page,
+reported like any opened page. Hosts, not origins: Arc peeks `example.com` →
+`www.example.com` and navigates an http → https change in place.
+
+A sign-in stays in the tab, as in Arc. A link to a known sign-in address
+navigates in place: Arc's nine rules, `URL.isKnownAuthFlowURL`, cover a `login`
+path or an account-like host label on the same registrable domain, `console.`
+before the tab's host, any `oauth` host or path, and Google, Apple, Okta,
+Microsoft and Atlassian addresses. When the page's address changes to such an
+address on another host, by a link or by a redirect, the page is unlocked for
+the sign-in and every link navigates in place, whatever its host, until the
+page is back on the host it left or on its saved host. The registrable domain
+comes from the DomainParser package at the version Arc bundles.
+
+Script navigations without a
 gesture peek too, as Arc's do; a server redirect to another host follows in
 place, since the decision is made once at the start. Form submissions, client
 redirects such as `location.replace` and blank loads never leave the renderer:
