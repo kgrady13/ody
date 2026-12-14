@@ -242,6 +242,8 @@ struct ImportSourceStep: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // As Arc: the chosen card is drawn larger in its place, 182 pt wide for 175.
+        .scaleEffect(isOn ? 1.04 : 1)
         .accessibilityLabel(name.uppercased())
         .accessibilityAddTraits(isOn ? .isSelected : [])
         // As Arc: a browser with one profile lists none, and its card is the choice.
