@@ -44,9 +44,9 @@ pinned_commit() {
   git -C "$chromium_src" rev-parse --verify --quiet "refs/tags/$version^{commit}"
 }
 
-# deps_pinned_commit <DEPS variable>
+# deps_pinned_commit <DEPS variable> [repository] [revision], the checkout at the pinned tag by default
 deps_pinned_commit() {
-  git -C "$chromium_src" show "refs/tags/$version:DEPS" | sed -n "s/^ *'$1': '\([0-9a-f]*\)',\$/\1/p"
+  git -C "${2:-$chromium_src}" show "${3:-refs/tags/$version}:DEPS" | sed -n "s/^ *'$1': '\([0-9a-f]*\)',\$/\1/p"
 }
 
 frontend_pinned_commit() { deps_pinned_commit devtools_frontend_revision; }
@@ -63,6 +63,13 @@ require_clean_tree() {
 # range_patch_ids <range> [repository]
 range_patch_ids() {
   git -C "${2:-$chromium_src}" log --reverse -p --format='commit %H' "$1" | git patch-id --stable | cut -d' ' -f1
+}
+
+# format_series <range> <output directory>, in the series' repository
+format_series() {
+  git -c diff.noprefix=false -c diff.mnemonicPrefix=false -c diff.relative=false \
+    format-patch --quiet --zero-commit --no-signature --no-numbered --full-index \
+    --output-directory "$2" "$1"
 }
 
 # series_patch_ids [patch directory]
