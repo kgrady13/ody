@@ -239,6 +239,7 @@ public enum PasswordsImportResult: Int, Sendable {
     case tooLarge
     /// Over the engine's 3000 rows.
     case tooMany
+    /// No password store, or one that couldn't be read or written.
     case profileUnavailable
 }
 
