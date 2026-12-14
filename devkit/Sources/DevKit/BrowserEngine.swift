@@ -244,10 +244,8 @@ public enum PasswordsImportResult: Int, Sendable {
     case tooLarge
     /// Over the engine's 3000 rows.
     case tooMany
-    /// No password store, or one that couldn't be read or written.
+    /// No password store, or a Profile deleted under the sheet.
     case profileUnavailable
-    /// The store wrote some of the file's new logins and not the others.
-    case partlyImported
 }
 
 public enum ImportEvent: Sendable {
