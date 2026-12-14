@@ -14,21 +14,28 @@
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
+#include "base/functional/callback_helpers.h"
 #include "base/json/json_reader.h"
 #include "base/memory/raw_ptr.h"
+#include "base/memory/scoped_refptr.h"
 #include "base/path_service.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/bind_post_task.h"
+#include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
 #include "base/values.h"
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
+#include "chrome/browser/browser_process.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/importer/external_process_importer_host.h"
 #include "chrome/browser/importer/importer_progress_observer.h"
 #include "chrome/browser/importer/profile_writer.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/browser/webdata_services/web_data_service_factory.h"
+#include "chrome/common/importer/firefox_importer_utils.h"
+#include "components/autofill/core/browser/webdata/autofill_webdata_service.h"
 #include "components/bookmarks/browser/base_bookmark_model_observer.h"
 #include "components/bookmarks/browser/bookmark_model.h"
 #include "components/bookmarks/browser/bookmark_node.h"
@@ -43,9 +50,15 @@
 namespace ody {
 namespace {
 
+// ArcCore's text for the dialog its host raises when Firefox holds a source
+// profile's lock.
+constexpr char kFirefoxLocked[] =
+    "To finish importing, close all Firefox windows.";
+
 // ArcCore's catalogue rows for the sources Ody reads, in its order: its source
 // id, importer type, the app's bundle id and, for a Chromium-family browser,
-// its data folder in Application Support.
+// its data folder in Application Support. Safari and Firefox keep their
+// profiles their own way.
 struct Source {
   int id;
   user_data_importer::ImporterType type;
@@ -59,6 +72,7 @@ constexpr Source kSources[] = {
     {3, user_data_importer::TYPE_EDGE_CHROMIUM, "com.microsoft.edgemac",
      "Microsoft Edge"},
     {8, user_data_importer::TYPE_SAFARI, "com.apple.Safari", nullptr},
+    {9, user_data_importer::TYPE_FIREFOX, "org.mozilla.firefox", nullptr},
     {10, user_data_importer::TYPE_DIA, "company.thebrowser.dia",
      "Dia/User Data"},
 };
@@ -97,6 +111,49 @@ std::vector<ImportSourceProfile> SafariProfiles() {
     return {};
   }
   return {profile};
+}
+
+// As Chromium's DetectFirefoxProfiles, which ArcCore keeps: the profiles in
+// profiles.ini that Firefox 48 or later last ran, under its names for them.
+// The items are ArcCore's, here those whose file is there.
+std::vector<ImportSourceProfile> FirefoxProfiles() {
+  std::vector<ImportSourceProfile> profiles;
+  for (const FirefoxDetail& detail : GetFirefoxDetails(std::string())) {
+    int version = 0;
+    base::FilePath app_path;
+    if (detail.path.empty()) {
+      continue;
+    }
+    GetFirefoxVersionAndPathFromProfile(detail.path, &version, &app_path);
+    if (version < 48) {
+      continue;
+    }
+    ImportSourceProfile profile;
+    if (base::PathExists(detail.path.AppendASCII("places.sqlite"))) {
+      profile.supported_categories |=
+          kImportRecentHistory | kImportNotRecentHistory | kImportBookmarks;
+    }
+    if (base::PathExists(detail.path.AppendASCII("formhistory.sqlite"))) {
+      profile.supported_categories |= kImportAutofillFormData;
+    }
+    if (!profile.supported_categories) {
+      continue;
+    }
+    profile.name = base::UTF16ToUTF8(detail.name);
+    profile.type = user_data_importer::TYPE_FIREFOX;
+    profile.source_path = detail.path.value();
+    profiles.push_back(std::move(profile));
+  }
+  return profiles;
+}
+
+// The app folder Chromium's DetectFirefoxProfiles hands the importer, which
+// looks there for the default bookmarks to pass over.
+base::FilePath FirefoxAppPath(const base::FilePath& profile) {
+  int version = 0;
+  base::FilePath app_path;
+  GetFirefoxVersionAndPathFromProfile(profile, &version, &app_path);
+  return app_path;
 }
 
 std::vector<ImportSourceProfile> ChromiumProfiles(const Source& source) {
@@ -152,7 +209,14 @@ std::vector<ImportSourceProfile> SourceProfiles(int source_id) {
   if (source == std::end(kSources)) {
     return {};
   }
-  return source->folder ? ChromiumProfiles(*source) : SafariProfiles();
+  switch (source->type) {
+    case user_data_importer::TYPE_SAFARI:
+      return SafariProfiles();
+    case user_data_importer::TYPE_FIREFOX:
+      return FirefoxProfiles();
+    default:
+      return ChromiumProfiles(*source);
+  }
 }
 
 // Runs `done` with the profile's bookmark model once it has loaded, and owns
@@ -268,27 +332,26 @@ BookmarkTreeNode ToTreeNode(const bookmarks::BookmarkNode& node) {
   return result;
 }
 
-// Owns itself until the host, which deletes itself too, reports the end.
+// Owns itself from Start until the host, which deletes itself too, reports
+// the end. That can be inside Start.
 class Import : public importer::ImporterProgressObserver {
  public:
-  Import(Profile* profile,
-         user_data_importer::ImporterType source_type,
-         const std::string& source_path,
-         int categories,
-         ImportDelegate delegate)
+  Import(Profile* profile, int categories, ImportDelegate delegate)
       : history_(HistoryServiceFactory::GetForProfile(
             profile,
             ServiceAccessType::EXPLICIT_ACCESS)),
+        web_data_(WebDataServiceFactory::GetAutofillWebDataForProfile(
+            profile,
+            ServiceAccessType::EXPLICIT_ACCESS)),
         remaining_(categories),
-        delegate_(std::move(delegate)) {
-    user_data_importer::SourceProfile source;
-    source.importer_type = source_type;
-    source.source_path = base::FilePath(source_path);
-    source.services_supported = categories;
+        delegate_(std::move(delegate)) {}
+
+  void Start(const user_data_importer::SourceProfile& source,
+             Profile* profile) {
     auto* host = new ExternalProcessImporterHost;
     host->set_headless();
     host->set_observer(this);
-    host->StartImportSettings(source, profile, categories,
+    host->StartImportSettings(source, profile, remaining_,
                               new BookmarkFolderWriter(profile));
   }
 
@@ -305,27 +368,53 @@ class Import : public importer::ImporterProgressObserver {
 
   void ImportItemEnded(user_data_importer::ImportItem item) override {
     remaining_ &= ~item;
-    AfterHistoryWrites(base::BindOnce(
+    AfterWrites(base::BindOnce(
         [](std::function<void(int, const std::string&)> ended, int category,
            const std::string& error) { ended(category, error); },
         delegate_.category_ended, item, std::exchange(error_, {})));
   }
 
+  void ImportSourceLocked() override { locked_ = true; }
+
   void ImportEnded() override {
-    AfterHistoryWrites(base::BindOnce(
-        [](std::function<void(const std::string&)> ended,
-           const std::string& error) { ended(error); },
-        delegate_.ended,
-        std::string(remaining_ ? "The importer stopped before it finished."
-                               : "")));
+    std::string error;
+    if (locked_) {
+      // Ody's own: ArcCore's host hands its delegate a dialog, and the Arc app
+      // then shows nothing and imports nothing. Here every category asked for
+      // ends with the dialog's text, and so does the import, so the app can
+      // tell a running Firefox from a failure.
+      error = kFirefoxLocked;
+      const int asked = remaining_;
+      for (int category = 1; category <= asked; category <<= 1) {
+        if (asked & category) {
+          error_ = error;
+          ImportItemEnded(
+              static_cast<user_data_importer::ImportItem>(category));
+        }
+      }
+    } else if (remaining_) {
+      error = "The importer stopped before it finished.";
+    }
+    AfterWrites(base::BindOnce([](std::function<void(const std::string&)> ended,
+                                  const std::string& error) { ended(error); },
+                               delegate_.ended, std::move(error)));
     delete this;
   }
 
  private:
-  // The writer hands rows to the history sequence, which commits imported
-  // ones at once. A reply through that sequence comes after them, so the app
-  // can quit on it.
-  void AfterHistoryWrites(base::OnceClosure done) {
+  // The writer hands visits to the history sequence, which commits imported
+  // ones at once, and form entries to the web database's, which commits each
+  // write. A reply through both comes after them, so the app can quit on it.
+  void AfterWrites(base::OnceClosure done) {
+    if (web_data_) {
+      done = base::BindOnce(
+          [](scoped_refptr<base::SequencedTaskRunner> web_database,
+             base::OnceClosure done) {
+            web_database->PostTaskAndReply(FROM_HERE, base::DoNothing(),
+                                           std::move(done));
+          },
+          web_data_->GetDBTaskRunner(), std::move(done));
+    }
     history_->ScheduleDBTaskForUI(
         base::BindOnce([](base::OnceClosure done, history::HistoryBackend*,
                           history::URLDatabase*) { std::move(done).Run(); },
@@ -333,8 +422,10 @@ class Import : public importer::ImporterProgressObserver {
   }
 
   const raw_ptr<history::HistoryService> history_;
+  const scoped_refptr<autofill::AutofillWebDataService> web_data_;
   int remaining_;
   std::string error_;
+  bool locked_ = false;
   ImportDelegate delegate_;
 };
 
@@ -373,21 +464,40 @@ void ImportData(const std::string& profile_id,
     delegate.ended("Unknown import source.");
     return;
   }
-  LoadBrowserProfile(
-      profile_id,
-      base::BindOnce(
-          [](int source_type, const std::string& source_path, int categories,
-             ImportDelegate delegate, Profile* profile) {
-            if (!profile) {
-              delegate.ended("The profile is unavailable.");
-              return;
-            }
-            new Import(
-                profile,
-                static_cast<user_data_importer::ImporterType>(source_type),
-                source_path, categories, std::move(delegate));
-          },
-          source_type, source_path, categories, std::move(delegate)));
+  user_data_importer::SourceProfile source;
+  source.importer_type =
+      static_cast<user_data_importer::ImporterType>(source_type);
+  source.source_path = base::FilePath(source_path);
+  source.services_supported = categories;
+  // As Chromium's DetectFirefoxProfiles sets it, for the Firefox importer.
+  source.locale = g_browser_process->GetApplicationLocale();
+  auto start = base::BindOnce(
+      [](const std::string& profile_id,
+         user_data_importer::SourceProfile source, int categories,
+         ImportDelegate delegate, base::FilePath app_path) {
+        source.app_path = std::move(app_path);
+        LoadBrowserProfile(
+            profile_id,
+            base::BindOnce(
+                [](const user_data_importer::SourceProfile& source,
+                   int categories, ImportDelegate delegate, Profile* profile) {
+                  if (!profile) {
+                    delegate.ended("The profile is unavailable.");
+                    return;
+                  }
+                  (new Import(profile, categories, std::move(delegate)))
+                      ->Start(source, profile);
+                },
+                std::move(source), categories, std::move(delegate)));
+      },
+      profile_id, source, categories, std::move(delegate));
+  if (source.importer_type != user_data_importer::TYPE_FIREFOX) {
+    std::move(start).Run(base::FilePath());
+    return;
+  }
+  base::ThreadPool::PostTaskAndReplyWithResult(
+      FROM_HERE, {base::MayBlock()},
+      base::BindOnce(&FirefoxAppPath, source.source_path), std::move(start));
 }
 
 void GetImportedBookmarksTree(

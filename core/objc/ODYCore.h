@@ -462,8 +462,10 @@ typedef NS_ENUM(NSInteger, ODYDownloadState) {
 // ArcCore's import items, by the bits its importer takes. Chromium keeps 90
 // days of history, so the older item ends there.
 typedef NS_OPTIONS(NSInteger, ODYImportCategory) {
-  ODYImportCategoryBookmarks = 1 << 1,      // With favicons, except Safari's.
-  ODYImportCategoryRecentHistory = 1 << 9,  // The last 30 days.
+  ODYImportCategoryBookmarks = 1 << 1,  // With favicons, except Safari's.
+  // What Firefox remembers of form fields, as autocomplete suggestions.
+  ODYImportCategoryAutofillFormData = 1 << 6,
+  ODYImportCategoryRecentHistory = 1 << 9,      // The last 30 days.
   ODYImportCategoryNotRecentHistory = 1 << 10,  // What is older.
 };
 
