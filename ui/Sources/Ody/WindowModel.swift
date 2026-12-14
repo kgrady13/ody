@@ -3027,10 +3027,6 @@ final class WindowModel {
         }
     }
 
-    private func peeksFromLinks(in tabID: UUID) -> Bool {
-        store.peekFromPinnedTabs && state.keepsAddress(tabID)
-    }
-
     /// Arc's `navigationAction(for:to:)` for a pinned tab or a Favorite: in a split view its links navigate freely,
     /// as an unpinned tab's. Hosts, not origins: Arc peeks example.com → www.example.com and navigates an
     /// http → https change in place. The Peek setting is not asked, as in Arc: it only picks a Peek or a tab for
@@ -3639,15 +3635,15 @@ final class WindowModel {
         let background = disposition == .backgroundTab
         let asksSplit = disposition == .splitView
         let split = asksSplit && spaceID == selectedSpaceID
-        if !insidePeek, !inWindow,
-            disposition == .newWindow || (!background && !asksSplit && peeksFromLinks(in: openerID))
-        {
-            // As seen in Arc: no Peek for a link routed to another profile's Space; it loads there afresh.
-            guard let url, let destination = otherProfileSpace(for: url, from: spaceID) else {
-                return peek(page, from: openerID)
+        let fromKeptTab = !background && !asksSplit && state.keepsAddress(openerID)
+        if !insidePeek, !inWindow, disposition == .newWindow || fromKeptTab {
+            // As seen in Arc, with its Peek setting on or off: a link routed to another profile's Space is neither
+            // a Peek nor a tab here; it loads there afresh.
+            if let url, let destination = otherProfileSpace(for: url, from: spaceID) {
+                page.drop()
+                return openRoutedLink(url, in: destination)
             }
-            page.drop()
-            return openRoutedLink(url, in: destination)
+            if disposition == .newWindow || store.peekFromPinnedTabs { return peek(page, from: openerID) }
         }
         let tab = makeTab(url: url, opener: openerID)
         // As seen in Arc: the link's page on the right of the one it came from, focused, a pinned tab or Favorite
