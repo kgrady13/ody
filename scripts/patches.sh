@@ -29,9 +29,7 @@ export_series() (
   # Expanded now: the function's local is gone by the time the trap runs.
   # shellcheck disable=SC2064
   trap "rm -rf '$staging'" EXIT
-  git -c diff.noprefix=false -c diff.mnemonicPrefix=false -c diff.relative=false \
-    format-patch --quiet --zero-commit --no-signature --no-numbered --full-index \
-    --output-directory "$staging" "$base..$patch_branch"
+  format_series "$base..$patch_branch" "$staging"
   mkdir -p "$dir"
   rm -f "$dir"/*.patch
   shopt -s nullglob
