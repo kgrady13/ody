@@ -98,7 +98,10 @@ struct BrowserImportView: View {
         } else {
             ProgressView().frame(width: 580, height: 454)
                 .task {
+                    // As Arc's cards were seen: Chrome, Firefox, Safari, Dia, where the engine lists Safari before
+                    // Firefox. By importer type is LIKELY the rule: Edge and Brave weren't seen there.
                     let found = await engine.availableImportSources()
+                        .sorted { $0.browser.rawValue < $1.browser.rawValue }
                     sources = found
                     if found.isEmpty { step = .source }
                 }
