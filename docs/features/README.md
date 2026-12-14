@@ -450,8 +450,8 @@ Sources: Arc [2023][arc23], [2024–2026][arc24], [feature FAQ][arc-faq].
 | Feature | Arc | Ody |
 | --- | :---: | :---: |
 | Manually check for browser updates | ✅ | ☐ |
-| Automatic browser updates | ✅ | ☐ |
-| Update-available prompt and restart workflow | ✅ | The sidebar banner, with no updater behind it yet |
+| Automatic browser updates | ✅ | A packaged build checks its feed, downloads and installs on quit; no unattended restart |
+| Update-available prompt and restart workflow | ✅ | The sidebar banner and its restart; no Update Complete banner |
 | Warn before quitting | ✅ | ✅ |
 | Browser sound-effects switch | ✅ | ☐ |
 | Tab-reordering haptic-feedback switch | ✅ | ✅ |
@@ -471,8 +471,15 @@ and opening Chromium settings. Physical trackpad feedback remains unverified.
 [Advanced settings verification](https://github.com/odybrowser/ody/pull/150)
 
 The new version banner opens on hover into a card with Automatic Updates and
-Restart and Update. Until there is an updater it appears only from View ▸ Developer ▸
-Simulate Software Update, and its restart relaunches the app. [Update banner](https://github.com/odybrowser/ody/pull/216)
+Restart and Update. View ▸ Developer ▸ Simulate Software Update shows it in any
+build, and its restart then only relaunches the app. [Update banner](https://github.com/odybrowser/ody/pull/216)
+
+A packaged build with an update key runs Sparkle 2 as Arc does: it checks its
+feed at launch and every eight hours, downloads a newer build without asking and
+shows the banner once the update is staged. Restart and Update installs it and
+relaunches, and quitting installs it too. Checked with two test-signed builds
+and a local feed, on the stub and on the live engine; no feed is published yet.
+The Automatic Updates box changes nothing yet. [Updater](https://github.com/odybrowser/ody/pull/268)
 
 Sources: native Arc General/Advanced settings, [updates][arc-updates],
 [2022][arc22], [2023][arc23], [2024–2026][arc24].

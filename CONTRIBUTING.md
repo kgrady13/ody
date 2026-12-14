@@ -65,9 +65,44 @@ under System Settings ▸ Privacy & Security.
 
 Ody keeps the key for cookies and saved passwords in the login keychain as
 `Ody Safe Storage`. An ad-hoc signed build is new to that item each time, so
-the first launch of each build asks for your login keychain password. Builds
+the first launch of each build asks for your login keychain password, an
+update included. Builds
 before this one used a fixed key and no keychain item. Their cookies and saved
 passwords can't be read, so sites sign you out once.
+
+### Updates
+
+A packaged build can update itself through [Sparkle](https://sparkle-project.org),
+as Arc does. It needs the public half of an EdDSA key at packaging time:
+
+```sh
+ODY_UPDATE_PUBLIC_KEY=<public key> scripts/package.sh 0.2.0
+```
+
+Such a build checks `https://odybrowser.com/updates.xml` at launch and every
+eight hours, downloads a newer build in the background and then shows the new
+version banner. **Restart and Update** installs it and relaunches; quitting
+installs it too. A build packaged without the key has no updater, and neither
+has a `scripts/run.sh` build.
+
+With the key, `package.sh` also writes the update that brings other builds to
+this one: `.build/dist/Ody-0.2.0-<build>.zip` and its feed,
+`.build/dist/updates.xml`, which expects the archive on the GitHub release
+`v0.2.0`. The archive is signed with the private key from the login keychain,
+or from the file named by `ODY_UPDATE_KEY_FILE`. A build is newer when its
+build number is higher: the commit count, or the script's second argument.
+
+Sparkle's `generate_keys`, in `.build/swift/artifacts/sparkle/Sparkle/bin`
+after a build, creates the key, keeps its private half in the login keychain
+and prints the public one. The private half never goes into the repository.
+
+Sparkle installs an update when the running build's key verifies the archive,
+so ad-hoc signed builds update each other. To try it, package two builds with
+`ODY_UPDATE_FEED_URL` set to a local server's address, change the archive's
+address in the newer build's `updates.xml` to that server and serve both files.
+The relaunched build opens your own profile and keychain item, so try it in a
+copy with another bundle identifier and an `ODY_DATA_DIRECTORY` under
+`LSEnvironment`, signed again.
 
 ## Upgrading from Oa
 
