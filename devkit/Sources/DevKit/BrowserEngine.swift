@@ -246,6 +246,8 @@ public enum PasswordsImportResult: Int, Sendable {
     case tooMany
     /// No password store, or one that couldn't be read or written.
     case profileUnavailable
+    /// The store wrote some of the file's new logins and not the others.
+    case partlyImported
 }
 
 public enum ImportEvent: Sendable {
