@@ -3,8 +3,9 @@
 Settings → Links has two independent switches, both on by default. With
 Shift-click Peek off, Ody honors Chromium’s request for a new browser window.
 That fallback is Ody’s choice.
-Turning off automatic Peek for Favorites and Pinned tabs lets ordinary links
-navigate those tabs in place and lets links requesting a new tab open one.
+Turning off automatic Peek for Favorites and Pinned tabs makes every link that
+would have opened a Peek open a new tab instead, as in Arc: the switch picks a
+Peek or a tab for the page, and the pinned tab keeps its address either way.
 Both switches apply across windows and profiles. The pane's other controls are
 [Little Ody](../little-ody/README.md)'s.
 
