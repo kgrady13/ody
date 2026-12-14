@@ -80,7 +80,8 @@ colours are Ody's own.
 **Pick the browser.** As in Arc, Ody lists a browser when its app is
 installed on this Mac. Picking one opens its profiles under it with the
 first one ticked. Tick another to import that one instead: an import
-takes one profile. Arc is always listed and has
+takes one profile. A browser with one profile opens no list, as in Arc,
+and its card is the choice. Arc is always listed and has
 [its own steps](#import-from-arc).
 
 **Pick the destination.** Choose an existing Ody profile or **Create a
@@ -236,6 +237,72 @@ Ody's own with the passwords file:
   and **Maybe Later** wait for it. Arc wasn't observed in these cases.
 - The toast is Ody's own window toast, tinted by the Space like the
   others. Arc's was seen in one Space only.
+
+## Import from Firefox
+
+Choose **Ody ▸ Import from Another Browser…** and pick Firefox. The
+sheets and steps are Arc's, as for
+[Chrome](#import-from-chrome-brave-edge-or-dia). Ody brings a Firefox
+profile's browsing history, its bookmarks and what you typed into forms.
+
+**Quit Firefox.** While Firefox is open, the sheet says "Quit Firefox to
+continue importing" and **Next** stays off. Quit Firefox and the line
+goes. As in Arc, Ody looks only on this step.
+
+**Pick the profile.** Ody lists the profiles in Firefox's `profiles.ini`
+that Firefox 48 or later has used and that hold history, bookmarks or
+form entries. As in Arc, a row reads "Profile (default release)":
+Firefox's name for the profile with its dashes as spaces. A new Firefox
+keeps its data in `default-release` and leaves a second, empty profile
+named `default`, which isn't listed. With one profile to list there is
+no list, as in Arc.
+
+**Pick the destination and the bookmarks** as for Chrome. As in Arc, the
+list shows Firefox's toolbar as "Bookmarks Bar", the Bookmarks Menu's own
+bookmarks and folders beside it, and the unfiled ones as "Other
+Bookmarks". Your choice becomes a pinned folder named **Imported From
+Firefox**, with the icons Firefox had for the bookmarks. Mobile
+bookmarks, tags and separators aren't read.
+
+**History** is every visit from the last 90 days that came from a link,
+from typing or from a bookmark, one entry per visit. Redirects and
+downloads are left out, and so are Firefox's own pages such as
+`about:config`.
+
+**What you typed into forms** comes back as the suggestions under a form
+field of the same name, as Chromium's autocomplete. Firefox's search bar
+history isn't brought.
+
+**Keywords.** A bookmark with a keyword also becomes a
+[Site Search](../command-bar/README.md#site-search) under that keyword,
+as in Arc. A bookmark whose keyword posts a form is left out altogether.
+
+The sheet then closes. As in Arc, no passwords sheet and no toast
+follow. Passwords, cookies, extensions, open tabs and the home page stay
+in Firefox.
+
+**If Firefox is opened after the first sheet**, it holds its profile and
+the import can't read it. As in Arc, the import then brings nothing and
+says nothing: the bookmark list comes up empty. The history is kept for
+later. Quit Firefox, then choose **Retry unfinished history…** on the
+first sheet. That brings the history only. To get the bookmarks and form
+entries too, choose **Remove from List** there instead and import again.
+
+A site search and a bookmark's icon are written a few seconds after the
+import. If you quit Ody right after it, they can be lost.
+
+Ody's own here:
+
+- **The retry link.** Arc keeps nothing of an import that Firefox's lock
+  stopped.
+- **No bookmark starts ticked.** Arc ticked the one bookmark that the
+  imported history had visits for. Its rule isn't known, so Ody ticks
+  none, as for the other browsers.
+- **The card.** It shows Firefox's app icon on Arc's pink, where Arc
+  draws the logo alone. Arc's cards were seen in the order Chrome,
+  Firefox, Safari, Dia. Where Edge and Brave go among them is Ody's
+  guess: after Safari.
+- As on the other import sheets, the light colours are Ody's.
 
 ## Import from Arc
 
