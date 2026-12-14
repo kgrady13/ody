@@ -9,43 +9,100 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/bundle.sh"
 case "${1:-}" in
   -h|--help|'')
     cat <<'HELP'
-Usage: scripts/package.sh <version>
+Usage: scripts/package.sh <version> [build]
 
 Build the Swift app for release, assemble Ody.app around the Chromium build and write
-.build/dist/Ody-<version>.dmg. The version is Ody's own, such as 0.1.0; the build number is the commit count.
+.build/dist/Ody-<version>.dmg. The version is Ody's own, such as 0.1.0. The build number is what an update is
+compared by; it is the commit count unless given.
 The image is ad-hoc signed, so another Mac opens it only after Open Anyway in Privacy & Security settings.
+
+With an update key the build checks the feed for newer builds, and the update that brings other builds to this one
+is written too: .build/dist/Ody-<version>-<build>.zip and its feed, .build/dist/updates.xml.
+
+Environment:
+  ODY_UPDATE_PUBLIC_KEY  The public EdDSA key updates are verified with. Without one the build has no updater.
+  ODY_UPDATE_KEY_FILE    The private key's file, to sign the update with. Default: the key in the login keychain.
+  ODY_UPDATE_FEED_URL    The feed the build checks. Default: https://odybrowser.com/updates.xml
 HELP
     exit 0
     ;;
 esac
-[[ $# -eq 1 ]] || die "too many arguments; use --help"
+[[ $# -le 2 ]] || die "too many arguments; use --help"
 app_version="$1"
 [[ "$app_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "the version must look like 0.1.0"
+build_number="${2:-$(git -C "$repo_root" rev-list --count HEAD)}"
+[[ "$build_number" =~ ^[0-9]+$ ]] || die "the build must be a number"
 [[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 ]] || die "this setup currently supports Apple silicon Macs"
 
 output="$repo_root/.build/dist"
 stage="$output/Ody"
 bundle="$stage/Ody.app"
 image="$output/Ody-$app_version.dmg"
+# As Arc's feed at releases.arc.net/updates.xml and its Arc-<version>-<build>.zip archives.
+public_key="${ODY_UPDATE_PUBLIC_KEY:-}"
+feed_url="${ODY_UPDATE_FEED_URL:-https://odybrowser.com/updates.xml}"
+archive="$output/Ody-$app_version-$build_number.zip"
+feed="$output/updates.xml"
 
 log "building the app"
 executable="$(build_app release)"
-rm -rf "$stage" "$image" "$output/plain.dmg"
+rm -rf "$stage" "$image" "$output/plain.dmg" "$archive" "$feed"
 mkdir -p "$stage"
 assemble_live_bundle "$executable" "$bundle"
 finish_bundle "$executable" "$bundle"
-plutil -replace CFBundleShortVersionString -string "$app_version" "$bundle/Contents/Info.plist"
-plutil -replace CFBundleVersion -string "$(git -C "$repo_root" rev-list --count HEAD)" "$bundle/Contents/Info.plist"
+plist="$bundle/Contents/Info.plist"
+plutil -replace CFBundleShortVersionString -string "$app_version" "$plist"
+plutil -replace CFBundleVersion -string "$build_number" "$plist"
+if [[ -n "$public_key" ]]; then
+  # Arc's updater keys and values: Sparkle checks every eight hours and downloads what it finds without asking.
+  plutil -replace SUFeedURL -string "$feed_url" "$plist"
+  plutil -replace SUPublicEDKey -string "$public_key" "$plist"
+  plutil -replace SUEnableAutomaticChecks -bool true "$plist"
+  plutil -replace SUAutomaticallyUpdate -bool true "$plist"
+  plutil -replace SUScheduledCheckInterval -integer 28800 "$plist"
+else
+  log "no ODY_UPDATE_PUBLIC_KEY: this build will not update itself"
+fi
 
 # Inside out, in the order of Chromium's sign_chrome.py: the build's linker signatures alone fail strict verification.
-sign() { codesign --force --sign - "$@"; }
+# Sparkle's parts go in the order its documentation signs them.
 log "signing"
 versioned="$bundle/Contents/Frameworks/Chromium Framework.framework/Versions/$version"
 for code in "$versioned"/Libraries/*.dylib "$versioned"/Helpers/*; do
   sign "$code"
 done
 sign "$bundle/Contents/Frameworks/Chromium Framework.framework"
+sparkle="$bundle/Contents/Frameworks/Sparkle.framework"
+sign "$sparkle/Versions/B/XPCServices/Installer.xpc"
+sign --preserve-metadata=entitlements "$sparkle/Versions/B/XPCServices/Downloader.xpc"
+sign "$sparkle/Versions/B/Autoupdate"
+sign "$sparkle/Versions/B/Updater.app"
+sign "$sparkle"
 sign "$bundle"
+
+if [[ -n "$public_key" ]]; then
+  log "writing $archive and $feed"
+  ditto -c -k --sequesterRsrc --keepParent "$bundle" "$archive"
+  # Prints the enclosure's sparkle:edSignature and length attributes.
+  signature="$("$repo_root/.build/swift/artifacts/sparkle/Sparkle/bin/sign_update" \
+    ${ODY_UPDATE_KEY_FILE:+--ed-key-file "$ODY_UPDATE_KEY_FILE"} "$archive")"
+  cat > "$feed" <<FEED
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+    <channel>
+        <title>New Version Available</title>
+        <item>
+            <title>New Version Available</title>
+            <pubDate>$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")</pubDate>
+            <sparkle:version>$build_number</sparkle:version>
+            <sparkle:shortVersionString>$app_version ($build_number)</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/odybrowser/ody/releases/download/v$app_version/$(basename "$archive")" $signature type="application/octet-stream"/>
+        </item>
+    </channel>
+</rss>
+FEED
+fi
 
 # hdiutil create -srcfolder mounts its volume where Finder and Spotlight see it, and fails when the volume is still
 # busy at unmount. hdiutil makehybrid needs no mount but adds Finder information that breaks the signature.
