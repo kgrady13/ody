@@ -15,7 +15,6 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
         engine: engine, store: store, openSettings: { [weak self] in self?.openSettings($0, in: $1) },
         openHelp: { [weak self] in self?.openHelp($0) }, createProfile: { [weak self] in self?.createProfile() },
         frontProfile: { [weak self] in self?.frontWindows.first?.space?.profileID })
-    private lazy var about = AboutWindow(chromiumVersion: engine.chromiumVersion) { [weak self] in self?.openHelp($0) }
     private var globalHotkey: GlobalHotkeyManager?
     private let softwareUpdate = SoftwareUpdate(client: .disabled) { ApplicationDelegate.relaunch() }
     private let spaceNamesWithMissingProfiles: [String]
@@ -351,7 +350,26 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
         }
     }
 
-    @objc func showAbout(_ sender: Any?) { about.makeKeyAndOrderFront(nil) }
+    /// AppKit's About panel with the engine's line under the version, as Arc's window words it. The line naming Arc
+    /// and Dia in place of a copyright is Ody's own.
+    @objc func showAbout(_ sender: Any?) {
+        let info = Bundle.main.infoDictionary ?? [:]
+        var version =
+            "\(info["CFBundleShortVersionString"] as? String ?? "") (\(info["CFBundleVersion"] as? String ?? ""))"
+        if let chromium = engine.chromiumVersion { version += "\nChromium Engine Version \(chromium)" }
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationVersion: version, .version: "",
+            .credits: NSAttributedString(
+                string: "Inspired by Arc and Dia from The Browser Company.",
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.labelColor,
+                    .paragraphStyle: paragraph,
+                ]),
+            NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "",
+        ])
+    }
     @objc func showSettings(_ sender: Any?) { settings.showWindow(nil) }
     func showSettingsPane(_ pane: SettingsPane, showAirTrafficControl: Bool = false) {
         settings.showPane(pane, showAirTrafficControl: showAirTrafficControl)
