@@ -280,6 +280,15 @@ final class ChromiumBrowserContext: BrowserContext {
         profile()?.clearBookmarks()
     }
 
+    func importPasswords(from file: URL) async -> PasswordsImportResult {
+        guard let profile = profile() else { return .profileUnavailable }
+        return await withCheckedContinuation { continuation in
+            profile.importPasswords(file.path) {
+                continuation.resume(returning: PasswordsImportResult(rawValue: $0) ?? .unreadable)
+            }
+        }
+    }
+
     func history(matching text: String, maxResults: Int) async -> [HistoryEntry] {
         guard let profile = profile() else { return [] }
         return await withCheckedContinuation { continuation in

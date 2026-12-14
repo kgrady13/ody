@@ -231,6 +231,7 @@ import AppKit
     /// `ODYBookmarkTreeNode`s, which Swift can't check against `CoreBookmarkTreeNode`.
     @objc(getImportedBookmarksTree:) func importedBookmarksTree(_ completion: @escaping ([NSObject]) -> Void)
     func clearBookmarks()
+    @objc(importPasswords:completion:) func importPasswords(_ path: String, completion: @escaping (Int) -> Void)
     /// `ODYHistoryEntry`s, which Swift can't check against `CoreHistoryEntry`.
     @objc(queryHistoryWithSearchText:maxResults:completion:)
     func queryHistory(searchText: String, maxResults: Int, completion: @escaping ([NSObject]) -> Void)
