@@ -162,6 +162,7 @@ extension PasswordsImportResult {
         case .tooLarge: "That file is over 1000 KB"
         case .tooMany: "That file has over 3000 passwords"
         case .profileUnavailable: "This Profile can’t take passwords"
+        case .partlyImported: "Some passwords couldn’t be saved"
         }
     }
 }
