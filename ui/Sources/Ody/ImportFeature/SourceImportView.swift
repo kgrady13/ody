@@ -26,6 +26,8 @@ enum ImportColor {
     static let listAccent = Color(nsColor: NSColor(srgbRed: 0.192, green: 0.22, blue: 0.988, alpha: 1))
     /// Arc's flat tile behind Dia's icon, where the other browsers get a tint of their own icon.
     static let diaTile = Color(nsColor: NSColor(srgbRed: 0.173, green: 0.475, blue: 0.894, alpha: 1))
+    /// Arc's tile behind Firefox's icon, by its mean: Arc's is a shade lighter at the top than at the bottom.
+    static let firefoxTile = Color(nsColor: NSColor(srgbRed: 0.949, green: 0.639, blue: 0.792, alpha: 1))
     /// The passwords sheet's words, white in Arc's.
     static let title = dynamic(0x212429, 0xFFFFFF)
     /// Arc's `AuthFlow` colours for the passwords target, with the light and dark its asset catalogue gives.
@@ -147,7 +149,7 @@ struct ImportSourceStep: View {
                     }
                 }
                 .font(.system(size: 16)).lineSpacing(4).foregroundStyle(ImportColor.body)
-                .frame(width: 250, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                .frame(width: 258, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                 if hasUnfinishedHistory {
                     Button("Retry unfinished history…", action: showUnfinishedHistory).buttonStyle(.link)
                 }
@@ -221,10 +223,10 @@ struct ImportSourceStep: View {
                 Text(name.uppercased()).font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(ImportColor.cardText).frame(maxWidth: .infinity)
                 ZStack {
-                    if case .source(let source) = value, source.browser == .dia {
-                        ImportColor.diaTile
-                    } else {
-                        Color(nsColor: icon?.averageColor ?? .gray).opacity(0.55)
+                    switch value {
+                    case .source(let source) where source.browser == .dia: ImportColor.diaTile
+                    case .source(let source) where source.browser == .firefox: ImportColor.firefoxTile
+                    default: Color(nsColor: icon?.averageColor ?? .gray).opacity(0.55)
                     }
                     if let icon { Image(nsImage: icon).resizable().frame(width: 24, height: 24) }
                 }
