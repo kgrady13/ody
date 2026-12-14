@@ -98,10 +98,15 @@ final class SettingsWindowController: NSWindowController {
         guard let window else { return }
         DialogSheet.present(on: window) { dismiss in
             DeleteProfileDialog(profileName: profile.name) { [engine, store, state, frontProfile] in
+                // Ody's own: the sheet stays and says why while the engine imports history into the profile.
+                guard !store.importHistory.running.contains(profile.id) else {
+                    return "Ody is importing into this Profile. Delete it once the import is done."
+                }
                 dismiss()
-                guard store.deleteProfile(profile.id, from: engine) else { return }
+                guard store.deleteProfile(profile.id, from: engine) else { return nil }
                 state.reload()
                 state.currentProfileID = frontProfile() ?? SidebarProfile.defaultID
+                return nil
             } cancel: {
                 dismiss()
             }
