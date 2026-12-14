@@ -144,6 +144,17 @@ extension SourceImport.Result {
         return await importing(job: job, store: store, engine: engine)
     }
 
+    /// Ody's own: none for a Profile deleted in another window under the sheet, which the engine would make anew.
+    @MainActor
+    func importingPasswords(
+        from file: URL, store: SidebarStore, engine: any BrowserApplication
+    ) async -> PasswordsImportResult {
+        guard store.canImport, store.importDestinations(in: engine).contains(where: { $0.id == destination }) else {
+            return .profileUnavailable
+        }
+        return await engine.browserContext(id: destination).importPasswords(from: file)
+    }
+
     /// As Arc: the ticked bookmarks in a pinned folder at the top of the Space, titled as the engine's folder. They
     /// get the icons the import brought.
     /// False when no Space of the destination is left to hold them: other windows stay usable under the picker.
