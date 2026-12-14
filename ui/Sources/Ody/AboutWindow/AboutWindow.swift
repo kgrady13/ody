@@ -1,7 +1,7 @@
 import AppKit
 
 /// As Arc's `AboutWindow`: a panel of its own in the shape of AppKit's About panel, 360 pt wide with 11 pt text, as
-/// measured on Arc. The line for the engine is left out on the stub, which is Ody's own.
+/// measured on Arc. Ody's own: no engine line on the stub, no copyright line, and a paragraph naming Arc and Dia.
 @MainActor
 final class AboutWindow: NSPanel, NSTextViewDelegate {
     private static let width: CGFloat = 360
@@ -64,7 +64,8 @@ final class AboutWindow: NSPanel, NSTextViewDelegate {
         let phrase = "open source software"
         let text = NSMutableAttributedString(
             string: "\(name) is made possible by the Chromium open source project, Chromium's \(phrase), "
-                + "as well as other \(phrase).",
+                + "as well as other \(phrase).\n\n"
+                + "\(name) is inspired by Arc and Dia from The Browser Company, and is not affiliated with them.",
             attributes: [
                 .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor,
                 .paragraphStyle: paragraph,
