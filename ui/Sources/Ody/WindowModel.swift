@@ -3033,9 +3033,10 @@ final class WindowModel {
 
     /// Arc's `navigationAction(for:to:)` for a pinned tab or a Favorite: in a split view its links navigate freely,
     /// as an unpinned tab's. Hosts, not origins: Arc peeks example.com → www.example.com and navigates an
-    /// http → https change in place.
+    /// http → https change in place. The Peek setting is not asked, as in Arc: it only picks a Peek or a tab for
+    /// the page a link turned away opens.
     private func navigationPolicy(for tabID: UUID, to target: URL) -> NavigationPolicy {
-        guard peeksFromLinks(in: tabID), state.splitViewID(containing: tabID) == nil, let page = pages[tabID],
+        guard state.keepsAddress(tabID), state.splitViewID(containing: tabID) == nil, let page = pages[tabID],
             let saved = state.tree.tab(tabID)?.url
         else { return .navigate }
         updateURLLock(of: page, for: tabID)
