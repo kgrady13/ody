@@ -58,23 +58,34 @@ final class ImportHistory {
         guard !jobs.isEmpty else { return try sidebar() }
         var staged = jobs
         for index in staged.indices { staged[index].awaitingSpace = firstSpace }
-        try save(pending + staged)
+        let kept = kept(besides: jobs)
+        try save(kept + staged)
         defer {
             needsSave = true
             flush()
         }
         try sidebar()
-        pending += jobs
+        pending = kept + jobs
     }
 
-    /// For an import that leaves the sidebar as it is. Ody's own: it takes the place of what an earlier import of the
-    /// same browser profile into the same destination still owed, which a retry would then bring a second time.
+    /// For an import that leaves the sidebar as it is.
     func add(_ job: Job) throws {
-        let kept =
-            job.profile == nil
-            ? pending : pending.filter { $0.profile != job.profile || $0.destination != job.destination }
+        let kept = kept(besides: [job])
         try save(kept + [job])
         pending = kept + [job]
+    }
+
+    /// Ody's own: a new import of a browser profile into a destination takes the place of what an earlier one of the
+    /// same two still owed, which a retry would then bring a second time. The profile is told by its browser and
+    /// folder: its name and what it holds can change between the two.
+    private func kept(besides jobs: [Job]) -> [Job] {
+        pending.filter { old in
+            !jobs.contains { new in
+                guard let earlier = old.profile, let later = new.profile else { return false }
+                return earlier.browser == later.browser && earlier.path == later.path
+                    && old.destination == new.destination
+            }
+        }
     }
 
     /// Has the engine import `categories` into `destination` and returns those that ended without an error, and
