@@ -3614,8 +3614,10 @@ final class WindowModel {
         }
         guard let spaceID = spaceToShow(openerID) else { return page.drop() }
         let background = disposition == .backgroundTab
-        let split = disposition == .splitView && spaceID == selectedSpaceID
-        if !insidePeek, !inWindow, disposition == .newWindow || (!background && !split && peeksFromLinks(in: openerID))
+        let asksSplit = disposition == .splitView
+        let split = asksSplit && spaceID == selectedSpaceID
+        if !insidePeek, !inWindow,
+            disposition == .newWindow || (!background && !asksSplit && peeksFromLinks(in: openerID))
         {
             // As seen in Arc: no Peek for a link routed to another profile's Space; it loads there afresh.
             guard let url, let destination = otherProfileSpace(for: url, from: spaceID) else {
