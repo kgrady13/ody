@@ -372,9 +372,13 @@ retries and keeps everything already imported.
 The importer works on a private copy of Arc’s history file and removes it
 when it finishes. As Arc’s importer does, it copies that file alone,
 without the journal beside it. A copy taken at the moment Arc writes can
-miss its latest visits or fail to read, so quitting Arc first is safest. It
-reads the visits oldest first, as Arc’s does: every visit keeps its time,
-but a page new to Ody takes the oldest of them as its last-visited time.
+come up short or empty, and Ody, as Arc, reports no error for that and
+offers no retry, so quitting Arc first is safest.
+
+As Arc’s importer, it reads the last 30 days first and then what is older,
+each in the order the file holds the visits, which is usually oldest first.
+Every visit keeps its time, but a page new to Ody takes its last-visited
+time from the first of its visits read.
 
 Passwords, extensions, cookies and active sign-ins stay in Arc.
 Sign in again in new profiles.
