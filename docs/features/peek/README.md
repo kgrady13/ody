@@ -45,6 +45,14 @@ page leaves is its tab's saved one, where Arc's page state starts, so a page
 that comes up already on a sign-in page is unlocked. The registrable domain
 comes from the DomainParser package at the version Arc bundles.
 
+An address given to the tab in the command bar is judged by the same rules, as
+Arc's `navigateWindowContent` does: from a locked pinned tab or Favorite, one
+on another host opens an ordinary tab at the top of the Space and leaves the
+pinned tab where it is; one on the tab's host, on its saved host, a known
+sign-in address, or any address while the page is unlocked loads in place. A
+search goes the same way, which is unverified in Arc. The new tab opens in the
+Space in front; Arc also asks its routes there.
+
 Script navigations without a
 gesture peek too, as Arc's do; a server redirect to another host follows in
 place, since the decision is made once at the start. Form submissions, client
