@@ -216,6 +216,9 @@ base::expected<void, std::string> SafariImporter::ImportHistory(
   if (cancelled()) {
     return base::ok();
   }
+  if (!statement.Succeeded()) {
+    return base::unexpected("Unable to read Safari history database.");
+  }
   // As ArcCore: an address that does not parse fails the item only when no
   // visit came.
   if (rows.empty() && skipped) {
