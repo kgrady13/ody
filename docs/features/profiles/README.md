@@ -215,13 +215,12 @@ Imports from the other browsers end with no toast, as in Arc.
 
 Ody's own here: Arc reads Safari's history file in place. Arc brought
 visits older than 90 days too; Ody's engine keeps 90 days, as Chromium
-does. A history file that stops reading part-way brings no history; by
-its code, Arc's engine keeps the visits it read. What Arc's
-**Restart Arc** does wasn't observed, so the relaunch is Ody's. The
-drawing of System Settings stands in for Arc's screenshot, and so does
-the drawing of Safari under **How do I find this?**. The one-second check
-is Ody's interval; Arc's isn't known. Arc has no retry for history. And
-as on the other import sheets, the light colours are Ody's.
+does. What Arc's **Restart Arc** does wasn't observed, so the relaunch
+is Ody's. The drawing of System Settings stands in for Arc's screenshot,
+and so does the drawing of Safari under **How do I find this?**. The
+one-second check is Ody's interval; Arc's isn't known. Arc has no retry
+for history. And as on the other import sheets, the light colours are
+Ody's.
 
 Ody's own with the passwords file:
 
@@ -279,15 +278,22 @@ bookmarks, tags and separators aren't read.
 **History** is every visit from the last 90 days that came from a link,
 from typing or from a bookmark, one entry per visit. Redirects and
 downloads are left out, and so are Firefox's own pages such as
-`about:config`.
+`about:config`. By its code, Arc's engine reads Firefox's database file
+alone, and so does Ody's: after Firefox crashed, what it wrote last can
+be missing.
 
 **What you typed into forms** comes back as the suggestions under a form
 field of the same name, as Chromium's autocomplete. Firefox's search bar
 history isn't brought.
 
-**Keywords.** A bookmark with a keyword also becomes a
-[Site Search](../command-bar/README.md#site-search) under that keyword,
-as in Arc. Ody leaves out a bookmark whose keyword posts a form.
+**Keywords.** As in Arc, a bookmark with a keyword stored on the
+bookmark itself also becomes a
+[Site Search](../command-bar/README.md#site-search) under that keyword.
+Firefox now keeps a keyword, and what it posts, with the page, where
+Chromium's importer and Arc's engine don't look. So from a profile
+Firefox itself made no site search comes, and a bookmark whose keyword
+posts a form comes as a plain bookmark. That is read from the engine's
+code; Arc wasn't tried on such a profile.
 
 The sheet then closes. As in Arc, no passwords sheet and no toast
 follow. Passwords, cookies, extensions, open tabs and the home page stay
@@ -308,13 +314,6 @@ Ody's own here:
 
 - **The retry link.** Arc keeps nothing of an import that Firefox's lock
   stopped.
-- **Keywords are read where Firefox keeps them.** Firefox stores a
-  keyword, and what it posts, with the page. Chromium's importer and
-  Arc's engine look for it on the bookmark, where Firefox no longer
-  writes it, so from a profile Firefox itself made they bring no site
-  search, and a bookmark whose keyword posts a form comes as a plain
-  bookmark where Ody leaves it out. That is read from the engine's code;
-  Arc wasn't tried on such a profile.
 - **History ends at 90 days.** Arc brought older visits too.
 - **A profile with nothing to bring isn't listed.** Arc lists every
   profile that Firefox 48 or later has used.
@@ -370,12 +369,12 @@ profile destinations and retries only the parts that did not finish. It
 leaves Spaces and Favorites alone. **Remove from List** forgets those
 retries and keeps everything already imported.
 
-The importer works on a private copy of Arc’s history and removes it when
-it finishes. Unlike Arc, Ody copies the journal beside the database too, so
-a profile Arc is using or left mid-write still reads correctly. It refuses
-a copy taken while Arc was writing; quit Arc and retry. Also unlike Arc,
-Ody reads the newest visits first, so a page’s last-visited time is its
-latest visit.
+The importer works on a private copy of Arc’s history file and removes it
+when it finishes. As Arc’s importer does, it copies that file alone,
+without the journal beside it. A copy taken at the moment Arc writes can
+miss its latest visits or fail to read, so quitting Arc first is safest. It
+reads the visits oldest first, as Arc’s does: every visit keeps its time,
+but a page new to Ody takes the oldest of them as its last-visited time.
 
 Passwords, extensions, cookies and active sign-ins stay in Arc.
 Sign in again in new profiles.
