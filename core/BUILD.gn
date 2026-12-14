@@ -29,6 +29,7 @@ source_set("ody") {
     "browser/history_impl.mm",
     "browser/image_handle.h",
     "browser/importer_impl.mm",
+    "browser/passwords_import.cc",
 
     "browser/page_impl.h",
     "browser/page_impl.mm",
@@ -130,6 +131,8 @@ source_set("ody") {
     "//components/keep_alive_registry",
     "//components/omnibox/browser",
     "//components/omnibox/common",
+    "//components/password_manager/core/browser/import:importer",
+    "//components/password_manager/core/browser/ui",
     "//components/os_crypt/common:keychain_password_mac",
     "//components/permissions",
     "//components/search_engines",

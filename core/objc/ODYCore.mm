@@ -2447,6 +2447,20 @@ class BrowserObserverBridge : public ody::Browser::Observer {
   }
 }
 
+- (void)importPasswords:(NSString*)path
+             completion:(void (^)(ODYPasswordsImportResult))completion {
+  void (^handler)(ODYPasswordsImportResult) = [completion copy];
+  if (_type != ody::BrowserContextType::kNormal) {
+    handler(ODYPasswordsImportResultProfileUnavailable);
+    return;
+  }
+  ody::ImportPasswords(_identifier.UTF8String ?: "",
+                       base::SysNSStringToUTF8(path),
+                       [handler](ody::PasswordsImportResult result) {
+                         handler(static_cast<ODYPasswordsImportResult>(result));
+                       });
+}
+
 - (void)queryHistoryWithSearchText:(NSString*)searchText
                         maxResults:(NSInteger)maxResults
                         completion:

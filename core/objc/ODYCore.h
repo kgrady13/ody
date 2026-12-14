@@ -467,6 +467,20 @@ typedef NS_OPTIONS(NSInteger, ODYImportCategory) {
   ODYImportCategoryNotRecentHistory = 1 << 10,  // What is older.
 };
 
+// How a passwords file's import ended, by what Chromium's importer reports.
+typedef NS_ENUM(NSInteger, ODYPasswordsImportResult) {
+  ODYPasswordsImportResultImported,
+  // No row brought a login: none is valid, or each has a saved login with
+  // another password.
+  ODYPasswordsImportResultNothingImported,
+  ODYPasswordsImportResultUnreadable,
+  // Not a CSV with site, username and password columns.
+  ODYPasswordsImportResultNotPasswords,
+  ODYPasswordsImportResultTooLarge,  // Over Chromium's 1000 KB.
+  ODYPasswordsImportResultTooMany,   // Over Chromium's 3000 rows.
+  ODYPasswordsImportResultProfileUnavailable,
+};
+
 // A browser installed on this Mac, as ArcCore's ArcImportSource.
 @interface ODYImportSource : NSObject
 @property(nonatomic, readonly) NSInteger sourceID;
@@ -730,6 +744,11 @@ typedef NS_OPTIONS(NSInteger, ODYImportCategory) {
     (void (^)(NSArray<ODYBookmarkTreeNode*>* nodes))completion;
 // Empties the bookmark model, as ArcCore's clearBookmarks.
 - (void)clearBookmarks;
+// Imports a passwords CSV into this profile's password store through
+// Chromium's importer, as ArcCore's importPasswords:. Ody's own: the
+// completion, and a saved password stays when the file has another for it.
+- (void)importPasswords:(NSString*)path
+             completion:(void (^)(ODYPasswordsImportResult result))completion;
 // Chromium's history text search, newest first, as ArcCore's history query
 // options ask it. Loads the profile if needed.
 - (void)queryHistoryWithSearchText:(NSString*)searchText
