@@ -15,10 +15,7 @@ final class SidebarStore {
         didSet { UserDefaults.standard.set(!peekOnShiftClick, forKey: "disableShiftClickToOpenLinksInModal") }
     }
     var peekFromPinnedTabs = UserDefaults.standard.object(forKey: "modalEnabled") as? Bool ?? true {
-        didSet {
-            UserDefaults.standard.set(peekFromPinnedTabs, forKey: "modalEnabled")
-            for window in windows { window.updateLinkRouting() }
-        }
+        didSet { UserDefaults.standard.set(peekFromPinnedTabs, forKey: "modalEnabled") }
     }
     @ObservationIgnored let liveFolderRefreshes = LiveFolderRefreshes()
     @ObservationIgnored let savedWindows: [WindowRecord]
@@ -41,6 +38,8 @@ final class SidebarStore {
     @ObservationIgnored var quitting = false
     /// Pages asked to close, by page ID, until the page reports closed or kept.
     @ObservationIgnored var closing: [UUID: CloseRequest] = [:]
+    /// As Arc's `WebContentState`, by page ID: the address a page was last seen at and its lock.
+    @ObservationIgnored var urlLocks: [UUID: (url: URL?, state: URLLockState)] = [:]
     @ObservationIgnored var archivingPins: Set<UUID> = []
     @ObservationIgnored var deletingSpace: ClosingSpace?
     @ObservationIgnored let commandBarPicks: CommandBarPicks

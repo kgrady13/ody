@@ -3003,7 +3003,6 @@ final class WindowModel {
             selectedTabIDs.removeValue(forKey: spaceID)
         }
         for tabID in Array(pages.keys) where state.tree.tab(tabID) == nil { release(tabID)?.drop() }
-        updateLinkRouting()
         for (ownerID, page) in peeks where ownerID != archivePeekID && state.tree.tab(ownerID) == nil {
             peeks[ownerID] = nil
             archivePeek(page, of: ownerID)
@@ -3028,15 +3027,27 @@ final class WindowModel {
         }
     }
 
-    func updateLinkRouting() {
-        for (tabID, page) in pages {
-            let enabled = peeksFromLinks(in: tabID)
-            if page.keepsAddress != enabled { page.keepsAddress = enabled }
-        }
-    }
-
     private func peeksFromLinks(in tabID: UUID) -> Bool {
         store.peekFromPinnedTabs && state.keepsAddress(tabID)
+    }
+
+    /// Arc's `navigationAction(for:to:)` for a pinned tab or a Favorite. Hosts, not origins: Arc peeks example.com →
+    /// www.example.com and navigates an http → https change in place.
+    private func navigationPolicy(for tabID: UUID, to target: URL) -> NavigationPolicy {
+        guard peeksFromLinks(in: tabID), let page = pages[tabID] else { return .navigate }
+        updateURLLock(of: page, for: tabID)
+        if case .unlockedForAuthenticationFlow = store.urlLocks[page.id]?.state { return .navigate }
+        if target.host == page.url?.host || target.host == state.tree.tab(tabID)?.url?.host { return .navigate }
+        if let current = page.url, target.isKnownAuthFlowURL(from: current) { return .navigate }
+        return .newPage
+    }
+
+    /// As Arc's `onWebContentURLUpdated`: the lock follows from the address the page leaves.
+    private func updateURLLock(of page: any Page, for tabID: UUID) {
+        let seen = store.urlLocks[page.id] ?? (nil, .intrinsic)
+        guard seen.url != page.url else { return }
+        let saved = state.keepsAddress(tabID) ? state.tree.tab(tabID)?.url : nil
+        store.urlLocks[page.id] = (page.url, seen.state.updated(from: seen.url, to: page.url, savedURL: saved))
     }
 
     private func shows(_ tabID: UUID) -> Bool {
@@ -3315,7 +3326,6 @@ final class WindowModel {
     private func install(_ page: any Page, for tabID: UUID) {
         pages[tabID] = page
         if let profile = profile(containing: tabID) { ensureBrowser(for: profile.id) }
-        page.keepsAddress = peeksFromLinks(in: tabID)
         save(page, for: tabID)
         observe(page, for: tabID)
     }
@@ -3333,6 +3343,12 @@ final class WindowModel {
                 return false
             }
             return window.tabID(of: pageID).map(window.canNavigateBackToReferrer) == true
+        }
+        // As Arc's `decidePolicyForWebContentFrameNavigation`: by the page's tab in the window that holds it.
+        page.navigationPolicy = { [weak store] url in
+            guard let window = store?.windows.first(where: { $0.holds(pageID) }), let tabID = window.tabID(of: pageID)
+            else { return .navigate }
+            return window.navigationPolicy(for: tabID, to: url)
         }
         Task {
             for await event in page.events {
@@ -3356,6 +3372,7 @@ final class WindowModel {
             }
             DevToolsWindowController.pageClosed(pageID)
             WebContentReadiness.pageClosed(pageID)
+            store.urlLocks[pageID] = nil
             pictureInPicture.pageClosed(pageID)
         }
     }
@@ -3717,6 +3734,7 @@ final class WindowModel {
     /// As Arc: a page that has loaded with no favicon clears an unpinned tab's, and a tab that keeps its address never
     /// loses its own.
     private func save(_ page: any Page, for tabID: UUID) {
+        updateURLLock(of: page, for: tabID)
         // The authorization tab belongs to this profile. Keep its transient Microsoft URLs out of the sidebar.
         if let flow = store.outlookSignIns[tabID] {
             guard let url = page.url, OutlookAuthorization.isCallback(url) else { return }

@@ -49,5 +49,8 @@ finish_bundle() {
   plutil -replace CFBundleIconFile -string app.icns "$bundle/Contents/Info.plist"
   plutil -replace OdyOutlookClientID -string \
     "${ODY_OUTLOOK_CLIENT_ID-${OA_OUTLOOK_CLIENT_ID-c5787d3e-5f9c-49af-aace-4f653aed9a5b}}" "$bundle/Contents/Info.plist"
-  ditto "$(dirname "$executable")/Ody_Ody.bundle" "$bundle/Contents/Resources/Ody_Ody.bundle"
+  local resources
+  for resources in Ody_Ody DomainParser_DomainParser; do
+    ditto "$(dirname "$executable")/$resources.bundle" "$bundle/Contents/Resources/$resources.bundle"
+  done
 }

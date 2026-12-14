@@ -1,0 +1,15 @@
+{
+  "originHash" : "f7cd83d524c6a8f2573c55dfb57902f553277a895a2d5c3daebd2b7abf0c2834",
+  "pins" : [
+    {
+      "identity" : "swiftdomainparser",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Dashlane/SwiftDomainParser",
+      "state" : {
+        "revision" : "9ea8c15c666d7fe6ba97f82d52961ac08babf1bd",
+        "version" : "1.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}
