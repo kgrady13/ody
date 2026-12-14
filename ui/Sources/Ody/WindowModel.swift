@@ -3035,22 +3035,24 @@ final class WindowModel {
     /// as an unpinned tab's. Hosts, not origins: Arc peeks example.com → www.example.com and navigates an
     /// http → https change in place.
     private func navigationPolicy(for tabID: UUID, to target: URL) -> NavigationPolicy {
-        guard peeksFromLinks(in: tabID), state.splitViewID(containing: tabID) == nil, let page = pages[tabID] else {
-            return .navigate
-        }
+        guard peeksFromLinks(in: tabID), state.splitViewID(containing: tabID) == nil, let page = pages[tabID],
+            let saved = state.tree.tab(tabID)?.url
+        else { return .navigate }
         updateURLLock(of: page, for: tabID)
         if case .unlockedForAuthenticationFlow = store.urlLocks[page.id]?.state { return .navigate }
-        if target.host == page.url?.host || target.host == state.tree.tab(tabID)?.url?.host { return .navigate }
-        if let current = page.url, target.isKnownAuthFlowURL(from: current) { return .navigate }
-        return .newPage
+        guard let current = page.url else { return .newPage }
+        if target.host == current.host || target.host == saved.host { return .navigate }
+        return target.isKnownAuthFlowURL(from: current) ? .navigate : .newPage
     }
 
-    /// As Arc's `onWebContentURLUpdated`: the lock follows from the address the page leaves.
+    /// As Arc's `onWebContentURLUpdated`: the lock follows from the address the page leaves, and the first one it
+    /// leaves is the tab's saved address, where Arc's page state starts.
     private func updateURLLock(of page: any Page, for tabID: UUID) {
-        let seen = store.urlLocks[page.id] ?? (nil, .intrinsic)
-        guard seen.url != page.url else { return }
-        let saved = state.keepsAddress(tabID) ? state.tree.tab(tabID)?.url : nil
-        store.urlLocks[page.id] = (page.url, seen.state.updated(from: seen.url, to: page.url, savedURL: saved))
+        let tab = state.tree.tab(tabID)
+        let seen = store.urlLocks[page.id] ?? (tab?.url, .intrinsic)
+        guard let url = page.url, seen.url != url else { return }
+        let saved = state.keepsAddress(tabID) ? tab?.url : nil
+        store.urlLocks[page.id] = (url, seen.state.updated(from: seen.url, to: url, savedURL: saved))
     }
 
     private func shows(_ tabID: UUID) -> Bool {

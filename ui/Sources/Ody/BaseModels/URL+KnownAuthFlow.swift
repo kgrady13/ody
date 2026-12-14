@@ -8,7 +8,7 @@ extension URL {
     /// As Arc, which bundles this package at 1.0.0 and reads its list in full.
     private static let domainParser = try? DomainParser(quickParsing: false)
 
-    private var hostLabels: [String] { host?.components(separatedBy: ".") ?? [] }
+    private var hostLabels: [String] { host?.split(separator: ".").map(String.init) ?? [] }
     private var registrableDomain: String? { host.flatMap { Self.domainParser?.parse(host: $0)?.domain } }
 
     /// Arc's `URL.isKnownAuthFlowURL(from:)`: its nine rules, any of which is enough.
