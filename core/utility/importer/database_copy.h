@@ -10,11 +10,10 @@ class FilePath;
 
 namespace ody {
 
-// Copies a source browser's SQLite database to `copy` for an importer to
-// read. Ody's own: a running or crashed source keeps what it has not settled
-// in the journal or write-ahead log beside it, so those come along, and a
-// copy taken while any of them changed is refused. ArcCore copies a Chromium
-// database alone and opens Safari's in place.
+// Copies Safari's SQLite database to `copy` for its importer to read. Ody's
+// own, since ArcCore opens the database in place: what Safari has not settled
+// is in the journal or write-ahead log beside it, so those come along, and a
+// copy taken while any of them changed is refused.
 bool CopyDatabase(const base::FilePath& source, const base::FilePath& copy);
 
 }  // namespace ody
