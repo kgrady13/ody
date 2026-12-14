@@ -8,7 +8,7 @@ final class SoftwareUpdate {
     private(set) var availableUpdate: AppUpdate?
     /// Arc's `willSimulateRestart`: the update came from the Developer menu, and its restart only relaunches.
     private(set) var willSimulateRestart = false
-    /// Ody's own key, as Arc's isn't traced. Nothing reads it until there is an updater.
+    /// Ody's own key, as Arc's isn't traced. Nothing reads it until the unattended update is built.
     var autoUpdatesEnabled = UserDefaults.standard.bool(forKey: "autoUpdatesEnabled") {
         didSet { UserDefaults.standard.set(autoUpdatesEnabled, forKey: "autoUpdatesEnabled") }
     }
@@ -25,6 +25,7 @@ final class SoftwareUpdate {
         Task {
             for await case .didDownloadUpdate(let update) in client.delegate() { availableUpdate = update }
         }
+        client.setupScheduledUpdateCheck()
     }
 
     func performUpdate() {

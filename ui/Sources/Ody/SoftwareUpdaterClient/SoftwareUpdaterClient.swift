@@ -7,8 +7,8 @@ struct AppUpdate: Equatable {
     var displayVersionString: String
 }
 
-/// Arc's `SoftwareUpdaterClient`, cut to what the update banner needs. Arc's wraps Sparkle. Ody has no feed yet, so
-/// the one it runs with is disabled and reports nothing.
+/// Arc's `SoftwareUpdaterClient`, cut to what the update banner needs. Arc's wraps Sparkle, as the live one does. A
+/// bundle that names no feed runs with the disabled one, which reports nothing.
 struct SoftwareUpdaterClient: Sendable {
     enum DelegateAction: Sendable {
         case didDownloadUpdate(AppUpdate)
@@ -16,8 +16,10 @@ struct SoftwareUpdaterClient: Sendable {
 
     var isDisabled: @Sendable () -> Bool
     var delegate: @Sendable () -> AsyncStream<DelegateAction>
+    var setupScheduledUpdateCheck: @MainActor @Sendable () -> Void
     var installAndQuit: @MainActor @Sendable () async -> Bool
 
     static let disabled = SoftwareUpdaterClient(
-        isDisabled: { true }, delegate: { AsyncStream { $0.finish() } }, installAndQuit: { false })
+        isDisabled: { true }, delegate: { AsyncStream { $0.finish() } }, setupScheduledUpdateCheck: {},
+        installAndQuit: { false })
 }

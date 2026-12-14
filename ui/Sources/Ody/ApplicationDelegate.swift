@@ -16,7 +16,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
         openHelp: { [weak self] in self?.openHelp($0) }, createProfile: { [weak self] in self?.createProfile() },
         frontProfile: { [weak self] in self?.frontWindows.first?.space?.profileID })
     private var globalHotkey: GlobalHotkeyManager?
-    private let softwareUpdate = SoftwareUpdate(client: .disabled) { ApplicationDelegate.relaunch() }
+    private let softwareUpdate = SoftwareUpdate(client: .live()) { ApplicationDelegate.relaunch() }
     private let spaceNamesWithMissingProfiles: [String]
     private var askingToQuit = false
     private var isLaunching = true

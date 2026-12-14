@@ -3,6 +3,10 @@
 
 chromium_app="$chromium_src/$chromium_out/Chromium.app"
 
+# Ad-hoc until Ody has a Developer ID: its identity goes here, with the hardened runtime and timestamp that
+# notarization asks for.
+sign() { codesign --force --sign - "$@"; }
+
 # build_app <debug|release> prints the executable's path.
 build_app() {
   # Without an explicit Darwin sysroot the linker records the deployment target as the SDK, selecting legacy AppKit controls.
@@ -49,6 +53,9 @@ finish_bundle() {
   plutil -replace CFBundleIconFile -string app.icns "$bundle/Contents/Info.plist"
   plutil -replace OdyOutlookClientID -string \
     "${ODY_OUTLOOK_CLIENT_ID-${OA_OUTLOOK_CLIENT_ID-c5787d3e-5f9c-49af-aace-4f653aed9a5b}}" "$bundle/Contents/Info.plist"
+  # SwiftPM leaves Sparkle.framework beside the executable, which looks for it here.
+  mkdir -p "$bundle/Contents/Frameworks"
+  ditto "$(dirname "$executable")/Sparkle.framework" "$bundle/Contents/Frameworks/Sparkle.framework"
   local resources
   for resources in Ody_Ody DomainParser_DomainParser; do
     ditto "$(dirname "$executable")/$resources.bundle" "$bundle/Contents/Resources/$resources.bundle"

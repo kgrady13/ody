@@ -72,7 +72,7 @@ else
 PLIST
 fi
 finish_bundle "$executable" "$bundle"
-codesign --force --sign - "$bundle"
+sign "$bundle"
 
 [[ "${ODY_ASSEMBLE_ONLY-${OA_ASSEMBLE_ONLY:-0}}" == "1" ]] && exit 0
 data_directory="${ODY_DATA_DIRECTORY-${OA_DATA_DIRECTORY:-}}"
