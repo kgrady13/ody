@@ -3035,6 +3035,13 @@ final class WindowModel {
         guard state.keepsAddress(tabID), state.splitViewID(containing: tabID) == nil, let page = pages[tabID],
             let saved = state.tree.tab(tabID)?.url
         else { return .navigate }
+        // As Arc, which hands a link another app opens to that app before it asks these rules. Here the engine hands
+        // it over once the link navigates.
+        if let scheme = target.scheme, !["http", "https", "file"].contains(scheme),
+            NSWorkspace.shared.urlForApplication(toOpen: target) != nil
+        {
+            return .navigate
+        }
         updateURLLock(of: page, for: tabID)
         if case .unlockedForAuthenticationFlow = store.urlLocks[page.id]?.state { return .navigate }
         guard let current = page.committedURL else { return .newPage }
