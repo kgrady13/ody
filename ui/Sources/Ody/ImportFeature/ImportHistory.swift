@@ -74,7 +74,8 @@ final class ImportHistory {
     }
 
     /// Has the engine import `categories` into `destination` and returns those that ended without an error, and
-    /// those whose file macOS kept from the importer. What `job` still owed is saved as each of its categories ends.
+    /// those the importer was kept from: a file of Safari's that macOS withholds, a profile Firefox holds the lock
+    /// of. What `job` still owed is saved as each of its categories ends.
     func run(
         _ categories: ImportCategories, from source: ImportSourceProfile, to destination: UUID, job: Job?,
         engine: any BrowserApplication
@@ -86,9 +87,12 @@ final class ImportHistory {
         for await event in engine.browserContext(id: destination).importData(from: source, categories: categories) {
             guard case .categoryEnded(let category, let error) = event else { continue }
             if let error {
-                // The Arc app's pattern for the engine's text.
+                // The Arc app's pattern for the engine's text about Safari's files, and the engine's text for a
+                // locked Firefox profile.
                 let pattern = #/Safari [a-z]+ database is unreadable for the importer. Database path: (.*)/#
-                if error.contains(pattern) { unreadable.formUnion(category) }
+                if error.contains(pattern) || error == "To finish importing, close all Firefox windows." {
+                    unreadable.formUnion(category)
+                }
                 continue
             }
             finished.formUnion(category)

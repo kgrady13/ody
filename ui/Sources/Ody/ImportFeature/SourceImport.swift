@@ -41,14 +41,15 @@ struct SourceImport {
         let space: UUID
         /// The categories still to come over.
         var failed: ImportCategories
-        /// Those of them whose file macOS kept from the importer. Ody's own: such history stays pending, so the
-        /// first sheet's retry can bring it once the app has Full Disk Access.
+        /// Those of them the importer was kept from: a file of Safari's by macOS, a Firefox profile by Firefox
+        /// running. Ody's own: such history stays pending, so the first sheet's retry can bring it once the app has
+        /// Full Disk Access or Firefox is quit.
         var unreadable: ImportCategories = []
         /// The engine's folder for this import, named after its source, and the source's root folders in it.
         var folder = ""
         var bookmarks: [BrowserImport.Item] = []
 
-        /// As Arc, which shows no error for a file macOS keeps from the app: that alone is no failure.
+        /// As Arc, which shows no error for what the importer was kept from: that alone is no failure.
         var status: Status {
             failed.subtracting(unreadable).isEmpty
                 ? .allSucceeded : failed == source.supportedCategories ? .allFailed : .someSucceeded
@@ -83,9 +84,10 @@ struct SourceImport {
         let id = destination ?? UUID()
         try store.importProfiles.reserve(destination == nil ? [id] : [])
         let history = source.supportedCategories.intersection([.recentHistory, .notRecentHistory])
+        // The engine gives Firefox's only profile no name.
+        let name = source.name.isEmpty ? source.browser.name : source.name
         let job =
-            history.isEmpty
-            ? nil : ImportHistory.Job(profile: source, destination: id, name: source.name, categories: history)
+            history.isEmpty ? nil : ImportHistory.Job(profile: source, destination: id, name: name, categories: history)
         let space: UUID
         do {
             if destination == nil {

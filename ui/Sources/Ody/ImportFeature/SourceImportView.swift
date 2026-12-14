@@ -450,7 +450,7 @@ struct SourceImportView: View {
             do {
                 let result = try await plan.apply(to: store, engine: engine, currentSpace: currentSpace(), show: open)
                 self.result = result
-                // As Arc: bookmarks macOS kept from the importer get the picker too, with nothing in it.
+                // As Arc: bookmarks the importer was kept from get the picker too, with nothing in it.
                 if !result.bookmarks.isEmpty || result.unreadable.contains(.bookmarks) {
                     step = .bookmarks
                 } else if result.status == .allSucceeded {
@@ -475,8 +475,11 @@ struct SourceImportView: View {
                     .frame(width: 367, height: 65, alignment: .topLeading)
                     ScrollView {
                         VStack(spacing: 0) {
-                            BookmarkRow(title: "Select All", isOn: !all.isEmpty && chosen == all, isSelectAll: true) {
-                                chosen = chosen == all ? [] : all
+                            // As Arc's list with nothing in it.
+                            if !all.isEmpty {
+                                BookmarkRow(title: "Select All", isOn: chosen == all, isSelectAll: true) {
+                                    chosen = chosen == all ? [] : all
+                                }
                             }
                             BookmarkRows(items: result.bookmarks, depth: 0, chosen: $chosen)
                         }
