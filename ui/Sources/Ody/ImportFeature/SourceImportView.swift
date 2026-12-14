@@ -242,7 +242,8 @@ struct ImportSourceStep: View {
         .buttonStyle(.plain)
         .accessibilityLabel(name.uppercased())
         .accessibilityAddTraits(isOn ? .isSelected : [])
-        if isOn, case .source(let source) = value, source.browser.listsProfiles, !profiles.isEmpty {
+        // As Arc: a browser with one profile lists none, and its card is the choice.
+        if isOn, profiles.count > 1 {
             VStack(spacing: 0) {
                 ForEach(Array(profiles.enumerated()), id: \.offset) { index, item in
                     if index > 0 { ImportColor.rule.frame(height: 1) }
@@ -251,10 +252,9 @@ struct ImportSourceStep: View {
                     } label: {
                         HStack(spacing: 11) {
                             ImportCheck(isOn: profile == item)
-                            Text(item.accountName.isEmpty ? item.name : "\(item.name) (\(item.accountName))")
-                                .font(.system(size: 13, weight: .semibold)).foregroundStyle(ImportColor.note)
-                                .lineLimit(1)
-                            Spacer(minLength: 0)
+                            Text(item.label)
+                                .font(.system(size: 13, weight: .medium)).foregroundStyle(ImportColor.note)
+                                .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .padding(.horizontal, 15).frame(height: 44).contentShape(Rectangle())
                     }
