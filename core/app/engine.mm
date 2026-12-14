@@ -277,9 +277,11 @@ int RunEngine(int argc, const char** argv, ReadyCallback ready, void* context) {
   KeychainPassword::GetServiceName() = "Ody Safe Storage";
   KeychainPassword::GetAccountName() = "Ody";
 
-  // ArcCore's compiled overrides on 157 (arc-startup-features.md). Arc adds
-  // the occluded-window auto picture-in-picture one unless its remote config
-  // names it.
+  // ArcCore's compiled overrides on 159 (arc-startup-features.md), without its
+  // blink study; its omnibox one is below. Arc adds the occluded-window auto
+  // picture-in-picture one unless its remote config names it. With the
+  // keychain one on, a user-data directory that isn't Chrome's default loses
+  // the key its cookies and passwords were stored with.
   for (const base::Feature* feature : {
            &autofill::features::debug::kAutofillServerCommunication,
            &code_sign_clone_manager::kMacAppCodeSignClone,
@@ -291,6 +293,7 @@ int RunEngine(int argc, const char** argv, ReadyCallback ready, void* context) {
            &features::kGlic,
            &features::kHttpsFirstBalancedModeAutoEnable,
            &features::kIndigo,
+           &features::kKeychainKeyProviderUserDataDirProtection,
            &lens::features::kLensOverlay,
            &media::kLiveCaption,
            &media::kPreloadMediaEngagementData,
