@@ -1,0 +1,91 @@
+name: Chromium upgrade
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Check this Chromium version and only report
+        type: string
+      report_only:
+        description: Report without pushing the branch or touching the pull request
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: chromium-upgrade
+
+jobs:
+  # Reads upstream with no write access. What it finds goes to the next job as files.
+  check:
+    if: github.repository == 'odybrowser/ody'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      target: ${{ steps.plan.outputs.target }}
+      owner: ${{ steps.plan.outputs.owner }}
+      head: ${{ steps.plan.outputs.head }}
+      base: ${{ steps.plan.outputs.base }}
+      title: ${{ steps.plan.outputs.title }}
+      propose: ${{ steps.plan.outputs.propose }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REPORT_ONLY: ${{ inputs.report_only }}
+        run: .github/scripts/chromium-upgrade.sh plan
+      - id: cache
+        if: steps.plan.outputs.target != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .local/upgrade/out
+          key: chromium-upgrade-${{ steps.plan.outputs.key }}
+      - if: steps.plan.outputs.target != '' && steps.cache.outputs.cache-hit != 'true'
+        env:
+          TARGET: ${{ steps.plan.outputs.target }}
+          SERIES: ${{ steps.plan.outputs.series }}
+        run: scripts/upgrade.sh check "$TARGET" ${SERIES:+"$SERIES"}
+      - if: steps.plan.outputs.target != ''
+        run: .github/scripts/chromium-upgrade.sh body
+      - if: steps.plan.outputs.propose == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chromium-upgrade
+          path: |
+            .local/upgrade/out
+            .local/upgrade/body.md
+          include-hidden-files: true
+          retention-days: 1
+
+  propose:
+    needs: check
+    if: needs.check.outputs.propose == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.base }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: chromium-upgrade
+          path: .local/upgrade
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ needs.check.outputs.target }}
+          OWNER: ${{ needs.check.outputs.owner }}
+          HEAD_SHA: ${{ needs.check.outputs.head }}
+          TITLE: ${{ needs.check.outputs.title }}
+        run: .github/scripts/chromium-upgrade.sh propose
