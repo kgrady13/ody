@@ -7,10 +7,10 @@ Subject: [PATCH] ody: import firefox's history, bookmarks and form entries as
 ---
  .../external_process_importer_host.cc         |   8 +-
  .../importer/importer_progress_observer.h     |   4 +
- chrome/utility/importer/firefox_importer.cc   | 204 +++++++++++++++---
- chrome/utility/importer/firefox_importer.h    |  15 +-
+ chrome/utility/importer/firefox_importer.cc   | 136 ++++++++++++++----
+ chrome/utility/importer/firefox_importer.h    |  11 +-
  .../history/core/browser/history_backend.cc   |   3 +-
- 5 files changed, 198 insertions(+), 36 deletions(-)
+ 5 files changed, 133 insertions(+), 29 deletions(-)
 
 diff --git a/chrome/browser/importer/external_process_importer_host.cc b/chrome/browser/importer/external_process_importer_host.cc
 index 3ee7503aa39873b75d3691165ee3074fe102e61d..f843d4fc9beaf1d6b543bd3b093b97c727d83e26 100644
@@ -48,7 +48,7 @@ index a0441063925c90da63e4a3b280f143938a6e2bb5..2505cf3f8f7fa748cdb375de62979061
    virtual void ImportEnded() = 0;
  
 diff --git a/chrome/utility/importer/firefox_importer.cc b/chrome/utility/importer/firefox_importer.cc
-index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26d7c8d8be 100644
+index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..79ca995591d0f4b3d6f1be42557ec118d8bef0e8 100644
 --- a/chrome/utility/importer/firefox_importer.cc
 +++ b/chrome/utility/importer/firefox_importer.cc
 @@ -11,6 +11,8 @@
@@ -78,7 +78,7 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
      bridge->NotifyEnded();
      return;
    }
-@@ -138,10 +151,18 @@ void FirefoxImporter::StartImport(
+@@ -138,10 +151,16 @@ void FirefoxImporter::StartImport(
    // Note history should be imported before bookmarks because bookmark import
    // will also import favicons and we store favicon for a URL only if the URL
    // exist in history or bookmarks.
@@ -87,27 +87,24 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
 -    ImportHistory();
 -    bridge_->NotifyItemEnded(user_data_importer::HISTORY);
 +  // Ody: ArcCore's items for the last 30 days and for what is older follow
-+  // the whole history, in its order. Ody's own: one bound for both, so no
-+  // visit falls in both.
-+  const base::Time recent = base::Time::Now() - base::Days(30);
++  // the whole history, in its order.
 +  for (auto item :
 +       {user_data_importer::HISTORY, user_data_importer::RECENT_HISTORY,
 +        user_data_importer::NOT_RECENT_HISTORY}) {
 +    if ((items & item) && !cancelled()) {
 +      bridge_->NotifyItemStarted(item);
-+      ImportHistory(item, recent);
++      ImportHistory(item);
 +      bridge_->NotifyItemEnded(item);
 +    }
    }
  
    if ((items & user_data_importer::FAVORITES) && !cancelled()) {
-@@ -170,34 +191,57 @@ void FirefoxImporter::ImportRemainingItems() {
+@@ -170,34 +189,53 @@ void FirefoxImporter::ImportRemainingItems() {
    bridge_->NotifyEnded();
  }
  
 -void FirefoxImporter::ImportHistory() {
-+void FirefoxImporter::ImportHistory(user_data_importer::ImportItem item,
-+                                    base::Time recent) {
++void FirefoxImporter::ImportHistory(user_data_importer::ImportItem item) {
    base::FilePath file = GetCopiedSourcePath("places.sqlite");
 -  if (!base::PathExists(file))
 +  if (!base::PathExists(file)) {
@@ -134,26 +131,23 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
        "FROM moz_places h JOIN moz_historyvisits v "
        "ON h.id = v.place_id "
        "WHERE v.visit_type <= 3";
-+  // Ody: ArcCore's clauses for its two history items.
++  // Ody: ArcCore's clauses for its two history items, which part 30 days
++  // before each one's read.
 +  if (item == user_data_importer::RECENT_HISTORY) {
 +    query += " AND v.visit_date >= ?";
 +  } else if (item == user_data_importer::NOT_RECENT_HISTORY) {
 +    query += " AND v.visit_date < ?";
 +  }
-+  // Ody's own, as its other importers: newest first, so a new page's row
-+  // takes its latest visit.
-+  query += " ORDER BY v.visit_date DESC";
  
    sql::Statement s(db.GetUniqueStatement(query));
    if (!s.is_valid()) {
-+    // Ody's own text: ArcCore reads on and ends the item with nothing.
-+    bridge_->NotifyItemFailed(
-+        item, "Unable to create SQL statement for Firefox history");
      return;
    }
 +  if (item != user_data_importer::HISTORY) {
 +    // Firefox keeps a visit's time as microseconds since 1970.
-+    s.BindInt64(0, (recent - base::Time::UnixEpoch()).InMicroseconds());
++    s.BindInt64(0,
++                (base::Time::Now() - base::Days(30) - base::Time::UnixEpoch())
++                    .InMicroseconds());
 +  }
  
 +  int found = 0;
@@ -163,22 +157,11 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
      GURL url(s.ColumnStringView(0));
  
      // Filter out unwanted URLs.
-@@ -215,11 +259,41 @@ void FirefoxImporter::ImportHistory() {
+@@ -215,11 +253,31 @@ void FirefoxImporter::ImportHistory() {
      rows.push_back(row);
    }
  
--  if (!rows.empty() && !cancelled())
-+  if (cancelled()) {
-+    return;
-+  }
-+  // Ody's own: a read that stops on an error brings none of its visits, so a
-+  // second go doesn't bring the first ones twice.
-+  if (!s.Succeeded()) {
-+    bridge_->NotifyItemFailed(item, "Unable to read Firefox history database");
-+    return;
-+  }
-+
-+  if (rows.empty() && found) {
++  if (rows.empty() && found && !cancelled()) {
 +    bridge_->NotifyItemFailed(
 +        item, base::StrCat({"Found ", base::NumberToString(found),
 +                            " history entries in Firefox, but none of them is "
@@ -186,7 +169,7 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
 +    return;
 +  }
 +
-+  if (!rows.empty())
+   if (!rows.empty() && !cancelled())
      bridge_->SetHistoryItems(rows,
                               user_data_importer::VISIT_SOURCE_FIREFOX_IMPORTED);
  }
@@ -206,7 +189,7 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
  void FirefoxImporter::SetBookmarkHtmlParser(
      mojo::PendingRemote<user_data_importer::mojom::BookmarkHtmlParser> parser) {
    html_parser_remote_ = std::move(parser);
-@@ -228,15 +302,13 @@ void FirefoxImporter::SetBookmarkHtmlParser(
+@@ -228,15 +286,13 @@ void FirefoxImporter::SetBookmarkHtmlParser(
  void FirefoxImporter::ImportBookmarks() {
    base::FilePath sqlite_file = GetCopiedSourcePath("places.sqlite");
    if (!base::PathExists(sqlite_file)) {
@@ -224,7 +207,7 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
      return;
    }
  
-@@ -285,8 +357,10 @@ void FirefoxImporter::ImportBookmarks() {
+@@ -285,8 +341,10 @@ void FirefoxImporter::ImportBookmarks() {
  }
  
  void FirefoxImporter::OnBookmarkHtmlParserDisconnected() {
@@ -237,7 +220,7 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
  }
  
  void FirefoxImporter::OnDefaultBookmarksParsed(
-@@ -304,14 +378,21 @@ void FirefoxImporter::OnDefaultBookmarksParsed(
+@@ -304,10 +362,12 @@ void FirefoxImporter::OnDefaultBookmarksParsed(
      default_urls.insert(bookmark.url);
    }
  
@@ -253,29 +236,7 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
    size_t count = list.size();
    for (size_t i = 0; i < count; ++i) {
      GetWholeBookmarkFolder(db.get(), &list, i, favicons_location, nullptr);
-   }
-+  // Ody's own: a tree read in part is not brought.
-+  if (bookmarks_unread_) {
-+    EndBookmarks("Unable to read Firefox bookmarks database");
-+    return;
-+  }
- 
-   std::vector<user_data_importer::ImportedBookmarkEntry> bookmarks;
-   std::vector<user_data_importer::SearchEngineInfo> search_engines;
-@@ -320,22 +401,28 @@ void FirefoxImporter::OnDefaultBookmarksParsed(
-   // TODO(crbug.com/40304654): We do not support POST based keywords yet.
-   // We won't include them in the list.
-   std::set<int> post_keyword_ids;
-+  // Ody's own: Firefox keeps a keyword and what it posts with the page, in
-+  // moz_keywords. Upstream and ArcCore look in the bookmark's annotations,
-+  // where Firefox no longer writes it.
-   const char query[] =
-       "SELECT b.id FROM moz_bookmarks b "
--      "INNER JOIN moz_items_annos ia ON ia.item_id = b.id "
--      "INNER JOIN moz_anno_attributes aa ON ia.anno_attribute_id = aa.id "
--      "WHERE aa.name = 'bookmarkProperties/POSTData'";
-+      "INNER JOIN moz_keywords k ON k.place_id = b.fk "
-+      "WHERE IFNULL(k.post_data, '') != ''";
+@@ -328,8 +388,8 @@ void FirefoxImporter::OnDefaultBookmarksParsed(
    sql::Statement s(db->GetUniqueStatement(query));
  
    if (!s.is_valid()) {
@@ -286,17 +247,7 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
      return;
    }
  
-   while (s.Step() && !cancelled()) {
-     post_keyword_ids.insert(s.ColumnInt(0));
-   }
-+  if (!cancelled() && !s.Succeeded()) {
-+    EndBookmarks("Unable to read Firefox bookmarks database");
-+    return;
-+  }
- 
-   for (const auto& item : list) {
-     // Folders are added implicitly on adding children, so we only explicitly
-@@ -345,7 +432,9 @@ void FirefoxImporter::OnDefaultBookmarksParsed(
+@@ -345,7 +405,9 @@ void FirefoxImporter::OnDefaultBookmarksParsed(
        continue;
      }
  
@@ -307,7 +258,7 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
        // Skip the default bookmarks and unwanted URLs.
        if (default_urls.find(item->url) != default_urls.end() ||
            post_keyword_ids.find(item->id) != post_keyword_ids.end()) {
-@@ -450,8 +539,7 @@ void FirefoxImporter::OnDefaultBookmarksParsed(
+@@ -450,8 +512,7 @@ void FirefoxImporter::OnDefaultBookmarksParsed(
      }
    }
  
@@ -317,7 +268,7 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
  }
  
  #if !BUILDFLAG(IS_MAC)
-@@ -491,12 +579,18 @@ void FirefoxImporter::ImportHomepage() {
+@@ -491,12 +552,18 @@ void FirefoxImporter::ImportHomepage() {
  
  void FirefoxImporter::ImportAutofillFormData() {
    base::FilePath file = GetCopiedSourcePath("formhistory.sqlite");
@@ -338,7 +289,7 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
  
    const char query[] =
        "SELECT fieldname, value, timesUsed, firstUsed, lastUsed FROM "
-@@ -504,6 +598,9 @@ void FirefoxImporter::ImportAutofillFormData() {
+@@ -504,6 +571,9 @@ void FirefoxImporter::ImportAutofillFormData() {
  
    sql::Statement s(db.GetUniqueStatement(query));
    if (!s.is_valid()) {
@@ -348,26 +299,7 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
      return;
    }
  
-@@ -523,7 +620,17 @@ void FirefoxImporter::ImportAutofillFormData() {
-     form_entries.push_back(form_entry);
-   }
- 
--  if (!form_entries.empty() && !cancelled())
-+  if (cancelled()) {
-+    return;
-+  }
-+  // Ody's own, as for history.
-+  if (!s.Succeeded()) {
-+    bridge_->NotifyItemFailed(user_data_importer::AUTOFILL_FORM_DATA,
-+                              "Unable to read Firefox autofill database");
-+    return;
-+  }
-+
-+  if (!form_entries.empty())
-     bridge_->SetAutofillFormData(form_entries);
- }
- 
-@@ -568,6 +675,7 @@ void FirefoxImporter::LoadLivemarkIDs(sql::Database* db,
+@@ -568,6 +638,7 @@ void FirefoxImporter::LoadLivemarkIDs(sql::Database* db,
  
  void FirefoxImporter::GetTopBookmarkFolder(sql::Database* db,
                                             int folder_id,
@@ -375,7 +307,7 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
                                             BookmarkList* list) {
    const char query[] =
        "SELECT b.title "
-@@ -576,6 +684,9 @@ void FirefoxImporter::GetTopBookmarkFolder(sql::Database* db,
+@@ -576,6 +647,9 @@ void FirefoxImporter::GetTopBookmarkFolder(sql::Database* db,
        "ORDER BY b.position";
    sql::Statement s(db->GetUniqueStatement(query));
    if (!s.is_valid()) {
@@ -385,7 +317,7 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
      return;
    }
  
-@@ -585,11 +696,21 @@ void FirefoxImporter::GetTopBookmarkFolder(sql::Database* db,
+@@ -585,11 +659,21 @@ void FirefoxImporter::GetTopBookmarkFolder(sql::Database* db,
      std::unique_ptr<BookmarkItem> item = std::make_unique<BookmarkItem>();
      item->parent = -1;  // The top level folder has no parent.
      item->id = folder_id;
@@ -408,24 +340,7 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
    }
  }
  
-@@ -604,17 +725,22 @@ void FirefoxImporter::GetWholeBookmarkFolder(sql::Database* db,
- 
-   std::string query =
-       "SELECT b.id, h.url, COALESCE(b.title, h.title), "
--      "b.type, k.keyword, b.dateAdded ";
-+      "b.type, "
-+      // Ody's own: the page's keyword. Upstream and ArcCore join on the
-+      // bookmark's keyword_id, which Firefox no longer writes.
-+      "(SELECT k.keyword FROM moz_keywords k WHERE k.place_id = b.fk "
-+      "ORDER BY k.id LIMIT 1), "
-+      "b.dateAdded ";
-   if (favicons_location == FaviconsLocation::kPlacesDatabase)
-     query += ", h.favicon_id ";
-   query +=
-       "FROM moz_bookmarks b "
-       "LEFT JOIN moz_places h ON b.fk = h.id "
--      "LEFT JOIN moz_keywords k ON k.id = b.keyword_id "
-       "WHERE b.type IN (1,2) AND b.parent = ? "
+@@ -615,6 +699,7 @@ void FirefoxImporter::GetWholeBookmarkFolder(sql::Database* db,
        "ORDER BY b.position";
    sql::Statement s(db->GetUniqueStatement(query));
    if (!s.is_valid()) {
@@ -433,58 +348,29 @@ index 3bfda2481a079a630239a5f8be9d3e36f759b4dc..043531ac543c18adbd2456a206bd4b26
      return;
    }
  
-@@ -639,6 +765,9 @@ void FirefoxImporter::GetWholeBookmarkFolder(sql::Database* db,
+@@ -639,7 +724,6 @@ void FirefoxImporter::GetWholeBookmarkFolder(sql::Database* db,
      if (empty_folder)
        *empty_folder = false;
    }
-+  if (!s.Succeeded()) {
-+    bookmarks_unread_ = true;
-+  }
- 
+-
    // Appends all items to the list.
    for (auto& bookmark : temp_list) {
-@@ -740,7 +869,16 @@ base::FilePath FirefoxImporter::GetCopiedSourcePath(
-   DCHECK(source_path_copy_.IsValid());
-   const base::FilePath destination =
-       source_path_copy_.GetPath().AppendASCII(base_file_name);
--  if (!base::CopyFile(file, destination))
-+  // Ody's own: with the write-ahead log, which holds what Firefox committed
-+  // last when it did not end cleanly. The host holds the profile's lock, so
-+  // neither file changes meanwhile.
-+  const base::FilePath log(file.value() + "-wal");
-+  const base::FilePath log_copy(destination.value() + "-wal");
-+  base::DeleteFile(log_copy);
-+  base::DeleteFile(base::FilePath(destination.value() + "-shm"));
-+  if (!base::CopyFile(file, destination) ||
-+      (base::PathExists(log) && !base::CopyFile(log, log_copy))) {
-     return {};
-+  }
-   return destination;
- }
+     list->push_back(std::move(bookmark));
 diff --git a/chrome/utility/importer/firefox_importer.h b/chrome/utility/importer/firefox_importer.h
-index 838c01f39bf84add10552532c40282015ab4921c..a5db2690b6a516adc69715ab58e7aadc6ee97dda 100644
+index 838c01f39bf84add10552532c40282015ab4921c..4576d3c4dab57af4ded941bf98654d8f265f5ee1 100644
 --- a/chrome/utility/importer/firefox_importer.h
 +++ b/chrome/utility/importer/firefox_importer.h
-@@ -19,6 +19,7 @@
- #include "base/files/scoped_temp_dir.h"
- #include "base/gtest_prod_util.h"
- #include "base/memory/weak_ptr.h"
-+#include "base/time/time.h"
- #include "build/build_config.h"
- #include "chrome/utility/importer/importer.h"
- #include "components/favicon_base/favicon_usage_data.h"
-@@ -79,7 +80,9 @@ class FirefoxImporter : public Importer {
+@@ -79,7 +79,8 @@ class FirefoxImporter : public Importer {
  #if !BUILDFLAG(IS_MAC)
    void ImportPasswords();
  #endif
 -  void ImportHistory();
-+  // Ody: the whole history, or one of ArcCore's two items, which part at
-+  // `recent`.
-+  void ImportHistory(user_data_importer::ImportItem item, base::Time recent);
++  // Ody: the whole history, or one of ArcCore's two items.
++  void ImportHistory(user_data_importer::ImportItem item);
    // Import the user's home page, unless it is set to default home page as
    // defined in browserconfig.properties.
    void ImportHomepage();
-@@ -100,6 +103,7 @@ class FirefoxImporter : public Importer {
+@@ -100,6 +101,7 @@ class FirefoxImporter : public Importer {
    // if successful.
    void GetTopBookmarkFolder(sql::Database* db,
                              int folder_id,
@@ -492,7 +378,7 @@ index 838c01f39bf84add10552532c40282015ab4921c..a5db2690b6a516adc69715ab58e7aadc
                              BookmarkList* list);
  
    // Loads all children of the given folder, and appends them to the |list|.
-@@ -146,10 +150,19 @@ class FirefoxImporter : public Importer {
+@@ -146,10 +148,17 @@ class FirefoxImporter : public Importer {
    // terminates.
    void OnBookmarkHtmlParserDisconnected();
  
@@ -507,8 +393,6 @@ index 838c01f39bf84add10552532c40282015ab4921c..a5db2690b6a516adc69715ab58e7aadc
    base::ScopedTempDir source_path_copy_;
    uint16_t items_ = 0;
 +  std::string bookmarks_error_;
-+  // Ody: a folder's read stopped on an error.
-+  bool bookmarks_unread_ = false;
  
  #if BUILDFLAG(IS_POSIX)
    // Stored because we can only access it from the UI thread.
