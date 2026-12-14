@@ -140,9 +140,11 @@ The check only applies patches. Nothing is compiled, so the rest is done on a Ma
 1. Check out `chromium-upgrade` and run `scripts/build.sh`. It downloads the new version and stops at the first
    patch that needs review. Resolve it in the checkout and run `git am --continue` until the series is through. If
    every patch applied, the branch already holds the new series.
-2. Run `scripts/patches.sh export` and `python3 scripts/generate_forwarding_delegate.py`, bring `core/` up to the new
-   version, then build and verify.
-3. Push to the branch. From your first commit there the workflow stops pushing to it and only keeps its report in the
+2. Run `scripts/patches.sh export`. It saves the Chromium series, then stops if DevTools or FFmpeg is still on the
+   old revision, since a conflict in Chromium ends the apply before it reaches them. Run `scripts/patches.sh apply`
+   to move them, resolve there the same way and export again.
+3. Run `python3 scripts/generate_forwarding_delegate.py`, bring `core/` up to the new version, then build and verify.
+4. Push to the branch. From your first commit there the workflow stops pushing to it and only keeps its report in the
    pull request current. Delete the branch after merging.
 
 `scripts/upgrade.sh check <version>` runs the same check on your Mac, and **Run workflow** on the Chromium upgrade
