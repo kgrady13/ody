@@ -97,6 +97,9 @@ public protocol BrowserContext: AnyObject {
     func importedBookmarksTree() async -> [BookmarkTreeNode]
     /// Empties the engine's bookmark store, as ArcCore's `clearBookmarks`.
     func clearBookmarks()
+    /// Imports a passwords CSV into the profile's password store, as ArcCore's `importPasswords:`. Ody's own: it
+    /// reports how the import ended, and a saved password stays when the file has another for it.
+    func importPasswords(from file: URL) async -> PasswordsImportResult
     /// The engine's history text search, newest first, as ADK's history query with a search text and a result limit.
     /// It matches words of a page's URL and title, so a host can find another site's page.
     func history(matching text: String, maxResults: Int) async -> [HistoryEntry]
@@ -222,6 +225,21 @@ public struct ImportCategories: OptionSet, Hashable, Codable, Sendable {
     /// The last 30 days.
     public static let recentHistory = ImportCategories(rawValue: 1 << 9)
     public static let notRecentHistory = ImportCategories(rawValue: 1 << 10)
+}
+
+/// How a passwords file's import ended, by what the engine's importer reports.
+public enum PasswordsImportResult: Int, Sendable {
+    case imported
+    /// No row brought a login: none is valid, or each has a saved login with another password.
+    case nothingImported
+    case unreadable
+    /// Not a CSV with site, username and password columns.
+    case notPasswords
+    /// Over the engine's 1000 KB.
+    case tooLarge
+    /// Over the engine's 3000 rows.
+    case tooMany
+    case profileUnavailable
 }
 
 public enum ImportEvent: Sendable {

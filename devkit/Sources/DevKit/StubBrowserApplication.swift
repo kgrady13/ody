@@ -204,6 +204,28 @@ final class StubBrowserContext: BrowserContext {
 
     func clearBookmarks() { bookmarks = [] }
 
+    func importPasswords(from file: URL) async -> PasswordsImportResult {
+        // Nothing is stored. The answer is the engine importer's, by its limits and the column names it knows.
+        guard !isIncognito else { return .profileUnavailable }
+        guard let data = try? Data(contentsOf: file) else { return .unreadable }
+        guard data.count <= 1000 * 1024 else { return .tooLarge }
+        let rows = String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline).map { row in
+            row.split(separator: ",", omittingEmptySubsequences: false).map {
+                $0.trimmingCharacters(in: CharacterSet(charactersIn: "\" "))
+            }
+        }
+        guard let header = rows.first?.map({ $0.lowercased() }),
+            let site = header.firstIndex(where: ["url", "website", "origin", "hostname", "login_uri"].contains),
+            header.contains(where: ["username", "user", "login", "account", "login_username"].contains),
+            let password = header.firstIndex(where: ["password", "login_password"].contains)
+        else { return .notPasswords }
+        guard rows.count <= 3001 else { return .tooMany }
+        let hasLogin = rows.dropFirst().contains { row in
+            row.count > max(site, password) && URL(string: row[site])?.host != nil && !row[password].isEmpty
+        }
+        return hasLogin ? .imported : .nothingImported
+    }
+
     func history(matching text: String, maxResults: Int) async -> [HistoryEntry] {
         let words = text.lowercased().split { !$0.isLetter && !$0.isNumber }
         let found = (parent?.visits ?? visits).lazy.filter { page in
