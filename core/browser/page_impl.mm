@@ -708,23 +708,18 @@ void PageImpl::StopFinding() {
   }
 }
 
-// As Arc: the browser sends a link to another host to a new page from
-// OpenURLFromTab.
-void PageImpl::SetKeepsAddress(bool keeps_address) {
-  keeps_address_ = keeps_address;
-}
-
-// Hosts, not origins: Arc peeks example.com → www.example.com and navigates
-// an http → https change in place.
-bool PageImpl::KeepsAddressAgainst(const content::OpenURLParams& params) const {
-  if (!keeps_address_ || !params.is_renderer_initiated || params.post_data ||
+// As ArcCore, whose OpenURLFromTab asks the app and applies its answer: the
+// app holds the rules for which links leave a page.
+bool PageImpl::OpensAsNewPage(const content::OpenURLParams& params) const {
+  if (!observer_ || !params.is_renderer_initiated || params.post_data ||
       ui::PageTransitionCoreTypeIs(params.transition,
                                    ui::PAGE_TRANSITION_FORM_SUBMIT) ||
-      !params.url.SchemeIsHTTPOrHTTPS()) {
+      !params.url.SchemeIsHTTPOrHTTPS() ||
+      !web_contents()->GetLastCommittedURL().SchemeIsHTTPOrHTTPS()) {
     return false;
   }
-  const GURL& current = web_contents()->GetLastCommittedURL();
-  return current.SchemeIsHTTPOrHTTPS() && current.host() != params.url.host();
+  return observer_->OnPageDecideNavigationPolicy(params.url.spec()) ==
+         NavigationPolicy::kNewPage;
 }
 
 std::unique_ptr<Page> PageImpl::Clone() {
@@ -1080,7 +1075,7 @@ content::WebContents* PageImpl::OpenURLFromTab(
     base::OnceCallback<void(content::NavigationHandle&)> callback) {
   OpenDisposition disposition;
   if (params.disposition == WindowOpenDisposition::kCurrentTab) {
-    if (!KeepsAddressAgainst(params)) {
+    if (!OpensAsNewPage(params)) {
       return ForwardingWebContentsDelegate::OpenURLFromTab(source, params,
                                                            std::move(callback));
     }

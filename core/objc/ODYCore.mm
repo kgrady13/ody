@@ -49,6 +49,7 @@
 - (void)pageFindMatches:(int)numberOfMatches
      activeMatchOrdinal:(int)activeMatchOrdinal;
 - (BOOL)pageCanNavigateExternally:(ody::NavigationDirection)direction;
+- (ody::NavigationPolicy)pageDecideNavigationPolicy:(const std::string&)url;
 - (void)pageWillNavigateExternally:(ody::NavigationDirection)direction;
 - (void)pageCloseCancelled;
 - (void)setPage:(std::unique_ptr<ody::Page>)page;
@@ -336,6 +337,10 @@ class PageObserverBridge : public ody::Page::Observer {
   bool OnPageCanNavigateExternally(
       ody::NavigationDirection direction) override {
     return [page_ pageCanNavigateExternally:direction];
+  }
+  ody::NavigationPolicy OnPageDecideNavigationPolicy(
+      const std::string& url) override {
+    return [page_ pageDecideNavigationPolicy:url];
   }
   void OnPageWillNavigateExternally(
       ody::NavigationDirection direction) override {
@@ -744,7 +749,6 @@ ODYPageDialogKind ToDialogKind(ody::Dialog::Kind kind) {
       _permissionRequests;
   NSMapTable<NSNumber*, ODYPageExtensionRequest*>* _extensionRequests;
   NSMutableDictionary<NSNumber*, ODYPageWebDialog*>* _webDialogs;
-  BOOL _keepsAddress;
   BOOL _muted;
 }
 
@@ -783,20 +787,8 @@ ODYPageDialogKind ToDialogKind(ody::Dialog::Kind kind) {
   PagesByCore()[_page.get()] = self;
   _page->SetObserver(_observer.get());
   [_devTools attach];
-  _page->SetKeepsAddress(_keepsAddress);
   if (_muted) {
     _page->SetMuted(true);
-  }
-}
-
-- (BOOL)keepsAddress {
-  return _keepsAddress;
-}
-
-- (void)setKeepsAddress:(BOOL)keepsAddress {
-  _keepsAddress = keepsAddress;
-  if (_page) {
-    _page->SetKeepsAddress(keepsAddress);
   }
 }
 
@@ -1471,6 +1463,15 @@ ODYPageDialogKind ToDialogKind(ody::Dialog::Kind kind) {
 - (BOOL)pageCanNavigateExternally:(ody::NavigationDirection)direction {
   return [self.delegate page:self
        canExternallyNavigate:ToNavigationDirection(direction)];
+}
+
+- (ody::NavigationPolicy)pageDecideNavigationPolicy:(const std::string&)url {
+  NSURL* target = [NSURL URLWithString:ToNSString(url)];
+  return target && [self.delegate page:self
+                       decidePolicyForNavigationToURL:target] ==
+                       ODYPageNavigationPolicyNewPage
+             ? ody::NavigationPolicy::kNewPage
+             : ody::NavigationPolicy::kNavigate;
 }
 
 - (void)pageWillNavigateExternally:(ody::NavigationDirection)direction {

@@ -152,7 +152,6 @@ class PageImpl : public Page,
   void Activate() override;
   void Find(const std::string& text, bool forward, bool find_match) override;
   void StopFinding() override;
-  void SetKeepsAddress(bool keeps_address) override;
   void SetMuted(bool muted) override;
   void SetZoomFactor(float factor) override;
   void ResetZoomAndScaleFactors() override;
@@ -307,7 +306,7 @@ class PageImpl : public Page,
   void Bind(content::WebContents* contents);
   zoom::ZoomController* GetZoomController() const;
   content::MediaSession* GetMediaSession() const;
-  bool KeepsAddressAgainst(const content::OpenURLParams& params) const;
+  bool OpensAsNewPage(const content::OpenURLParams& params) const;
   void Unbind();
   static void OnFrameMetadata(content::RenderWidgetHost* widget_host,
                               content::WebContents* web_contents,
@@ -325,7 +324,6 @@ class PageImpl : public Page,
   raw_ptr<Page::Observer> observer_;
   bool closing_ = false;
   std::function<void(bool leave)> leave_callback_;
-  bool keeps_address_ = false;
   int dialogs_shown_ = 0;
   bool suppress_dialogs_ = false;
   double load_progress_ = 0;

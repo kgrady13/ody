@@ -56,6 +56,12 @@ enum class NavigationDirection {
   kForward,
 };
 
+// The app's answer before a link navigates a page.
+enum class NavigationPolicy {
+  kNavigate,
+  kNewPage,
+};
+
 enum class StyleSheetResult {
   kInserted,
   kFrameGone,
@@ -353,6 +359,10 @@ class Page {
     // A history swipe found nowhere to go that way in the page's own history,
     // as ArcCore's CanExternallyNavigate: whether the app can go there itself.
     virtual bool OnPageCanNavigateExternally(NavigationDirection direction) = 0;
+    // As ArcCore's decidePolicyForNavigationAction: asked before a link the
+    // page made navigates it. A new page comes through OnPageOpenedPage.
+    virtual NavigationPolicy OnPageDecideNavigationPolicy(
+        const std::string& url) = 0;
     // A swipe the app allowed has ended, as ArcCore's WillExternallyNavigate.
     virtual void OnPageWillNavigateExternally(
         NavigationDirection direction) = 0;
@@ -437,9 +447,6 @@ class Page {
   virtual void Find(const std::string& text, bool forward, bool find_match) = 0;
   // As ArcCore's stopFind: the active match stays as the page's selection.
   virtual void StopFinding() = 0;
-  // As a pinned tab: a link to another host opens a new page, reported
-  // through the observer, instead of navigating this one.
-  virtual void SetKeepsAddress(bool keeps_address) = 0;
   // As ADK's setWebContentsMuted: the page stays muted across navigations.
   virtual void SetMuted(bool muted) = 0;
   // As ADK's setZoomFactor: kept for the page's host in its profile.

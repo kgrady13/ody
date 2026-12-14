@@ -37,6 +37,11 @@ typedef NS_ENUM(NSInteger, ODYPageNavigationDirection) {
   ODYPageNavigationDirectionForward,
 };
 
+typedef NS_ENUM(NSInteger, ODYPageNavigationPolicy) {
+  ODYPageNavigationPolicyNavigate,
+  ODYPageNavigationPolicyNewPage,
+};
+
 typedef NS_ENUM(NSInteger, ODYPageRendererExit) {
   ODYPageRendererExitNormal,
   ODYPageRendererExitAbnormal,
@@ -270,6 +275,10 @@ typedef NS_ENUM(NSInteger, ODYPageDevToolsDisplay) {
     canExternallyNavigate:(ODYPageNavigationDirection)direction;
 - (void)page:(ODYPage*)page
     willExternallyNavigate:(ODYPageNavigationDirection)direction;
+// As ArcCore's decidePolicyForNavigationAction: asked before a link the page
+// made navigates it. A new page comes as the page's opened page.
+- (ODYPageNavigationPolicy)page:(ODYPage*)page
+    decidePolicyForNavigationToURL:(NSURL*)url;
 - (void)pageDidCancelClose:(ODYPage*)page;
 // `sessionID` is -1 when Chrome kept no record of the tab.
 - (void)page:(ODYPage*)page didCloseWithSessionID:(int32_t)sessionID;
@@ -342,8 +351,6 @@ typedef NS_ENUM(NSInteger, ODYStyleSheetResult) {
 // Nil while the session's media has reported no position.
 @property(nonatomic, readonly, nullable)
     ODYPageMediaPosition* mediaSessionPosition;
-// Links to another host open a new page instead of navigating this one.
-@property(nonatomic) BOOL keepsAddress;
 @property(nonatomic, readonly) ODYPageDevTools* devTools;
 - (instancetype)init NS_UNAVAILABLE;
 - (void)loadURL:(NSURL*)url;
