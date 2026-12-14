@@ -49,8 +49,10 @@ An address given to the tab in the command bar is judged by the same rules, as
 Arc's `navigateWindowContent` does: from a locked pinned tab or Favorite, one
 on another host opens an ordinary tab at the top of the Space and leaves the
 pinned tab where it is; one on the tab's host, on its saved host, a known
-sign-in address, or any address while the page is unlocked loads in place. A
-search goes the same way, which is unverified in Arc. The new tab opens in the
+sign-in address, or any address while the page is unlocked loads in place.
+Until the page's first commit the tab is judged from its saved address, where
+Arc's page state starts. A search goes the same way, which is unverified in
+Arc. The new tab opens in the
 Space in front; Arc also asks its routes there.
 
 Script navigations without a
