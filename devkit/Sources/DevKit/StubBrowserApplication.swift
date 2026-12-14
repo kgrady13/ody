@@ -209,11 +209,7 @@ final class StubBrowserContext: BrowserContext {
         guard !isIncognito else { return .profileUnavailable }
         guard let data = try? Data(contentsOf: file) else { return .unreadable }
         guard data.count <= 1000 * 1024 else { return .tooLarge }
-        let rows = String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline).map { row in
-            row.split(separator: ",", omittingEmptySubsequences: false).map {
-                $0.trimmingCharacters(in: CharacterSet(charactersIn: "\" "))
-            }
-        }
+        let rows = Self.csvRows(String(decoding: data, as: UTF8.self))
         guard let header = rows.first?.map({ $0.lowercased() }),
             let site = header.firstIndex(where: ["url", "website", "origin", "hostname", "login_uri"].contains),
             header.contains(where: ["username", "user", "login", "account", "login_username"].contains),
@@ -224,6 +220,37 @@ final class StubBrowserContext: BrowserContext {
             row.count > max(site, password) && URL(string: row[site])?.host != nil && !row[password].isEmpty
         }
         return hasLogin ? .imported : .nothingImported
+    }
+
+    /// A quoted field keeps its commas and line breaks, and a doubled quote in one is a quote.
+    private static func csvRows(_ text: String) -> [[String]] {
+        var rows: [[String]] = []
+        var row: [String] = []
+        var field = ""
+        var quoted = false
+        var previous: Character?
+        func endField() {
+            row.append(field.trimmingCharacters(in: .whitespaces))
+            field = ""
+        }
+        func endRow() {
+            endField()
+            if row != [""] { rows.append(row) }
+            row = []
+        }
+        for character in text {
+            switch character {
+            case "\"":
+                if !quoted, previous == "\"" { field.append(character) }
+                quoted.toggle()
+            case "," where !quoted: endField()
+            case _ where character.isNewline && !quoted: endRow()
+            default: field.append(character)
+            }
+            previous = character
+        }
+        endRow()
+        return rows
     }
 
     func history(matching text: String, maxResults: Int) async -> [HistoryEntry] {
