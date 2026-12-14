@@ -3031,10 +3031,13 @@ final class WindowModel {
         store.peekFromPinnedTabs && state.keepsAddress(tabID)
     }
 
-    /// Arc's `navigationAction(for:to:)` for a pinned tab or a Favorite. Hosts, not origins: Arc peeks example.com →
-    /// www.example.com and navigates an http → https change in place.
+    /// Arc's `navigationAction(for:to:)` for a pinned tab or a Favorite: in a split view its links navigate freely,
+    /// as an unpinned tab's. Hosts, not origins: Arc peeks example.com → www.example.com and navigates an
+    /// http → https change in place.
     private func navigationPolicy(for tabID: UUID, to target: URL) -> NavigationPolicy {
-        guard peeksFromLinks(in: tabID), let page = pages[tabID] else { return .navigate }
+        guard peeksFromLinks(in: tabID), state.splitViewID(containing: tabID) == nil, let page = pages[tabID] else {
+            return .navigate
+        }
         updateURLLock(of: page, for: tabID)
         if case .unlockedForAuthenticationFlow = store.urlLocks[page.id]?.state { return .navigate }
         if target.host == page.url?.host || target.host == state.tree.tab(tabID)?.url?.host { return .navigate }

@@ -19,7 +19,9 @@ navigation reaches the page's `OpenURLFromTab`, which asks the app through
 DevKit before a link navigates the page. The app answers from the page's tab,
 as Arc's `navigationAction` does, and a link it turns away becomes a new page,
 reported like any opened page. Hosts, not origins: Arc peeks `example.com` →
-`www.example.com` and navigates an http → https change in place.
+`www.example.com` and navigates an http → https change in place. A pinned tab
+or Favorite that is a pane of a split view navigates freely, as an unpinned
+tab does: Arc's rule stops at a split view ancestor.
 
 A sign-in stays in the tab, as in Arc. A link to a known sign-in address
 navigates in place: Arc's nine rules, `URL.isKnownAuthFlowURL`, cover a `login`
