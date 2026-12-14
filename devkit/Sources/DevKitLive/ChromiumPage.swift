@@ -8,6 +8,7 @@ import Observation
 final class ChromiumPage: Page, MediaSession {
     let id: UUID
     private(set) var url: URL?
+    private(set) var committedURL: URL?
     fileprivate(set) var statusText: String?
     private(set) var title = ""
     private(set) var isLoading = false
@@ -158,6 +159,7 @@ final class ChromiumPage: Page, MediaSession {
     fileprivate func stateChanged() {
         guard let page else { return }
         if let url = page.url, url != self.url { self.url = url }
+        if let url = page.committedURL, url != committedURL { committedURL = url }
         let title = page.title.isEmpty ? (url?.host() ?? "") : page.title
         if title != self.title { self.title = title }
         if page.isLoading != isLoading { isLoading = page.isLoading }

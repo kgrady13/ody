@@ -249,6 +249,7 @@ import AppKit
     var delegate: CorePageDelegate? { get set }
     var view: NSView? { get }
     var url: URL? { get }
+    var committedURL: URL? { get }
     var title: String { get }
     var isLoading: Bool { get }
     var loadProgress: Double { get }

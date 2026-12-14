@@ -8,6 +8,8 @@ import SwiftUI
 final class StubPage: Page, MediaSession {
     let id: UUID
     private(set) var url: URL?
+    private(set) var committedURL: URL?
+    @ObservationIgnored private var redirect: URL?
     fileprivate(set) var statusText: String?
     private(set) var title = ""
     private(set) var isLoading = false
@@ -412,6 +414,12 @@ final class StubPage: Page, MediaSession {
 
     fileprivate static let signInLink = URL(string: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize")!
 
+    fileprivate func loadThroughSignInPage() {
+        guard let target = linkTarget(crossOrigin: true) else { return }
+        load(StubPage.signInLink)
+        redirect = target
+    }
+
     fileprivate func follow(_ target: URL) {
         let held = NSEvent.modifierFlags.intersection([.shift, .command, .control, .option])
         guard held == .shift || held == [.command, .shift] || navigationPolicy?(target) == .newPage else {
@@ -683,6 +691,7 @@ final class StubPage: Page, MediaSession {
 
     private func show(_ url: URL) {
         self.url = url
+        redirect = nil
         zoomFactor = zoomHost.flatMap { Self.zoomFactors[$0] } ?? 1
         isPageScaled = false
         startLoading()
@@ -712,6 +721,12 @@ final class StubPage: Page, MediaSession {
     private func finishLoading() {
         load?.cancel()
         load = nil
+        if let redirect {
+            url = redirect
+            history[historyIndex] = redirect
+            self.redirect = nil
+        }
+        committedURL = url
         if let url {
             let failed = url.host()?.hasSuffix(".invalid") == true
             title = StubPage.title(for: url)
@@ -836,6 +851,7 @@ private struct StubPageView: View {
                             linkButton("Click a link to another host", page: page, crossOrigin: true)
                             linkButton("A long link", page: page, crossOrigin: false, long: true)
                             linkButton("A link to a sign-in page", page: page, to: StubPage.signInLink)
+                            Button("Load a sign-in page that redirects") { page.loadThroughSignInPage() }
                             Button("A link to another host in 3 s") { page.followLater() }
                             Button("Ask for focus in 3 s") { page.askForFocus() }
                             Button("Crash the renderer") { page.crashRenderer() }

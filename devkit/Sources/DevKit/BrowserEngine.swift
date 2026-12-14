@@ -797,6 +797,9 @@ public protocol Page: AnyObject, Observable {
     /// The page's own identity, never its tab's, as Arc's content IDs are.
     var id: UUID { get }
     var url: URL? { get }
+    /// The address of the last navigation the page committed, as ArcCore's page URL: one a load asks for or
+    /// redirects through never shows here.
+    var committedURL: URL? { get }
     var title: String { get }
     var isLoading: Bool { get }
     var loadProgress: Double { get }
