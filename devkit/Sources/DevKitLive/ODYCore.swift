@@ -283,7 +283,6 @@ import AppKit
     var isMediaSessionMicrophoneOn: Bool { get }
     var isMediaSessionCameraOn: Bool { get }
     var mediaSessionPosition: CorePageMediaPosition? { get }
-    var keepsAddress: Bool { get set }
     var devTools: CorePageDevTools { get }
     @objc(loadURL:) func load(_ url: URL)
     func goBack()
@@ -432,6 +431,8 @@ import AppKit
     func page(_ page: CorePage, didFindMatches numberOfMatches: Int32, activeMatchOrdinal: Int32)
     @objc(page:canExternallyNavigate:) func page(_ page: CorePage, canExternallyNavigate direction: Int) -> Bool
     @objc(page:willExternallyNavigate:) func page(_ page: CorePage, willExternallyNavigate direction: Int)
+    @objc(page:decidePolicyForNavigationToURL:)
+    func page(_ page: CorePage, decidePolicyForNavigationTo url: URL) -> Int
     @objc(pageDidCancelClose:) func pageDidCancelClose(_ page: CorePage)
     @objc(page:didCloseWithSessionID:) func page(_ page: CorePage, didCloseWithSessionID sessionID: Int32)
 }

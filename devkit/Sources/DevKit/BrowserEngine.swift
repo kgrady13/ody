@@ -845,9 +845,9 @@ public protocol Page: AnyObject, Observable {
     var devTools: any PageDevTools { get }
     /// Why the renderer is gone, nil once a new one is ready, as after a reload.
     var crash: PageCrash? { get }
-    /// A page that keeps its address, as a pinned tab does: a link to another host opens a new page instead of
-    /// navigating this one.
-    var keepsAddress: Bool { get set }
+    /// Asked before a link the page made navigates it, as ADK's `decidePolicyForNavigationAction`. A new page comes
+    /// as an `opened` event. The engine waits for the answer.
+    var navigationPolicy: ((URL) -> NavigationPolicy)? { get set }
     /// Asked when a history swipe finds nowhere to go that way in the page's own history: whether the app can go
     /// there itself, as ADK's `webContents:canExternallyNavigate:`. The engine waits for the answer.
     var canNavigateExternally: ((NavigationDirection) -> Bool)? { get set }
@@ -907,6 +907,10 @@ public protocol Page: AnyObject, Observable {
 /// As ADK's `ArcNavigationDirection`.
 public enum NavigationDirection: Sendable {
     case back, forward
+}
+
+public enum NavigationPolicy: Sendable {
+    case navigate, newPage
 }
 
 public enum PageEvent {

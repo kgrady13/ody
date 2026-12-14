@@ -40,7 +40,7 @@ final class StubPage: Page, MediaSession {
     private(set) var selectedText = ""
     private(set) var zoomFactor: Float = 1
     private(set) var isPageScaled = false
-    var keepsAddress = false
+    var navigationPolicy: ((URL) -> NavigationPolicy)?
     var canNavigateExternally: ((NavigationDirection) -> Bool)?
     /// A video with sound, playing: what the engine's media session reports as active audio and video.
     var isPlayingVideo = false {
@@ -410,9 +410,13 @@ final class StubPage: Page, MediaSession {
         return components.url
     }
 
-    fileprivate func follow(_ target: URL, crossOrigin: Bool) {
+    fileprivate static let signInLink = URL(string: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize")!
+
+    fileprivate func follow(_ target: URL) {
         let held = NSEvent.modifierFlags.intersection([.shift, .command, .control, .option])
-        guard held == .shift || held == [.command, .shift] || (crossOrigin && keepsAddress) else { return load(target) }
+        guard held == .shift || held == [.command, .shift] || navigationPolicy?(target) == .newPage else {
+            return load(target)
+        }
         let opened = StubPage(id: UUID(), windowID: windowID, context: context)
         opened.load(target)
         let disposition = OpenDisposition.withModifiers(held == .shift ? .newWindow : .foregroundTab)
@@ -423,7 +427,7 @@ final class StubPage: Page, MediaSession {
         guard let target = linkTarget(crossOrigin: true) else { return }
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(3))
-            self?.follow(target, crossOrigin: true)
+            self?.follow(target)
         }
     }
 
@@ -831,6 +835,7 @@ private struct StubPageView: View {
                             linkButton("Follow a link on this host", page: page, crossOrigin: false)
                             linkButton("Click a link to another host", page: page, crossOrigin: true)
                             linkButton("A long link", page: page, crossOrigin: false, long: true)
+                            linkButton("A link to a sign-in page", page: page, to: StubPage.signInLink)
                             Button("A link to another host in 3 s") { page.followLater() }
                             Button("Ask for focus in 3 s") { page.askForFocus() }
                             Button("Crash the renderer") { page.crashRenderer() }
@@ -887,13 +892,15 @@ private struct StubPageView: View {
 
     @ViewBuilder
     private func linkButton(_ title: String, page: StubPage, crossOrigin: Bool, long: Bool = false) -> some View {
-        if let url = page.linkTarget(crossOrigin: crossOrigin, long: long) {
-            let text = url.absoluteString
-            Button(title) { page.follow(url, crossOrigin: crossOrigin) }
-                .onHover { inside in
-                    if inside { page.statusText = text } else if page.statusText == text { page.statusText = nil }
-                }
-        }
+        if let url = page.linkTarget(crossOrigin: crossOrigin, long: long) { linkButton(title, page: page, to: url) }
+    }
+
+    private func linkButton(_ title: String, page: StubPage, to url: URL) -> some View {
+        let text = url.absoluteString
+        return Button(title) { page.follow(url) }
+            .onHover { inside in
+                if inside { page.statusText = text } else if page.statusText == text { page.statusText = nil }
+            }
     }
 }
 
