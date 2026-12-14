@@ -152,7 +152,7 @@ enum StubImportSources {
 
     /// Firefox's roots as the engine's reader leaves them: the toolbar's as "Bookmarks Bar", the menu's items loose,
     /// the unfiled ones as "Other Bookmarks", and no separator, no bookmark the engine passes over, no folder left
-    /// with nothing but those. Read from a copy, as the engine reads.
+    /// with nothing but those. Read from a copy with its write-ahead log, as the engine reads.
     private static func firefoxNodes(in places: URL) -> [BookmarkTreeNode]? {
         let manager = FileManager.default
         let directory = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -162,6 +162,8 @@ enum StubImportSources {
         let copy = directory.appendingPathComponent("places.sqlite")
         guard (try? manager.createDirectory(at: directory, withIntermediateDirectories: true)) != nil,
             (try? manager.copyItem(at: places, to: copy)) != nil,
+            !manager.fileExists(atPath: places.path + "-wal")
+                || (try? manager.copyItem(atPath: places.path + "-wal", toPath: copy.path + "-wal")) != nil,
             sqlite3_open_v2(copy.path, &database, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK
         else { return nil }
 
