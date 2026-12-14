@@ -200,8 +200,8 @@ along; a one-time code setup doesn't. The importer takes a CSV of up to
 The file holds your passwords as plain text. Ody leaves it where it is,
 as Arc does, so delete it yourself once the box is green.
 
-**Done** and **Maybe Later** both close the sheet, whether or not a file
-came. As in Arc, a "Success! We imported all of your stuff" toast then
+**Done** and **Maybe Later** both close the sheet, with a file or with
+none. As in Arc, a "Success! We imported all of your stuff" toast then
 shows at the top right of the window for about two and a half seconds.
 Imports from the other browsers end with no toast, as in Arc.
 
@@ -223,11 +223,17 @@ Ody's own with the passwords file:
   size or row limit, or holds no password Ody doesn't have. Drop or
   choose another file to try again. Arc gets no answer from its engine;
   what it shows then wasn't observed.
+- **A profile whose passwords can't be read takes no file.** The box
+  turns red, and so it does when a profile with no saved passwords still
+  has none after the import. Chromium's importer reports both as a
+  success. In a profile that has passwords, one the store failed to
+  write still counts as imported, as in Chromium.
 - **A green box is done.** It takes no second file. Start the import
   again to bring another.
 - **The toast means everything came.** There is none when history or
-  bookmarks failed or macOS kept them from Ody, and none when you close
-  the sheet with ✕. Arc wasn't observed in either case.
+  bookmarks failed or macOS kept them from Ody, when the box is red, and
+  when you close the sheet with ✕. While a file is importing, **Done**
+  and **Maybe Later** wait for it. Arc wasn't observed in these cases.
 - The toast is Ody's own window toast, tinted by the Space like the
   others. Arc's was seen in one Space only.
 
