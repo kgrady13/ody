@@ -8,6 +8,7 @@
 
 #include "base/callback_list.h"
 #include "base/functional/bind.h"
+#include "base/memory/raw_ptr.h"
 #include "base/no_destructor.h"
 #include "base/supports_user_data.h"
 #include "base/task/single_thread_task_runner.h"
@@ -30,8 +31,9 @@ struct LastSessionIDData : public base::SupportsUserData::Data {
 
 struct State {
   std::multiset<std::string> expecting;
-  std::set<Profile*> restoring;
-  std::set<Profile*> finished;
+  // Only compared, so a deleted profile's pointer may stay.
+  std::set<raw_ptr<Profile, DanglingUntriaged>> restoring;
+  std::set<raw_ptr<Profile, DanglingUntriaged>> finished;
   bool windows_restored = false;
   bool hand_off_posted = false;
   base::CallbackListSubscription restored_subscription;

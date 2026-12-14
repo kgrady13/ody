@@ -38,6 +38,10 @@ int SidePanelUIImpl::GetCurrentEntryDefaultContentWidth() const {
   return 0;
 }
 
+void SidePanelUIImpl::OverrideContentsWidth(int width) {}
+
+void SidePanelUIImpl::ResetContentsWidthOverride() {}
+
 bool SidePanelUIImpl::IsSidePanelShowing() const {
   return false;
 }

@@ -101,24 +101,24 @@ std::set<PageImpl*>& OpenPages() {
 bool ToOpenDisposition(WindowOpenDisposition disposition,
                        OpenDisposition* result) {
   switch (disposition) {
-    case WindowOpenDisposition::NEW_FOREGROUND_TAB:
-    case WindowOpenDisposition::SINGLETON_TAB:
-    case WindowOpenDisposition::SWITCH_TO_TAB:
+    case WindowOpenDisposition::kNewForegroundTab:
+    case WindowOpenDisposition::kSingletonTab:
+    case WindowOpenDisposition::kSwitchToTab:
       *result = OpenDisposition::kForegroundTab;
       return true;
-    case WindowOpenDisposition::NEW_BACKGROUND_TAB:
+    case WindowOpenDisposition::kNewBackgroundTab:
       *result = OpenDisposition::kBackgroundTab;
       return true;
-    case WindowOpenDisposition::NEW_WINDOW:
+    case WindowOpenDisposition::kNewWindow:
       *result = OpenDisposition::kNewWindow;
       return true;
-    case WindowOpenDisposition::NEW_POPUP:
+    case WindowOpenDisposition::kNewPopup:
       *result = OpenDisposition::kPopup;
       return true;
-    case WindowOpenDisposition::NEW_SPLIT_VIEW:
+    case WindowOpenDisposition::kNewSplitView:
       *result = OpenDisposition::kBackgroundTab;
       return true;
-    case WindowOpenDisposition::SPLIT_VIEW:
+    case WindowOpenDisposition::kSplitView:
       *result = OpenDisposition::kSplitView;
       return true;
     default:
@@ -176,7 +176,7 @@ std::unique_ptr<PageImpl> PageImpl::Restore(WindowBrowser* window_browser,
   std::optional<std::vector<sessions::LiveTab*>> tabs =
       service->RestoreEntryById(context,
                                 SessionID::FromSerializedValue(session_id),
-                                WindowOpenDisposition::NEW_BACKGROUND_TAB);
+                                WindowOpenDisposition::kNewBackgroundTab);
   if (!tabs || tabs->size() != 1) {
     return nullptr;
   }
@@ -826,7 +826,7 @@ void PageImpl::RequestThumbnail() {
     return;
   }
   // The copy Chrome makes of a tab that stops being active, as ArcCore's
-  // request calls it: of the whole view since patch 0017.
+  // request calls it: of the whole view since patch 0016.
   if (web_contents()->GetVisibility() == content::Visibility::VISIBLE) {
     helper->CaptureThumbnailOnTabBackgrounded();
   } else {
@@ -1079,23 +1079,23 @@ content::WebContents* PageImpl::OpenURLFromTab(
     const content::OpenURLParams& params,
     base::OnceCallback<void(content::NavigationHandle&)> callback) {
   OpenDisposition disposition;
-  if (params.disposition == WindowOpenDisposition::CURRENT_TAB) {
+  if (params.disposition == WindowOpenDisposition::kCurrentTab) {
     if (!KeepsAddressAgainst(params)) {
       return ForwardingWebContentsDelegate::OpenURLFromTab(source, params,
                                                            std::move(callback));
     }
     disposition = OpenDisposition::kForegroundTab;
-  } else if (params.disposition == WindowOpenDisposition::OFF_THE_RECORD) {
+  } else if (params.disposition == WindowOpenDisposition::kOffTheRecord) {
     if (observer_) {
       observer_->OnPageOpenLinkInIncognitoWindow(params.url.spec());
     }
     return nullptr;
-  } else if (params.disposition == WindowOpenDisposition::LITTLE_WINDOW) {
+  } else if (params.disposition == WindowOpenDisposition::kLittleWindow) {
     if (observer_) {
       observer_->OnPageOpenLinkInLittleWindow(params.url.spec());
     }
     return nullptr;
-  } else if (params.disposition == WindowOpenDisposition::SAVE_TO_DISK &&
+  } else if (params.disposition == WindowOpenDisposition::kSaveToDisk &&
              params.is_renderer_initiated) {
     // As ArcCore: a link the page sends as a save, as Blink does an
     // ⌥-clicked one, opens as a background page, which the app may make a

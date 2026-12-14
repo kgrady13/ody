@@ -136,6 +136,8 @@ class HiddenFindBar : public FindBar {
                                    const gfx::Range& selected_range) override {}
   std::u16string_view GetFindText() const override { return {}; }
   gfx::Range GetSelectedRange() const override { return gfx::Range(); }
+  bool IsMatchCase() const override { return false; }
+  void SetMatchCase(bool match_case) override {}
   void UpdateUIForFindResult(
       const find_in_page::FindNotificationDetails& result,
       const std::u16string& find_text) override {}

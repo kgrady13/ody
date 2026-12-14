@@ -345,7 +345,7 @@ bool WindowBrowser::Insert(std::unique_ptr<content::WebContents> contents) {
     return false;
   }
   NavigateParams params(browser_, std::move(contents));
-  params.disposition = WindowOpenDisposition::NEW_BACKGROUND_TAB;
+  params.disposition = WindowOpenDisposition::kNewBackgroundTab;
   params.user_gesture = false;
   Navigate(&params);
   return params.navigated_or_inserted_contents != nullptr;
