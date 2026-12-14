@@ -107,6 +107,9 @@ struct ToastView: View {
         case .backgroundTabCreated:
             label("New Tab Created")
                 .padding(.horizontal, 12)
+        case .importSucceeded:
+            label("Success! We imported all of your stuff")
+                .padding(.horizontal, 13)
         }
     }
 

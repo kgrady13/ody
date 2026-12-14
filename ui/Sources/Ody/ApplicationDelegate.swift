@@ -433,14 +433,20 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
         importWindow = window
         // AppKit doesn't quit under a sheet, so the import's restart closes it first.
         var relaunches = false
-        let ended = { [weak self] in
+        var succeeded = false
+        let ended = { [weak self, weak model] in
             self?.importWindow = nil
             if relaunches { Self.relaunch() }
+            if succeeded { model?.present(.importSucceeded, at: .window) }
         }
         DialogSheet.present(on: window, onDismiss: ended) { dismiss in
             BrowserImportView(
                 store: store, engine: engine, currentSpace: { [weak model] in model?.selectedSpaceID },
                 dismiss: dismiss,
+                succeed: {
+                    succeeded = true
+                    dismiss()
+                },
                 relaunch: {
                     relaunches = true
                     dismiss()

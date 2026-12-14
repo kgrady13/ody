@@ -14,6 +14,11 @@ enum ToastType: Equatable {
     case zoomChanged(String)
     case capture(String)
     case backgroundTabCreated(UUID)
+    /// The end of a Safari import, as seen in Arc.
+    case importSucceeded
+
+    /// Arc's five seconds, and the import's as timed there.
+    var visibilityDuration: Double { self == .importSucceeded ? 2.5 : ToastConstants.toastVisibilityDuration }
 }
 
 /// Arc's `WindowToast`: on a page, or on the window.

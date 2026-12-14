@@ -7,6 +7,8 @@ struct BrowserImportView: View {
     let engine: any BrowserApplication
     let currentSpace: () -> UUID?
     let dismiss: () -> Void
+    /// Closes the sheet as `dismiss` and shows Arc's toast.
+    let succeed: () -> Void
     let relaunch: () -> Void
     let open: (UUID) -> Void
 
@@ -35,7 +37,7 @@ struct BrowserImportView: View {
             case .other(let profile):
                 SourceImportView(
                     source: profile, store: store, engine: engine, currentSpace: currentSpace, dismiss: dismiss,
-                    open: open, progress: $progress)
+                    succeed: succeed, open: open, progress: $progress)
             default:
                 VStack(alignment: .leading, spacing: 18) {
                     switch step {
