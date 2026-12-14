@@ -128,6 +128,28 @@ a Chromium update, rerun `scripts/generate_forwarding_delegate.py`.
 Swift is formatted with `swift format --in-place --recursive ui devkit`; C++ in
 `core/` follows Chromium style (`git cl format` in the checkout).
 
+## Update Chromium
+
+Every six hours a workflow compares `chromium/VERSION` with Chrome Stable for Apple silicon Macs. For a newer version
+at full rollout it applies the patches to that version on a hosted runner, without a Chromium checkout, and opens a
+draft pull request from the `chromium-upgrade` branch. The pull request lists the patches that apply directly, those
+that merged and those that need review. Once main is on Stable, a version in early rollout gets the same.
+
+The check only applies patches. Nothing is compiled, so the rest is done on a Mac:
+
+1. Check out `chromium-upgrade` and run `scripts/build.sh`. It downloads the new version and stops at the first
+   patch that needs review. Resolve it in the checkout and run `git am --continue` until the series is through. If
+   every patch applied, the branch already holds the new series.
+2. Run `scripts/patches.sh export` and `python3 scripts/generate_forwarding_delegate.py`, bring `core/` up to the new
+   version, then build and verify.
+3. Push to the branch. From your first commit there the workflow stops pushing to it and only keeps its report in the
+   pull request current. Delete the branch after merging.
+
+`scripts/upgrade.sh check <version>` runs the same check on your Mac, and **Run workflow** on the Chromium upgrade
+action reports on any version. The workflow can open the pull request only if the repository lets GitHub Actions
+create pull requests, under Settings ▸ Actions ▸ General. Without that it pushes the branch and its run summary
+links to the draft.
+
 ## Edit the documentation
 
 With [Node.js 24](https://nodejs.org/en/download) and
