@@ -1014,6 +1014,9 @@ final class WindowModel {
                 peek.load(url)
                 return peek.activate()
             }
+            // As Arc's `navigateWindowContent`: an address given to a tab is judged as the tab's links are, and one
+            // turned away opens a tab.
+            if navigationPolicy(for: tabID, to: url) == .newPage { return newTab(url) }
             load(url, in: tabID)
         }
     }
