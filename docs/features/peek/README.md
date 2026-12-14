@@ -3,9 +3,10 @@
 Settings → Links has two independent switches, both on by default. With
 Shift-click Peek off, Ody honors Chromium’s request for a new browser window.
 That fallback is Ody’s choice.
-Turning off automatic Peek for Favorites and Pinned tabs makes every link that
-would have opened a Peek open a new tab instead, as in Arc: the switch picks a
-Peek or a tab for the page, and the pinned tab keeps its address either way.
+Turning off automatic Peek for Favorites and Pinned tabs makes the links it
+would have peeked open a new tab instead, as in Arc: the switch picks a Peek or
+a tab for the page, and the pinned tab keeps its address either way. A
+Shift-click still opens a Peek while its own switch is on.
 Both switches apply across windows and profiles. The pane's other controls are
 [Little Ody](../little-ody/README.md)'s.
 
@@ -82,7 +83,7 @@ choice. Expand follows Air Traffic Control, as Arc does. Within the opener's
 Space, the new tab follows the opener's earlier children. In another Space it
 goes to the top, and the live page moves with its history. A link to another
 site whose route goes to a Space of another profile opens no Peek, as in Arc:
-it loads afresh in a new tab there. Expand makes a new tab even when one is
+it loads afresh in a new tab there, with automatic Peek on or off. Expand makes a new tab even when one is
 already at that URL, as Arc's does. Tabs ▸ "Open in ‹Space›" names the shown
 Space wherever the route goes, as Arc's does. ✕, a click on
 the backdrop and ⌘W close the page as the user would, so a `beforeunload`
