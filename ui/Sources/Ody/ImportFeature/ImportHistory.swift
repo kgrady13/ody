@@ -67,10 +67,14 @@ final class ImportHistory {
         pending += jobs
     }
 
-    /// For an import that leaves the sidebar as it is.
+    /// For an import that leaves the sidebar as it is. Ody's own: it takes the place of what an earlier import of the
+    /// same browser profile into the same destination still owed, which a retry would then bring a second time.
     func add(_ job: Job) throws {
-        try save(pending + [job])
-        pending.append(job)
+        let kept =
+            job.profile == nil
+            ? pending : pending.filter { $0.profile != job.profile || $0.destination != job.destination }
+        try save(kept + [job])
+        pending = kept + [job]
     }
 
     /// Has the engine import `categories` into `destination` and returns those that ended without an error, and
