@@ -112,6 +112,8 @@ propose() {
     if grep -qx 'applies=true' "$work/out/result.env"; then
       local dir
       for dir in . devtools-frontend ffmpeg; do
+        # Git keeps no directory for a series that lost its last patch.
+        mkdir -p "chromium/patches/$dir"
         find "chromium/patches/$dir" -maxdepth 1 -name '*.patch' -delete
         # A series whose patches are all in the release exports nothing, and the artifact carries no empty directory.
         [[ ! -d "$work/out/patches/$dir" ]] ||
