@@ -110,7 +110,7 @@ struct SafariPasswordsView: View {
         }
         .buttonStyle(.plain)
         .dropDestination(for: URL.self) { files, _ in
-            guard takesFile, let file = files.first else { return false }
+            guard takesFile, let file = files.first, file.isFileURL else { return false }
             take(file)
             return true
         }
