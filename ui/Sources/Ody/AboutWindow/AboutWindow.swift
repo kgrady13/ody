@@ -29,9 +29,7 @@ final class AboutWindow: NSPanel, NSTextViewDelegate {
         versions.spacing = 0
 
         let credits = credits(name: name)
-        let stack = NSStackView(views: [icon, label(name, font: .boldSystemFont(ofSize: 14)), versions])
-        if let copyright = info["NSHumanReadableCopyright"] as? String { stack.addArrangedSubview(label(copyright)) }
-        stack.addArrangedSubview(credits)
+        let stack = NSStackView(views: [icon, label(name, font: .boldSystemFont(ofSize: 14)), versions, credits])
         stack.orientation = .vertical
         stack.spacing = 8
         stack.edgeInsets = NSEdgeInsets(top: 16, left: 0, bottom: 20, right: 0)
