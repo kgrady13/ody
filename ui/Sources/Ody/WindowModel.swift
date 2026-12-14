@@ -3035,7 +3035,7 @@ final class WindowModel {
     /// http → https change in place. The Peek setting is not asked, as in Arc: it only picks a Peek or a tab for
     /// the page a link turned away opens.
     private func navigationPolicy(for tabID: UUID, to target: URL) -> NavigationPolicy {
-        guard state.keepsAddress(tabID), state.splitViewID(containing: tabID) == nil, let page = pages[tabID],
+        guard state.keepsAddress(tabID), state.splitViewID(containing: tabID) == nil,
             let saved = state.tree.tab(tabID)?.url
         else { return .navigate }
         // As Arc, which hands a link another app opens to that app before it asks these rules. Here the engine hands
@@ -3045,9 +3045,14 @@ final class WindowModel {
         {
             return .navigate
         }
-        updateURLLock(of: page, for: tabID)
-        if case .unlockedForAuthenticationFlow = store.urlLocks[page.id]?.state { return .navigate }
-        guard let current = page.committedURL else { return .newPage }
+        let page = pages[tabID]
+        if let page {
+            updateURLLock(of: page, for: tabID)
+            if case .unlockedForAuthenticationFlow = store.urlLocks[page.id]?.state { return .navigate }
+        }
+        // As Arc, whose page state is locked and on the tab's saved address before the engine has made the page
+        // and before the page's first commit.
+        let current = page?.committedURL ?? saved
         if target.host == current.host || target.host == saved.host { return .navigate }
         return target.isKnownAuthFlowURL(from: current) ? .navigate : .newPage
     }
