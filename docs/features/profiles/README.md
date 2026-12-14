@@ -286,7 +286,8 @@ the import can't read it. As in Arc, the import then brings nothing and
 says nothing: the bookmark list comes up empty. The history is kept for
 later. Quit Firefox, then choose **Retry unfinished history…** on the
 first sheet. That brings the history only. To get the bookmarks and form
-entries too, choose **Remove from List** there instead and import again.
+entries too, import from Firefox again into the same Ody profile instead:
+that import takes the place of the history kept for later.
 
 A site search and a bookmark's icon are written a few seconds after the
 import. If you quit Ody right after it, they can be lost.
@@ -295,6 +296,11 @@ Ody's own here:
 
 - **The retry link.** Arc keeps nothing of an import that Firefox's lock
   stopped.
+- **Keywords are read where Firefox keeps them.** Firefox stores a
+  keyword, and what it posts, with the page. Chromium's importer and
+  Arc's engine look for it on the bookmark, where Firefox no longer
+  writes it, so from a profile Firefox itself made they bring no site
+  search.
 - **No bookmark starts ticked.** Arc ticked the one bookmark that the
   imported history had visits for. Its rule isn't known, so Ody ticks
   none, as for the other browsers.
