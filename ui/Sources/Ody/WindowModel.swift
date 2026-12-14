@@ -3037,17 +3037,17 @@ final class WindowModel {
         else { return .navigate }
         updateURLLock(of: page, for: tabID)
         if case .unlockedForAuthenticationFlow = store.urlLocks[page.id]?.state { return .navigate }
-        guard let current = page.url else { return .newPage }
+        guard let current = page.committedURL else { return .newPage }
         if target.host == current.host || target.host == saved.host { return .navigate }
         return target.isKnownAuthFlowURL(from: current) ? .navigate : .newPage
     }
 
-    /// As Arc's `onWebContentURLUpdated`: the lock follows from the address the page leaves, and the first one it
-    /// leaves is the tab's saved address, where Arc's page state starts.
+    /// As Arc's `onWebContentURLUpdated`: the lock follows the page's committed address, from the one it leaves, and
+    /// the first one it leaves is the tab's saved address, where Arc's page state starts.
     private func updateURLLock(of page: any Page, for tabID: UUID) {
         let tab = state.tree.tab(tabID)
         let seen = store.urlLocks[page.id] ?? (tab?.url, .intrinsic)
-        guard let url = page.url, seen.url != url else { return }
+        guard let url = page.committedURL, seen.url != url else { return }
         let saved = state.keepsAddress(tabID) ? tab?.url : nil
         store.urlLocks[page.id] = (url, seen.state.updated(from: seen.url, to: url, savedURL: saved))
     }
@@ -3705,6 +3705,7 @@ final class WindowModel {
         withObservationTracking {
             _ = page.title
             _ = page.url
+            _ = page.committedURL
             _ = page.favicon
             _ = page.isLoading
             _ = page.navigationResult
