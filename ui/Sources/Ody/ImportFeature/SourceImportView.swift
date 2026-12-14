@@ -471,13 +471,17 @@ struct SourceImportView: View {
                     Text(
                         "Choose which bookmarks to bring along. We say, keep the ones you visit every day and let go of the rest."
                     )
-                    .font(.system(size: 16)).foregroundStyle(ImportColor.body)
+                    .font(.system(size: 16)).lineSpacing(4).foregroundStyle(ImportColor.body)
                     .frame(width: 367, height: 65, alignment: .topLeading)
                     ScrollView {
                         VStack(spacing: 0) {
-                            // As Arc's list with nothing in it.
-                            if !all.isEmpty {
-                                BookmarkRow(title: "Select All", isOn: chosen == all, isSelectAll: true) {
+                            // As Arc: the row is there once an import ended, over nothing too. One that Firefox's
+                            // lock stopped never ends there, and its list stays bare.
+                            if !all.isEmpty || source.browser != .firefox {
+                                BookmarkRow(
+                                    title: "Select All", isOn: !all.isEmpty && chosen == all, isSelectAll: true,
+                                    hasRule: !all.isEmpty
+                                ) {
                                     chosen = chosen == all ? [] : all
                                 }
                             }
@@ -565,19 +569,26 @@ private struct BookmarkRows: View {
     let items: [BrowserImport.Item]
     let depth: Int
     var ancestors: [UUID] = []
+    /// As Arc's list: no rule under its last row.
+    var endsList = true
     @Binding var chosen: Set<UUID>
 
     var body: some View {
         ForEach(items) { item in
+            let isLast = endsList && item.id == items.last?.id
             switch item.kind {
             case .tab(let tab):
-                BookmarkRow(title: tab.displayTitle, isOn: chosen.contains(item.id), indent: CGFloat(depth) * 12) {
+                BookmarkRow(
+                    title: tab.displayTitle, isOn: chosen.contains(item.id), indent: CGFloat(depth) * 12,
+                    hasRule: !isLast
+                ) {
                     toggle(item)
                 }
                 .help(tab.url?.absoluteString ?? "")
             case .folder(let folder):
                 BookmarkFolderRows(
-                    item: item, title: folder.displayTitle, depth: depth, ancestors: ancestors, chosen: $chosen
+                    item: item, title: folder.displayTitle, depth: depth, ancestors: ancestors, endsList: isLast,
+                    chosen: $chosen
                 ) { toggle(item) }
             case .splitView, .container: EmptyView()
             }
@@ -603,29 +614,34 @@ private struct BookmarkFolderRows: View {
     let title: String
     let depth: Int
     let ancestors: [UUID]
+    let endsList: Bool
     @Binding var chosen: Set<UUID>
     let toggle: () -> Void
     @State private var isOpen: Bool
 
     init(
-        item: BrowserImport.Item, title: String, depth: Int, ancestors: [UUID], chosen: Binding<Set<UUID>>,
-        toggle: @escaping () -> Void
+        item: BrowserImport.Item, title: String, depth: Int, ancestors: [UUID], endsList: Bool,
+        chosen: Binding<Set<UUID>>, toggle: @escaping () -> Void
     ) {
         self.item = item
         self.title = title
         self.depth = depth
         self.ancestors = ancestors
+        self.endsList = endsList
         _chosen = chosen
         self.toggle = toggle
         _isOpen = State(initialValue: depth == 0)
     }
 
     var body: some View {
+        let showsRows = isOpen && !item.children.isEmpty
         BookmarkRow(
-            title: title, isOn: chosen.contains(item.id), indent: CGFloat(depth) * 10, isOpen: isOpen,
-            open: { isOpen.toggle() }, toggle: toggle)
-        if isOpen {
-            BookmarkRows(items: item.children, depth: depth + 1, ancestors: ancestors + [item.id], chosen: $chosen)
+            title: title, isOn: chosen.contains(item.id), indent: CGFloat(depth) * 10,
+            hasRule: !endsList || showsRows, isOpen: isOpen, open: { isOpen.toggle() }, toggle: toggle)
+        if showsRows {
+            BookmarkRows(
+                items: item.children, depth: depth + 1, ancestors: ancestors + [item.id], endsList: endsList,
+                chosen: $chosen)
         }
     }
 }
@@ -635,6 +651,7 @@ private struct BookmarkRow: View {
     let isOn: Bool
     var isSelectAll = false
     var indent: CGFloat = 0
+    var hasRule = true
     /// Nil for a bookmark.
     var isOpen: Bool?
     var open: (() -> Void)?
@@ -643,7 +660,7 @@ private struct BookmarkRow: View {
     var body: some View {
         HStack(spacing: 0) {
             Button(action: toggle) {
-                ImportCheck(isOn: isOn, ring: ImportColor.listAccent).padding(.leading, 17)
+                ImportCheck(isOn: isOn, ring: ImportColor.listAccent).padding(.leading, 17).padding(.bottom, 12)
                     .frame(width: 44.5, height: 40, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -657,13 +674,14 @@ private struct BookmarkRow: View {
                             .font(.system(size: 14)).foregroundStyle(ImportColor.listAccent).frame(width: 19)
                     }
                     Text(title)
-                        .font(.system(size: 15, weight: isSelectAll ? .bold : .regular))
+                        .font(.system(size: 15, weight: isSelectAll ? .semibold : .regular))
                         .foregroundStyle(isSelectAll ? ImportColor.listAccent : ImportColor.listText)
                         .lineLimit(2).multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                 }
-                .padding(.vertical, 10).frame(minHeight: 40).contentShape(Rectangle())
-                .overlay(alignment: .bottom) { ImportColor.listRule.frame(height: 1) }
+                // As Arc's rows: what a row holds sits 6 pt above its middle.
+                .padding(.top, 4).padding(.bottom, 16).frame(minHeight: 40).contentShape(Rectangle())
+                .overlay(alignment: .bottom) { if hasRule { ImportColor.listRule.frame(height: 1) } }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isOpen == true ? "Collapse \(title)" : "Expand \(title)")
