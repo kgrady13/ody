@@ -419,6 +419,14 @@ final class StubPage: Page, MediaSession {
         continuation?.yield(.opened(opened, url: target, disposition: disposition, byPage: true))
     }
 
+    func followLater() {
+        guard let target = linkTarget(crossOrigin: true) else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            self?.follow(target, crossOrigin: true)
+        }
+    }
+
     /// A short stand-in for the engine's page menu: the items the app's own parts answer.
     private func contextMenu() -> NSMenu {
         let menu = NSMenu()
@@ -823,6 +831,7 @@ private struct StubPageView: View {
                             linkButton("Follow a link on this host", page: page, crossOrigin: false)
                             linkButton("Click a link to another host", page: page, crossOrigin: true)
                             linkButton("A long link", page: page, crossOrigin: false, long: true)
+                            Button("A link to another host in 3 s") { page.followLater() }
                             Button("Ask for focus in 3 s") { page.askForFocus() }
                             Button("Crash the renderer") { page.crashRenderer() }
                             Button("Close itself") { page.closeItself() }
