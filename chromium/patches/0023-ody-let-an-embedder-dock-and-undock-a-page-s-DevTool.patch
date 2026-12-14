@@ -14,10 +14,10 @@ Subject: [PATCH] ody: let an embedder dock and undock a page's DevTools
  6 files changed, 191 insertions(+), 1 deletion(-)
 
 diff --git a/chrome/browser/devtools/devtools_embedder_message_dispatcher.cc b/chrome/browser/devtools/devtools_embedder_message_dispatcher.cc
-index 54066d377b224ddddabc66ae3fa6d0e336e63224..36f39f57b27d5e6b1adfd8e4a301e9d16f5d05b2 100644
+index 7f43dd1627bd5d6cc393c01f6efeae71506fccc6..7da80132472b1f78cfc248050307e04f59f106dd 100644
 --- a/chrome/browser/devtools/devtools_embedder_message_dispatcher.cc
 +++ b/chrome/browser/devtools/devtools_embedder_message_dispatcher.cc
-@@ -386,6 +386,10 @@ DevToolsEmbedderMessageDispatcher::CreateForDevToolsFrontend(
+@@ -429,6 +429,10 @@ DevToolsEmbedderMessageDispatcher::CreateForDevToolsFrontend(
                       AllowedFrontend::kAny);
    d->RegisterHandlerWithCallback("setIsDocked", &Delegate::SetIsDocked,
                                   AllowedFrontend::kAny);
@@ -29,23 +29,23 @@ index 54066d377b224ddddabc66ae3fa6d0e336e63224..36f39f57b27d5e6b1adfd8e4a301e9d1
                       AllowedFrontend::kAny);
    d->RegisterHandler("openSearchResultsInNewTab",
 diff --git a/chrome/browser/devtools/devtools_embedder_message_dispatcher.h b/chrome/browser/devtools/devtools_embedder_message_dispatcher.h
-index 78e1f4fe3748e11209a655c407c18e74be45d1e2..1274b8c2e76a7a15f786e4b9edc00e40438ae906 100644
+index 8a7134d0ff3b6398c764c666785a85a350fd5e82..7a96365926e5948062814f282837a270621b64f7 100644
 --- a/chrome/browser/devtools/devtools_embedder_message_dispatcher.h
 +++ b/chrome/browser/devtools/devtools_embedder_message_dispatcher.h
-@@ -48,6 +48,8 @@ class DevToolsEmbedderMessageDispatcher {
+@@ -49,6 +49,8 @@ class DevToolsEmbedderMessageDispatcher {
      virtual void InspectElementCompleted() = 0;
      virtual void InspectedURLChanged(const std::string& url) = 0;
      virtual void SetIsDocked(DispatchCallback callback, bool is_docked) = 0;
 +    virtual void RequestDockPosition(const std::string& dock_side) = 0;
 +    virtual void InspectModeChanged(const std::string& inspect_mode) = 0;
-     virtual void OpenInNewTab(const std::string& url) = 0;
-     virtual void OpenSearchResultsInNewTab(const std::string& query) = 0;
-     virtual void ShowItemInFolder(const std::string& file_system_path) = 0;
+     // `initiator_id` is the DevTools target id (or frame id) of the frame or
+     // worker that `url` came from, if the frontend knows it.
+     virtual void OpenInNewTab(
 diff --git a/chrome/browser/devtools/devtools_ui_bindings.cc b/chrome/browser/devtools/devtools_ui_bindings.cc
-index 11d60fabf3fc2af2c10d26bc2f17fcaf7b74e7e1..b30909c776599184b4d510de6982110b0ae8e6e5 100644
+index eac49f0f414d85504e78d02c909ecf437c98d22c..0391d1f2957b278ef34db6fd1513979371cd4c8d 100644
 --- a/chrome/browser/devtools/devtools_ui_bindings.cc
 +++ b/chrome/browser/devtools/devtools_ui_bindings.cc
-@@ -1046,6 +1046,14 @@ void DevToolsUIBindings::SetIsDocked(DispatchCallback callback,
+@@ -1086,6 +1086,14 @@ void DevToolsUIBindings::SetIsDocked(DispatchCallback callback,
    std::move(callback).Run(nullptr);
  }
  
@@ -61,10 +61,10 @@ index 11d60fabf3fc2af2c10d26bc2f17fcaf7b74e7e1..b30909c776599184b4d510de6982110b
      DispatchCallback callback,
      std::variant<network::ResourceRequest, std::string>
 diff --git a/chrome/browser/devtools/devtools_ui_bindings.h b/chrome/browser/devtools/devtools_ui_bindings.h
-index ce62cad1122ee8df17a3e6120cb0e2da8d92aad2..0acaf60627a3440cb5dea7126059c6ece464577d 100644
+index e4d46dc901a35fef6cac320b808fdc7ca76dd49b..97224714cec9609a9a52966e5914e7978b7c5849 100644
 --- a/chrome/browser/devtools/devtools_ui_bindings.h
 +++ b/chrome/browser/devtools/devtools_ui_bindings.h
-@@ -94,6 +94,10 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
+@@ -102,6 +102,10 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
      virtual void SetInspectedPageBounds(const gfx::Rect& rect) = 0;
      virtual void InspectElementCompleted() = 0;
      virtual void SetIsDocked(bool is_docked) = 0;
@@ -72,23 +72,23 @@ index ce62cad1122ee8df17a3e6120cb0e2da8d92aad2..0acaf60627a3440cb5dea7126059c6ec
 +    // mode, as ArcCore's does.
 +    virtual void RequestDockPosition(const std::string& dock_side) {}
 +    virtual void InspectModeChanged(const std::string& inspect_mode) {}
-     virtual void OpenInNewTab(const std::string& url) = 0;
-     virtual void OpenSearchResultsInNewTab(const std::string& query) = 0;
-     virtual void SetWhitelistedShortcuts(const std::string& message) = 0;
-@@ -218,6 +222,8 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
+     // `initiator_id` is the DevTools target id (or frame id) of the frame or
+     // worker that `url` came from, if the frontend knows it.
+     virtual void OpenInNewTab(
+@@ -237,6 +241,8 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
                             const std::string& headers,
                             int stream_id) override;
    void SetIsDocked(DispatchCallback callback, bool is_docked) override;
 +  void RequestDockPosition(const std::string& dock_side) override;
 +  void InspectModeChanged(const std::string& inspect_mode) override;
-   void OpenInNewTab(const std::string& url) override;
+   void OpenInNewTab(const std::string& url,
+                     const std::optional<std::string>& initiator_id) override;
    void OpenSearchResultsInNewTab(const std::string& query) override;
-   void ShowItemInFolder(const std::string& file_system_path) override;
 diff --git a/chrome/browser/devtools/devtools_window.cc b/chrome/browser/devtools/devtools_window.cc
-index e9803277eecb82c0769b02e3e48207d110b781af..1998350c3ef994cbb1509a05e8f46a679dedab5d 100644
+index 998985a64a21124ea2c54fc31266fe8a0c4eadf0..82d754722024e3b55f99182e2f403b55de087225 100644
 --- a/chrome/browser/devtools/devtools_window.cc
 +++ b/chrome/browser/devtools/devtools_window.cc
-@@ -139,6 +139,16 @@ using content::WebContents;
+@@ -148,6 +148,16 @@ using content::WebContents;
  
  namespace {
  
@@ -105,7 +105,7 @@ index e9803277eecb82c0769b02e3e48207d110b781af..1998350c3ef994cbb1509a05e8f46a67
  typedef std::vector<DevToolsWindow*> DevToolsWindows;
  DevToolsWindows& GetDevToolsWindowInstances() {
    static base::NoDestructor<DevToolsWindows> instances;
-@@ -874,6 +884,10 @@ void DevToolsWindow::ToggleDevToolsWindow(
+@@ -936,6 +946,10 @@ void DevToolsWindow::ToggleDevToolsWindow(
      const std::string& settings,
      DevToolsOpenedByAction toggled_by,
      const content::DevToolsManagerDelegate::DevToolsOptions& devtools_options) {
@@ -116,7 +116,7 @@ index e9803277eecb82c0769b02e3e48207d110b781af..1998350c3ef994cbb1509a05e8f46a67
    scoped_refptr<DevToolsAgentHost> agent(
        DevToolsAgentHost::GetOrCreateForTab(inspected_web_contents));
    DevToolsWindow* window = FindDevToolsWindow(agent.get());
-@@ -949,6 +963,83 @@ void DevToolsWindow::ToggleDevToolsWindow(
+@@ -1027,6 +1041,83 @@ void DevToolsWindow::ToggleDevToolsWindow(
    }
  }
  
@@ -200,7 +200,7 @@ index e9803277eecb82c0769b02e3e48207d110b781af..1998350c3ef994cbb1509a05e8f46a67
  // static
  void DevToolsWindow::InspectElement(
      content::RenderFrameHost* inspected_frame_host,
-@@ -956,6 +1047,10 @@ void DevToolsWindow::InspectElement(
+@@ -1034,6 +1125,10 @@ void DevToolsWindow::InspectElement(
      int y) {
    WebContents* web_contents =
        WebContents::FromRenderFrameHost(inspected_frame_host);
@@ -211,7 +211,7 @@ index e9803277eecb82c0769b02e3e48207d110b781af..1998350c3ef994cbb1509a05e8f46a67
    scoped_refptr<DevToolsAgentHost> agent(
        DevToolsAgentHost::GetOrCreateForTab(web_contents));
    agent->InspectElement(inspected_frame_host, x, y);
-@@ -1415,7 +1510,9 @@ DevToolsWindow* DevToolsWindow::Create(
+@@ -1488,7 +1583,9 @@ DevToolsWindow* DevToolsWindow::Create(
  #endif  // BUILDFLAG(IS_MAC)
      DevtoolsUIController* devtools_ui_controller =
          browser ? DevtoolsUIController::From(browser) : nullptr;
@@ -222,7 +222,7 @@ index e9803277eecb82c0769b02e3e48207d110b781af..1998350c3ef994cbb1509a05e8f46a67
        can_dock = false;
      }
    }
-@@ -1573,6 +1670,12 @@ WebContents* DevToolsWindow::OpenURLFromInspectedTab(
+@@ -1646,6 +1743,12 @@ WebContents* DevToolsWindow::OpenURLFromInspectedTab(
  }
  
  void DevToolsWindow::ActivateContents(WebContents* contents) {
@@ -235,7 +235,7 @@ index e9803277eecb82c0769b02e3e48207d110b781af..1998350c3ef994cbb1509a05e8f46a67
    if (is_docked_) {
      WebContents* inspected_tab = GetInspectedWebContents();
      if (inspected_tab) {
-@@ -1722,6 +1825,11 @@ void DevToolsWindow::ActivateWindow() {
+@@ -1795,6 +1898,11 @@ void DevToolsWindow::ActivateWindow() {
    if (life_stage_ != kLoadCompleted) {
      return;
    }
@@ -247,7 +247,7 @@ index e9803277eecb82c0769b02e3e48207d110b781af..1998350c3ef994cbb1509a05e8f46a67
  #if BUILDFLAG(IS_ANDROID)
    NOTIMPLEMENTED();
  #else
-@@ -1796,6 +1904,11 @@ void DevToolsWindow::SetIsDocked(bool dock_requested) {
+@@ -1871,6 +1979,11 @@ void DevToolsWindow::SetIsDocked(bool dock_requested) {
    if (!can_dock_) {
      dock_requested = false;
    }
@@ -259,7 +259,7 @@ index e9803277eecb82c0769b02e3e48207d110b781af..1998350c3ef994cbb1509a05e8f46a67
  
    bool was_docked = is_docked_;
    is_docked_ = dock_requested;
-@@ -1843,6 +1956,20 @@ void DevToolsWindow::SetIsDocked(bool dock_requested) {
+@@ -1918,6 +2031,20 @@ void DevToolsWindow::SetIsDocked(bool dock_requested) {
    Show(DevToolsToggleAction::Show());
  }
  
@@ -281,10 +281,10 @@ index e9803277eecb82c0769b02e3e48207d110b781af..1998350c3ef994cbb1509a05e8f46a67
    const int kUndocked = 0;
    const int kLeft = 1;
 diff --git a/chrome/browser/devtools/devtools_window.h b/chrome/browser/devtools/devtools_window.h
-index b2fd119f429b4bd6ef2b72084173224110cf9891..f010d20932e3f704e31a86c0d05ce27ce6a215df 100644
+index c630a63cf6162d274b3179fffa40b271b4520c23..3c033ce7b98d824513dc0c3f61adcf985b6f56fe 100644
 --- a/chrome/browser/devtools/devtools_window.h
 +++ b/chrome/browser/devtools/devtools_window.h
-@@ -330,6 +330,47 @@ class DevToolsWindow : public DevToolsUIBindings::Delegate,
+@@ -332,6 +332,47 @@ class DevToolsWindow : public DevToolsUIBindings::Delegate,
    // Attaches this devtools window to the given browser.
    void AttachToBrowser(BrowserWindowInterface* browser);
  
@@ -332,12 +332,12 @@ index b2fd119f429b4bd6ef2b72084173224110cf9891..f010d20932e3f704e31a86c0d05ce27c
   private:
    friend class DevToolsWindowTesting;
    friend class DevToolsWindowCreationObserver;
-@@ -477,6 +518,8 @@ class DevToolsWindow : public DevToolsUIBindings::Delegate,
+@@ -479,6 +520,8 @@ class DevToolsWindow : public DevToolsUIBindings::Delegate,
    void SetInspectedPageBounds(const gfx::Rect& rect) override;
    void InspectElementCompleted() override;
    void SetIsDocked(bool is_docked) override;
 +  void RequestDockPosition(const std::string& dock_side) override;
 +  void InspectModeChanged(const std::string& inspect_mode) override;
-   void OpenInNewTab(const std::string& url) override;
+   void OpenInNewTab(const std::string& url,
+                     const std::optional<std::string>& initiator_id) override;
    void OpenSearchResultsInNewTab(const std::string& url) override;
-   void SetWhitelistedShortcuts(const std::string& message) override;

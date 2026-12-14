@@ -15,7 +15,7 @@ Subject: [PATCH] ody: ask the embedder for the dock side and fill the view on
  7 files changed, 53 insertions(+), 5 deletions(-)
 
 diff --git a/front_end/core/host/InspectorFrontendHostAPI.ts b/front_end/core/host/InspectorFrontendHostAPI.ts
-index 4ef5dd627102a50029b13d8a8b019286de338eb6..33d8599e622521100e86b9ff3c8e5b17c2f6564f 100644
+index 87bc4e6493e95de70837c96b2697a419d9bed02c..a4b84c583ef0d69ab9cbaa4be8d585897d5e0469 100644
 --- a/front_end/core/host/InspectorFrontendHostAPI.ts
 +++ b/front_end/core/host/InspectorFrontendHostAPI.ts
 @@ -44,6 +44,7 @@ export enum Events {
@@ -42,7 +42,7 @@ index 4ef5dd627102a50029b13d8a8b019286de338eb6..33d8599e622521100e86b9ff3c8e5b17
  }
  
  export type DispatchHttpRequestRequest = {
-@@ -424,6 +427,10 @@ export interface InspectorFrontendHostAPI {
+@@ -434,6 +437,10 @@ export interface InspectorFrontendHostAPI {
  
    setIsDocked(isDocked: boolean, callback: () => void): void;
  
@@ -54,7 +54,7 @@ index 4ef5dd627102a50029b13d8a8b019286de338eb6..33d8599e622521100e86b9ff3c8e5b17
  
    canShowSurvey(trigger: string, callback: (arg0: CanShowSurveyResult) => void): void;
 diff --git a/front_end/core/host/InspectorFrontendHostStub.ts b/front_end/core/host/InspectorFrontendHostStub.ts
-index 1437b6938e08714937dfcd00f88fc445ed2fe150..c8bca2151bbdfc743ca6ec0bad5cf6a525ee319f 100644
+index 6508fc09b5c040d942feb0894727b6b9a0b1a51f..8b10b7e310be5e22dc5dc7ecd45042a4493b9909 100644
 --- a/front_end/core/host/InspectorFrontendHostStub.ts
 +++ b/front_end/core/host/InspectorFrontendHostStub.ts
 @@ -122,6 +122,12 @@ export class InspectorFrontendHostStub implements InspectorFrontendHostAPI {
@@ -71,10 +71,10 @@ index 1437b6938e08714937dfcd00f88fc445ed2fe150..c8bca2151bbdfc743ca6ec0bad5cf6a5
      globalThis.setTimeout(() => callback({surveyShown: false}), 0);
    }
 diff --git a/front_end/devtools_compatibility.js b/front_end/devtools_compatibility.js
-index cd487260aeb4db92f47404190e5e608156b1a914..9dfdb534512fe9c4e9f255d44bca11a18d0fcedd 100644
+index b2593bbc7ea362c91a15dd7c94e407ae2cd0a6cf..37b5aa95af9833d31cefc339dbaa9e289249973a 100644
 --- a/front_end/devtools_compatibility.js
 +++ b/front_end/devtools_compatibility.js
-@@ -378,6 +378,26 @@
+@@ -405,6 +405,26 @@
        this._dispatchOnInspectorFrontendAPI('showPanel', [panelName]);
      }
  
@@ -101,7 +101,7 @@ index cd487260aeb4db92f47404190e5e608156b1a914..9dfdb534512fe9c4e9f255d44bca11a1
      /**
       * @param {number} id
       * @param {string} chunk
-@@ -1405,6 +1425,12 @@
+@@ -1461,6 +1481,12 @@
      setIsDocked(isDocked, callback) {
        DevToolsAPI.sendMessageToEmbedder('setIsDocked', [isDocked], callback);
      }
@@ -167,10 +167,10 @@ index 199ae25afcc0fd42a3b6189ff7359fcb09ea155f..2b42fa32f75ebbe0a245e5ff77b31eb0
  
    private onSetInspectedPageBounds(event: Common.EventTarget.EventTargetEvent<Bounds>): void {
 diff --git a/front_end/ui/legacy/DockController.ts b/front_end/ui/legacy/DockController.ts
-index ca6d6b5743bb0a9677d3a04cb3f24b6697b17841..b80992ef24984058ae97ade516bac672de783364 100644
+index 4f1bb7ae2a199f35bf3b04d328cdfd79364626b4..026d58404e714c4ee7d0f34ccd2541e4b8569468 100644
 --- a/front_end/ui/legacy/DockController.ts
 +++ b/front_end/ui/legacy/DockController.ts
-@@ -85,6 +85,7 @@ export class DockController extends Common.ObjectWrapper.ObjectWrapper<EventType
+@@ -90,6 +90,7 @@ export class DockController extends Common.ObjectWrapper.ObjectWrapper<EventType
  
    initialize(): void {
      if (!this.#canDock) {
@@ -178,7 +178,7 @@ index ca6d6b5743bb0a9677d3a04cb3f24b6697b17841..b80992ef24984058ae97ade516bac672
        return;
      }
  
-@@ -123,6 +124,7 @@ export class DockController extends Common.ObjectWrapper.ObjectWrapper<EventType
+@@ -128,6 +129,7 @@ export class DockController extends Common.ObjectWrapper.ObjectWrapper<EventType
        return;
      }
  
@@ -187,7 +187,7 @@ index ca6d6b5743bb0a9677d3a04cb3f24b6697b17841..b80992ef24984058ae97ade516bac672
        document.body.classList.remove(this.#dockSide);
      }
 diff --git a/front_end/ui/legacy/InspectorView.ts b/front_end/ui/legacy/InspectorView.ts
-index 22fe7ccdbf6193f71f27a7105c1da61956348094..f6535aa70e16fb3cf6f0c8a0b7dc08fc803d5db1 100644
+index 42754dcddb3f4291b846f16207e0151162d69375..c077efc35cb79fd29a00ac7461302ebcbd2a5c2d 100644
 --- a/front_end/ui/legacy/InspectorView.ts
 +++ b/front_end/ui/legacy/InspectorView.ts
 @@ -271,11 +271,19 @@ export class InspectorView extends VBox implements ViewLocationResolver {

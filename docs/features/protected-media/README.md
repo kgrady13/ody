@@ -40,7 +40,7 @@ neither of FFmpeg's decoders, and neither does Ody:
   and Widevine streams all use it. The renderer's sandbox lets it reach
   CoreAudio, with Vivaldi's rules, as Arc's does.
 
-[Patch 0039](https://github.com/odybrowser/ody/blob/main/chromium/patches/0039-ody-let-audiotoolbox-decode-aac-in-the-renderer-as-A.patch)
+[Patch 0038](https://github.com/odybrowser/ody/blob/main/chromium/patches/0038-ody-let-audiotoolbox-decode-aac-in-the-renderer-as-A.patch)
 names `aac_at` in Chromium's list of codecs FFmpeg may open and adds the
 sandbox rules.
 [FFmpeg's patch 0001](https://github.com/odybrowser/ody/blob/main/chromium/patches/ffmpeg/0001-ody-leave-h.264-and-aac-to-macos-as-ArcCore-s-ffmpeg.patch)
@@ -70,7 +70,7 @@ Upstream leaves a first install to the updater's first check, a minute after
 launch, and until the download ends a page asking for Widevine is told no;
 Spotify then says "Playback of protected content is not enabled." Arc does
 not wait: on a first run it registers the component with a callback that asks
-the updater for it at once. [Patch 0035](https://github.com/odybrowser/ody/blob/main/chromium/patches/0035-ody-ask-for-a-missing-widevine-cdm-at-once-as-ArcCor.patch)
+the updater for it at once. [Patch 0034](https://github.com/odybrowser/ody/blob/main/chromium/patches/0034-ody-ask-for-a-missing-widevine-cdm-at-once-as-ArcCor.patch)
 does the same in Chromium's registration, since only Chromium's own files may
 call the on-demand updater: when the registration finds no module installed
 it asks for one in the foreground. The module is there about seven seconds
@@ -121,7 +121,7 @@ On a renamed copy of the bundle with its own data directory:
   `canPlayType` and WebCodecs, and an AAC `.m4a` and an H.264 `.mp4` load.
   All answered no before.
 - The Widevine component arrives about seven seconds after the first launch
-  of a new data directory, where it took a minute before patch 0035, and
+  of a new data directory, where it took a minute before patch 0034, and
   `requestMediaKeySystemAccess` for `com.widevine.alpha` then grants AAC,
   Opus, H.264 and VP9 and creates media keys. The hardware level is refused.
   A later launch asks for nothing.

@@ -32,10 +32,10 @@ index 4988a477cda80d3d47025b227a0cdda214080dfe..6bf5f51ce8695deb12431074b49073ba
      case user_data_importer::TYPE_EDGE_CHROMIUM:
      case user_data_importer::TYPE_BRAVE:
 diff --git a/components/history/core/browser/history_backend.cc b/components/history/core/browser/history_backend.cc
-index b17ac6bfa7920c214c6c5c5c7f89afec78777e57..d52f40f2ab3b25ae879c6b7fc0a5421cbdc1ce37 100644
+index 932cc6088f1634db8529183618fe84293d8a693a..16f646422d6721730d138e5b04fe38fd2aaafe6f 100644
 --- a/components/history/core/browser/history_backend.cc
 +++ b/components/history/core/browser/history_backend.cc
-@@ -1617,7 +1617,8 @@ void HistoryBackend::AddPagesWithDetails(const URLRows& urls,
+@@ -1587,7 +1587,8 @@ void HistoryBackend::AddPagesWithDetails(const URLRows& urls,
    NotifyURLsModified(changed_urls, /*is_from_expiration=*/false);
    // Ody can quit as soon as the importer reports success, before the delayed
    // commit runs.
@@ -46,7 +46,7 @@ index b17ac6bfa7920c214c6c5c5c7f89afec78777e57..d52f40f2ab3b25ae879c6b7fc0a5421c
      return;
    }
 diff --git a/tools/metrics/histograms/metadata/sql/histograms.xml b/tools/metrics/histograms/metadata/sql/histograms.xml
-index 5c6cbf5c45f481c9d9f44f7cdbed6b4f497a49cf..d671f0e35110dd346ba8baf7f03a48acfc715691 100644
+index 1ff706266dee7a4d936f507a3a89738dc3192f7c..cc466c6513a9f8b61260d95123579c0961abfbbe 100644
 --- a/tools/metrics/histograms/metadata/sql/histograms.xml
 +++ b/tools/metrics/histograms/metadata/sql/histograms.xml
 @@ -90,6 +90,7 @@ chromium-metrics-reviews@google.com.

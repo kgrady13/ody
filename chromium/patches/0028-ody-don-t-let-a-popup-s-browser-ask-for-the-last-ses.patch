@@ -9,7 +9,7 @@ Subject: [PATCH] ody: don't let a popup's browser ask for the last session, as
  1 file changed, 5 insertions(+)
 
 diff --git a/chrome/browser/sessions/session_service.cc b/chrome/browser/sessions/session_service.cc
-index 107b476b1ee92bc9c557bb9852482d51513dd7f8..470baae19e69d4d9bd5413864d730daa50cf620b 100644
+index e05f3f92810d2e29c49a93cfdd3d84a14ca91d24..3de3ff6ab340455c016d4dbcb6fc67f5bbac2971 100644
 --- a/chrome/browser/sessions/session_service.cc
 +++ b/chrome/browser/sessions/session_service.cc
 @@ -626,6 +626,11 @@ bool SessionService::RestoreIfNecessary(const StartupTabs& startup_tabs,

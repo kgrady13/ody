@@ -17,7 +17,7 @@ Subject: [PATCH] ody: let an embedder restore the last session into its own
  9 files changed, 137 insertions(+), 4 deletions(-)
 
 diff --git a/chrome/browser/prefs/session_startup_pref.cc b/chrome/browser/prefs/session_startup_pref.cc
-index 72fc94f5160a208d5507c22ad8fe5748cfcb39bb..508fc3fbc0867c7b2b0633a52be5ca886a96a31e 100644
+index ebf99a645dd0a59663461672c16f230664aebec8..424071ce0378b781e23836e9ca7aed9f154d78bf 100644
 --- a/chrome/browser/prefs/session_startup_pref.cc
 +++ b/chrome/browser/prefs/session_startup_pref.cc
 @@ -27,6 +27,12 @@
@@ -67,10 +67,10 @@ index 666bd803fa9e9812805714f71d4c0dce88a638ca..9bc91ef83bd07c9c017e463a36d68bc5
    static void SetStartupPref(Profile* profile, const SessionStartupPref& pref);
    static void SetStartupPref(PrefService* prefs,
 diff --git a/chrome/browser/sessions/session_restore.cc b/chrome/browser/sessions/session_restore.cc
-index 816c2a017bd41a12ff539f830657331c5c549039..0ee99efceb171c910608b2c27745ff3fe8f517ec 100644
+index 88f54cfd369176835ea10296e6dc25e1e02436d7..e150d222627c0117a69dcaa8bca1b8964bbe6321 100644
 --- a/chrome/browser/sessions/session_restore.cc
 +++ b/chrome/browser/sessions/session_restore.cc
-@@ -147,6 +147,11 @@ using RestoredTab = SessionRestoreDelegate::RestoredTab;
+@@ -151,6 +151,11 @@ using RestoredTab = SessionRestoreDelegate::RestoredTab;
  
  namespace {
  
@@ -82,7 +82,7 @@ index 816c2a017bd41a12ff539f830657331c5c549039..0ee99efceb171c910608b2c27745ff3f
  bool HasSingleNewTabPage(BrowserWindowInterface* browser) {
    if (!browser || !browser->GetTabStripModel() ||
        browser->GetTabStripModel()->count() != 1) {
-@@ -868,11 +873,19 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
+@@ -880,11 +885,19 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
          counts->app_windows++;
        }
  
@@ -105,17 +105,17 @@ index 816c2a017bd41a12ff539f830657331c5c549039..0ee99efceb171c910608b2c27745ff3f
  #if BUILDFLAG(IS_CHROMEOS)
          ash::BootTimesRecorder::Get()->AddLoginTimeMarker(
              "SessionRestore-CreateRestoredBrowser-Start", false);
-@@ -1190,6 +1203,9 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
-         session_storage_namespace.get(), tab.user_agent_override,
-         tab.extra_data, true /* from_session_restore */, is_active_browser);
-     DCHECK(web_contents);
+@@ -1223,6 +1236,9 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
+             /*new_tab_id=*/new_tab_id.id());
+       }
+     }
 +    if (RestoredTabCallbackForEmbedder()) {
 +      RestoredTabCallbackForEmbedder().Run(web_contents, tab.tab_id);
 +    }
  
      RestoredTab restored_tab(web_contents, is_selected_tab,
                               tab.extension_app_id.empty(), tab.pinned,
-@@ -1496,6 +1512,26 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
+@@ -1524,6 +1540,26 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
      }
    }
  
@@ -142,7 +142,7 @@ index 816c2a017bd41a12ff539f830657331c5c549039..0ee99efceb171c910608b2c27745ff3f
    // Returns true if the first set of tabs should be restored the Browser
    // supplied to the constructor.
    bool ShouldRestoreToExistingBrowser() const {
-@@ -1749,6 +1785,12 @@ bool SessionRestore::IsRestoringSynchronously() {
+@@ -1778,6 +1814,12 @@ bool SessionRestore::IsRestoringSynchronously() {
    return false;
  }
  
@@ -156,10 +156,10 @@ index 816c2a017bd41a12ff539f830657331c5c549039..0ee99efceb171c910608b2c27745ff3f
  base::CallbackListSubscription
  SessionRestore::RegisterOnSessionRestoredCallback(
 diff --git a/chrome/browser/sessions/session_restore.h b/chrome/browser/sessions/session_restore.h
-index 2968af2bc298d7651f122634078d42e5fd5ce5ac..2575b15d8bddbb4a3760bf541f0a939411fbbfb5 100644
+index 63eb93d49d60566c4f45cecd7a8848058f0eaa75..f098d48d0ab212fb148748249103ee426ba204d9 100644
 --- a/chrome/browser/sessions/session_restore.h
 +++ b/chrome/browser/sessions/session_restore.h
-@@ -140,6 +140,13 @@ class SessionRestore {
+@@ -144,6 +144,13 @@ class SessionRestore {
    static base::CallbackListSubscription RegisterOnSessionRestoredCallback(
        const RestoredCallback& callback);
  
@@ -198,7 +198,7 @@ index cf92997e445e54ab302e44b3e15da1c40b7b24da..f4b831db678b1066112ae8669c341517
        std::move(web_contents_vector));
  }
 diff --git a/chrome/browser/sessions/session_service.cc b/chrome/browser/sessions/session_service.cc
-index de4c89419883674428e398c44c290efd16151d66..107b476b1ee92bc9c557bb9852482d51513dd7f8 100644
+index 79486349538ed02ce3204fab86c3542e3cfca89a..e05f3f92810d2e29c49a93cfdd3d84a14ca91d24 100644
 --- a/chrome/browser/sessions/session_service.cc
 +++ b/chrome/browser/sessions/session_service.cc
 @@ -7,6 +7,7 @@
@@ -304,10 +304,10 @@ index 16c753c26e8b2e30116d6e94e390eea25f1835f3..415fe36c023bdb2aa395f3e459228bb7
    // without quitting.
    bool force_browser_not_alive_with_no_windows_ = false;
 diff --git a/chrome/browser/sessions/session_service_base.cc b/chrome/browser/sessions/session_service_base.cc
-index ee887add6afbd32bbb227cb26b586afa9a7eb3f2..83511811096cf7d94b4be01f5cf57c4a4f2420a6 100644
+index 59f610ada3ad5ee08f0766cf05af435f2ca3b214..a80965306d552ff703eb3e976d77ddf370f36d1b 100644
 --- a/chrome/browser/sessions/session_service_base.cc
 +++ b/chrome/browser/sessions/session_service_base.cc
-@@ -566,7 +566,7 @@ void SessionServiceBase::RemoveUnusedRestoreWindows(
+@@ -567,7 +567,7 @@ void SessionServiceBase::RemoveUnusedRestoreWindows(
    auto i = window_list->begin();
    while (i != window_list->end()) {
      sessions::SessionWindow* window = i->get();
@@ -316,7 +316,7 @@ index ee887add6afbd32bbb227cb26b586afa9a7eb3f2..83511811096cf7d94b4be01f5cf57c4a
        i = window_list->erase(i);
      } else {
        ++i;
-@@ -574,6 +574,11 @@ void SessionServiceBase::RemoveUnusedRestoreWindows(
+@@ -575,6 +575,11 @@ void SessionServiceBase::RemoveUnusedRestoreWindows(
    }
  }
  

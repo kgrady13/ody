@@ -178,10 +178,10 @@ when they were all inactive for the set time.
 
 ## Engine
 
-A Little window's Browser is Chromium's popup type. Patches 0026 to 0029 give
+A Little window's Browser is Chromium's popup type. Patches 0025 to 0028 give
 the app's split view and Little window dispositions of their own, add the menu
 command, keep a popup's new tabs in its own strip and keep a popup from asking
-for the last session. Patch 0030 tells a popup's DevTools frontend it can't
+for the last session. Patch 0029 tells a popup's DevTools frontend it can't
 dock, which is upstream's rule and ArcCore's. The menu's open comes to the app as an address, which
 opens its own window. Blink's ⌘⌥-click reaches the app as a background page.
 

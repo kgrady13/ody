@@ -55,7 +55,7 @@ index 7d4532e1d9fe888a3c54ef008a8d182c279a75b5..b2ba89a90890baf8e0d904fada12d018
    ExtensionUninstallDialog& operator=(const ExtensionUninstallDialog&) = delete;
  
 diff --git a/chrome/browser/ui/extensions/extension_uninstall_dialog_impl.cc b/chrome/browser/ui/extensions/extension_uninstall_dialog_impl.cc
-index 9bc109815092ea77bb4266a9ca5f28d7973a272f..9a36466eb7d50e7f224d9cf46e695a4259687a10 100644
+index a31c6083e867d5c66334fad57813c430121da5bb..474ad14472ceb8c14eb3c048539f667996222de3 100644
 --- a/chrome/browser/ui/extensions/extension_uninstall_dialog_impl.cc
 +++ b/chrome/browser/ui/extensions/extension_uninstall_dialog_impl.cc
 @@ -24,6 +24,10 @@ namespace {
@@ -91,7 +91,7 @@ index 9bc109815092ea77bb4266a9ca5f28d7973a272f..9a36466eb7d50e7f224d9cf46e695a42
                                                          delegate);
  }
 diff --git a/chrome/browser/ui/views/extensions/extension_install_dialog_view.cc b/chrome/browser/ui/views/extensions/extension_install_dialog_view.cc
-index c193579964c366684083bb95f9d09122e08a771c..2fc0a9501319cbf0bbfa432480cc691b650fbb47 100644
+index 0bb3d4505a103e95c493dd7be93ad418ade2f7d2..095435e87850df5d5876dabf0f1d55ce32fc9e21 100644
 --- a/chrome/browser/ui/views/extensions/extension_install_dialog_view.cc
 +++ b/chrome/browser/ui/views/extensions/extension_install_dialog_view.cc
 @@ -82,6 +82,9 @@ std::u16string GetRatingAccessibleName(double rating, int rating_count) {
@@ -104,7 +104,7 @@ index c193579964c366684083bb95f9d09122e08a771c..2fc0a9501319cbf0bbfa432480cc691b
  void ShowExtensionInstallDialogImpl(
      std::unique_ptr<ExtensionInstallPromptShowParams> show_params,
      ExtensionInstallPrompt::DoneCallback done_callback,
-@@ -756,8 +759,17 @@ void ExtensionInstallDialogView::EnableInstallButton() {
+@@ -759,8 +762,17 @@ void ExtensionInstallDialogView::EnableInstallButton() {
  BEGIN_METADATA(ExtensionInstallDialogView)
  END_METADATA
  

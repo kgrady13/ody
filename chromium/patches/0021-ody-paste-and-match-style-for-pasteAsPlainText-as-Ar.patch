@@ -10,10 +10,10 @@ RenderWidgetHostViewCocoa answers pasteAsPlainText:, the selector of AppKit's ow
  1 file changed, 5 insertions(+)
 
 diff --git a/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm b/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm
-index c8ebb31f69c0b5d438c10e52afd31493709b6366..0f7d86e43800ccfbad23c9aa72b114e7a3a2388a 100644
+index 731d61e8e17e765c332012fafb4f6fd9ee7eba7d..f18cccfb03ae1b52a5db4184eff1c96675bff1f5 100644
 --- a/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm
 +++ b/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm
-@@ -2337,6 +2337,7 @@ - (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item {
+@@ -2410,6 +2410,7 @@ - (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item {
        action == @selector(cut:) || action == @selector(copy:) ||
        action == @selector(centerSelectionInVisibleArea:) ||
        action == @selector(copyToFindPboard:) || action == @selector(paste:) ||
@@ -21,7 +21,7 @@ index c8ebb31f69c0b5d438c10e52afd31493709b6366..0f7d86e43800ccfbad23c9aa72b114e7
        action == @selector(pasteAndMatchStyle:)) {
      return isForMainFrame;
    }
-@@ -3006,6 +3007,10 @@ - (void)pasteAndMatchStyle:(id)sender {
+@@ -3104,6 +3105,10 @@ - (void)pasteAndMatchStyle:(id)sender {
    _host->PasteAndMatchStyle();
  }
  

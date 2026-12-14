@@ -11,10 +11,10 @@ Adds StartupBrowserCreator::SetLoadProfileWithoutWindowForEmbedder(). Once set, 
  2 files changed, 24 insertions(+), 2 deletions(-)
 
 diff --git a/chrome/browser/ui/startup/startup_browser_creator.cc b/chrome/browser/ui/startup/startup_browser_creator.cc
-index 49f777ff63d99301b0b2beea91edeb322464b9fd..4019e107e4ea821be3db3f9beea974b630fb7543 100644
+index 3d036df0cafa4939bdaa8031154ffe78e7137376..25d725d421d6e28dd4a35b9ea89a59bbf5548be0 100644
 --- a/chrome/browser/ui/startup/startup_browser_creator.cc
 +++ b/chrome/browser/ui/startup/startup_browser_creator.cc
-@@ -1026,9 +1026,25 @@ void StartupBrowserCreator::RegisterProfilePrefs(PrefRegistrySimple* registry) {
+@@ -1069,9 +1069,25 @@ void StartupBrowserCreator::RegisterProfilePrefs(PrefRegistrySimple* registry) {
  #endif  // BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
  }
  
@@ -40,7 +40,7 @@ index 49f777ff63d99301b0b2beea91edeb322464b9fd..4019e107e4ea821be3db3f9beea974b6
    // Don't open any browser windows if the command line indicates "background
    // mode".
    if (command_line.HasSwitch(switches::kNoStartupWindow)) {
-@@ -1202,8 +1218,9 @@ bool StartupBrowserCreator::ProcessCmdLineImpl(
+@@ -1246,8 +1262,9 @@ bool StartupBrowserCreator::ProcessCmdLineImpl(
    }
  #endif  //  !BUILDFLAG(IS_CHROMEOS)
  

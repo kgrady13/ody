@@ -21,7 +21,7 @@ host gets **Save this password?**.
 
 The engine's side is Chromium's own password manager. Chrome would show its
 bubble under a toolbar button, which Ody doesn't have, so
-[patch 0038](https://github.com/odybrowser/ody/blob/main/chromium/patches/README.md) lets Core take the request
+[patch 0037](https://github.com/odybrowser/ody/blob/main/chromium/patches/README.md) lets Core take the request
 where ArcCore does and pass it to the app. The three buttons are the three
 clicks of Chrome's bubble. Chrome's saved confirmation, key icon and manage
 bubble are dropped, as in Arc.

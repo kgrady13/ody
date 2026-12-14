@@ -10,10 +10,10 @@ Subject: [PATCH] ody: let an embedder define ShowConstrainedWebDialog, as
  2 files changed, 2 insertions(+), 11 deletions(-)
 
 diff --git a/chrome/browser/ui/views/constrained_web_dialog_delegate_views.cc b/chrome/browser/ui/views/constrained_web_dialog_delegate_views.cc
-index 69631a50c86284d4c790794bab113e41f87b2e8e..f72509dae7bf8c92690a9bc48bdc12424e52ed36 100644
+index b26f55f60c9ef11c9d57fbd27851993c7582bf99..9c925bd10f143c875d4a2e45ae44a9c50dc9d390 100644
 --- a/chrome/browser/ui/views/constrained_web_dialog_delegate_views.cc
 +++ b/chrome/browser/ui/views/constrained_web_dialog_delegate_views.cc
-@@ -524,17 +524,6 @@ void ConstrainedDialogWebView::UpdateAccessibleNameForRootView() {
+@@ -526,17 +526,6 @@ void ConstrainedDialogWebView::UpdateAccessibleNameForRootView() {
  
  }  // namespace
  

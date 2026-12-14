@@ -15,7 +15,7 @@ order, and each pane is an ordinary tab with its own page.
   pane on the right of its page, focused. A Peek's third control does the same
   with the Peek's page. So does an ⌥-click on a link, also on an image link or a
   `download` one: Blink makes it a save, which every page hands to the browser
-  at once (patch 0020), Core passes it on as a background page, and the window
+  at once (patch 0019), Core passes it on as a background page, and the window
   puts a background page in a split while ⌥ alone is held, as Arc's does. Any
   open of a page in a new foreground tab while the click had ⌥, as a
   `target=_blank` link or a `window.open`, is a split too, by ADK's rule. An

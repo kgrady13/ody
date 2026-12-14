@@ -5,7 +5,7 @@ Subject: [PATCH] ody: ask the page to undo before the window, as ArcCore does
 
 RenderWidgetHostViewCocoa's undo: and redo: send the command to the focused frame with a reply, ExecuteEditCommandWithResult on the view's host and on the frame's input handler, which says whether the frame ran it. When it did not, the first undo manager up the responder chain that can undo or redo does, which is the window's: a page's own typing is undone first, and a press the page has no use for undoes what the app registered. ArcCore's view does the same through a method it adds before ExecuteEditCommand on both interfaces.
 ---
- .../render_widget_host_view_cocoa.mm          | 35 +++++++++++++++++--
+ .../render_widget_host_view_cocoa.mm          | 34 +++++++++++++++++--
  .../render_widget_host_delegate.cc            |  6 ++++
  .../render_widget_host_delegate.h             |  5 +++
  .../render_widget_host_view_mac.h             |  3 ++
@@ -18,21 +18,13 @@ RenderWidgetHostViewCocoa's undo: and redo: send the command to the focused fram
  .../core/frame/web_frame_widget_impl.h        |  3 ++
  .../input/frame_widget_input_handler_impl.cc  | 30 ++++++++++++++++
  .../input/frame_widget_input_handler_impl.h   |  3 ++
- 13 files changed, 129 insertions(+), 2 deletions(-)
+ 13 files changed, 128 insertions(+), 2 deletions(-)
 
 diff --git a/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm b/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm
-index b72b0edd65c823f5dd8933a1eaf6b1ca59a61e6b..c8ebb31f69c0b5d438c10e52afd31493709b6366 100644
+index 30860e09d2840d71fd4c60962c2167ec164e73f3..731d61e8e17e765c332012fafb4f6fd9ee7eba7d 100644
 --- a/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm
 +++ b/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm
-@@ -17,6 +17,7 @@
- #import "base/apple/foundation_util.h"
- #include "base/apple/owned_objc.h"
- #include "base/debug/crash_logging.h"
-+#include "base/functional/bind.h"
- #import "base/mac/mac_util.h"
- #include "base/memory/raw_ptr.h"
- #include "base/numerics/safe_conversions.h"
-@@ -2943,12 +2944,42 @@ WebMouseEvent event(WebInputEvent::Type::kMouseUp,
+@@ -3042,12 +3042,42 @@ WebMouseEvent event(WebInputEvent::Type::kMouseUp,
    }
  }
  
@@ -78,7 +70,7 @@ index b72b0edd65c823f5dd8933a1eaf6b1ca59a61e6b..c8ebb31f69c0b5d438c10e52afd31493
  
  - (void)cut:(id)sender {
 diff --git a/content/browser/renderer_host/render_widget_host_delegate.cc b/content/browser/renderer_host/render_widget_host_delegate.cc
-index 91854728b2e07cd6edd96d6494cd0cfbd74d5587..9c21e7f3a151bebb0c7cbc71a318fe4ae83c77ab 100644
+index 51fa48dfc54d5a1fd0901e57e070e3b22ae3731d..74a01872e1df307cbf6d1902a1ec2794dc0c3c11 100644
 --- a/content/browser/renderer_host/render_widget_host_delegate.cc
 +++ b/content/browser/renderer_host/render_widget_host_delegate.cc
 @@ -18,6 +18,12 @@ KeyboardEventProcessingResult RenderWidgetHostDelegate::PreHandleKeyboardEvent(
@@ -95,10 +87,10 @@ index 91854728b2e07cd6edd96d6494cd0cfbd74d5587..9c21e7f3a151bebb0c7cbc71a318fe4a
      const blink::WebMouseEvent& event) {
    return false;
 diff --git a/content/browser/renderer_host/render_widget_host_delegate.h b/content/browser/renderer_host/render_widget_host_delegate.h
-index f8369e09e0a26970ef5d6290ca8a17d5af914d2e..f8e837e6cbc5b23ebb407268fb11278484b1de3e 100644
+index 9d7adba6ea9b29ceab3891fe712ac273d11b0b91..0695aee09786609adea394eeaae9cdce859610c3 100644
 --- a/content/browser/renderer_host/render_widget_host_delegate.h
 +++ b/content/browser/renderer_host/render_widget_host_delegate.h
-@@ -162,6 +162,11 @@ class CONTENT_EXPORT RenderWidgetHostDelegate {
+@@ -161,6 +161,11 @@ class CONTENT_EXPORT RenderWidgetHostDelegate {
    virtual void ExecuteEditCommand(
        const std::string& command,
        const std::optional<std::u16string>& value) = 0;
@@ -111,13 +103,13 @@ index f8369e09e0a26970ef5d6290ca8a17d5af914d2e..f8e837e6cbc5b23ebb407268fb112784
    virtual void Redo() = 0;
    virtual void Cut() = 0;
 diff --git a/content/browser/renderer_host/render_widget_host_view_mac.h b/content/browser/renderer_host/render_widget_host_view_mac.h
-index 8b8c348cf1d421ecce701a0547c0693c0dd5ecc5..2bf8cd9323cff35cb728734fd6f5731e1b58818b 100644
+index ea363b338b228a2c1de4a746ec4e545ebeb39838..e45c0f94a1d1ed1d56f06129ec3d249f8e715c74 100644
 --- a/content/browser/renderer_host/render_widget_host_view_mac.h
 +++ b/content/browser/renderer_host/render_widget_host_view_mac.h
 @@ -437,6 +437,9 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
-                                 gfx::Rect* out_rect,
-                                 gfx::Range* out_actual_range,
                                  bool* out_success) override;
+   void GetFirstRectForRange(const gfx::Range& requested_range,
+                             GetFirstRectForRangeCallback callback) override;
 +  void ExecuteEditCommandWithResult(
 +      const std::string& command,
 +      ExecuteEditCommandWithResultCallback callback) override;
@@ -125,11 +117,11 @@ index 8b8c348cf1d421ecce701a0547c0693c0dd5ecc5..2bf8cd9323cff35cb728734fd6f5731e
    void Undo() override;
    void Redo() override;
 diff --git a/content/browser/renderer_host/render_widget_host_view_mac.mm b/content/browser/renderer_host/render_widget_host_view_mac.mm
-index 1aedb1329a31b3fcef5896fbbfa7ab49afd44b91..d779c03bf07d2672d310be2d5d72ab5fc69b05ae 100644
+index 4cf7128b216a1dd0878e218c0f02ed3511daa16d..382c71ba275dccadf5425fb13b6e2b14eec7e51b 100644
 --- a/content/browser/renderer_host/render_widget_host_view_mac.mm
 +++ b/content/browser/renderer_host/render_widget_host_view_mac.mm
-@@ -2475,6 +2475,16 @@ void CombineTextNodesAndMakeCallback(SpeechCallback callback,
-   std::move(callback).Run(out_rect, out_actual_range, success);
+@@ -2540,6 +2540,16 @@ void CombineTextNodesAndMakeCallback(SpeechCallback callback,
+   std::move(callback).Run(rect);
  }
  
 +void RenderWidgetHostViewMac::ExecuteEditCommandWithResult(
@@ -146,10 +138,10 @@ index 1aedb1329a31b3fcef5896fbbfa7ab49afd44b91..d779c03bf07d2672d310be2d5d72ab5f
    if (host()->delegate()) {
      host()->delegate()->ExecuteEditCommand(command, std::nullopt);
 diff --git a/content/browser/web_contents/web_contents_impl.cc b/content/browser/web_contents/web_contents_impl.cc
-index a2704216f1c2ab5dd47fe347a310d37c4b927735..ab4e05e763314a6a88be5eb5814ad9a277c1a26c 100644
+index 861b89ba9b5a3f991bf72064fdc244551550998b..8a42d60820f31e1e29b42b05a113c154f584e813 100644
 --- a/content/browser/web_contents/web_contents_impl.cc
 +++ b/content/browser/web_contents/web_contents_impl.cc
-@@ -190,6 +190,7 @@
+@@ -187,6 +187,7 @@
  #include "content/public/common/widget_type.h"
  #include "ipc/constants.mojom.h"
  #include "media/base/media_switches.h"
@@ -157,7 +149,7 @@ index a2704216f1c2ab5dd47fe347a310d37c4b927735..ab4e05e763314a6a88be5eb5814ad9a2
  #include "net/base/url_util.h"
  #include "net/http/http_util.h"
  #include "net/traffic_annotation/network_traffic_annotation.h"
-@@ -6801,6 +6802,21 @@ WebContentsImpl::GetOrCreateRootBrowserAccessibilityManager() {
+@@ -6838,6 +6839,21 @@ WebContentsImpl::GetOrCreateRootBrowserAccessibilityManager() {
    return rfh ? rfh->GetOrCreateBrowserAccessibilityManager() : nullptr;
  }
  
@@ -180,10 +172,10 @@ index a2704216f1c2ab5dd47fe347a310d37c4b927735..ab4e05e763314a6a88be5eb5814ad9a2
      const std::string& command,
      const std::optional<std::u16string>& value) {
 diff --git a/content/browser/web_contents/web_contents_impl.h b/content/browser/web_contents/web_contents_impl.h
-index c8ebc2e414bf4a94e6ee46032bbab3f2405cb08f..cf38889ddd17af8a8c453cf3239a8f846b12caa7 100644
+index 31c5a06b2260892af90c4f65b2f03f0617394a5a..bfd329b2643b4a89d49f0777162b4b11dab94dd7 100644
 --- a/content/browser/web_contents/web_contents_impl.h
 +++ b/content/browser/web_contents/web_contents_impl.h
-@@ -1193,6 +1193,9 @@ class CONTENT_EXPORT WebContentsImpl
+@@ -1199,6 +1199,9 @@ class CONTENT_EXPORT WebContentsImpl
    // void Copy() override;
    // void Paste() override;
    // void SelectAll() override;
@@ -194,12 +186,12 @@ index c8ebc2e414bf4a94e6ee46032bbab3f2405cb08f..cf38889ddd17af8a8c453cf3239a8f84
                            const std::optional<std::u16string>& value) override;
    void MoveRangeSelectionExtent(const gfx::Point& extent) override;
 diff --git a/content/common/render_widget_host_ns_view.mojom b/content/common/render_widget_host_ns_view.mojom
-index 566af796471c23e20dcb5b36a67a48c2f4742f42..583281eaca04c5021cdee0092ebfcada2b171034 100644
+index f0f958c22d7b431a5cc5fbaf21fd1b47cd3acceb..7f4acda651c22799317b6755edebd2622cf0582e 100644
 --- a/content/common/render_widget_host_ns_view.mojom
 +++ b/content/common/render_widget_host_ns_view.mojom
-@@ -257,6 +257,10 @@ interface RenderWidgetHostNSViewHost {
-            gfx.mojom.Range out_actual_range,
-            bool success);
+@@ -264,6 +264,10 @@ interface RenderWidgetHostNSViewHost {
+   GetFirstRectForRange(gfx.mojom.Range requested_range) =>
+       (gfx.mojom.Rect? rect);
  
 +  // Runs an edit command in the focused frame and reports whether the frame
 +  // ran it.
@@ -209,7 +201,7 @@ index 566af796471c23e20dcb5b36a67a48c2f4742f42..583281eaca04c5021cdee0092ebfcada
    // delegate.
    ExecuteEditCommand(string command);
 diff --git a/third_party/blink/public/mojom/input/input_handler.mojom b/third_party/blink/public/mojom/input/input_handler.mojom
-index 1ff83218d9bc4ec2990c59bd79cc06e5d5fd8e85..18bcd26a8d7a0ab2e84f459e249a3c0f57c834e8 100644
+index cf1a0b7e6eea869bd92de78693bdc8c6f1661a68..685fe646b9fb3a35856ef03b17b7168754b2a5b9 100644
 --- a/third_party/blink/public/mojom/input/input_handler.mojom
 +++ b/third_party/blink/public/mojom/input/input_handler.mojom
 @@ -368,6 +368,11 @@ interface FrameWidgetInputHandler {
@@ -225,10 +217,10 @@ index 1ff83218d9bc4ec2990c59bd79cc06e5d5fd8e85..18bcd26a8d7a0ab2e84f459e249a3c0f
    ExecuteEditCommand(string command, mojo_base.mojom.String16? value);
  
 diff --git a/third_party/blink/renderer/core/frame/web_frame_widget_impl.cc b/third_party/blink/renderer/core/frame/web_frame_widget_impl.cc
-index 44e834ea715fa967d430fb2a785e077b9fcf4186..9c4513e406525d6580cb64de3b394ea116e85055 100644
+index 61e0a27104cc4f07f128332159b4af05206606ac..69141037f077d9d6aca589e317b902bfca0c5dd7 100644
 --- a/third_party/blink/renderer/core/frame/web_frame_widget_impl.cc
 +++ b/third_party/blink/renderer/core/frame/web_frame_widget_impl.cc
-@@ -4897,6 +4897,14 @@ void WebFrameWidgetImpl::SetEditableSelectionOffsets(int32_t start,
+@@ -5177,6 +5177,14 @@ void WebFrameWidgetImpl::SetEditableSelectionOffsets(int32_t start,
    focused_frame->SetEditableSelectionOffsets(start, end);
  }
  
@@ -244,10 +236,10 @@ index 44e834ea715fa967d430fb2a785e077b9fcf4186..9c4513e406525d6580cb64de3b394ea1
                                              const String& value) {
    scoped_refptr<WebPagePopupImpl> page_popup = View()->GetPagePopup();
 diff --git a/third_party/blink/renderer/core/frame/web_frame_widget_impl.h b/third_party/blink/renderer/core/frame/web_frame_widget_impl.h
-index 2e6f81363befb535913ecd6ace21c2d7d4368fcc..63247428e66238b11408277f3e8fea6233e6f447 100644
+index 8f1134f4c4c052db8c102d67f03c581a0ceb1cb0..4cf31120463ea6236e2401bc706f18ed56615436 100644
 --- a/third_party/blink/renderer/core/frame/web_frame_widget_impl.h
 +++ b/third_party/blink/renderer/core/frame/web_frame_widget_impl.h
-@@ -1018,6 +1018,9 @@ class CORE_EXPORT WebFrameWidgetImpl
+@@ -1024,6 +1024,9 @@ class CORE_EXPORT WebFrameWidgetImpl
    void DeleteSurroundingTextInCodePoints(int32_t before,
                                           int32_t after) override;
    void SetEditableSelectionOffsets(int32_t start, int32_t end) override;
@@ -299,7 +291,7 @@ index 7a5f7b4b77af4171d5ad662d3a41297a3aef8d11..106b2d552b0677550f0bf3c54219b7ea
                                                       const String& value) {
    RunOnMainThread(base::BindOnce(
 diff --git a/third_party/blink/renderer/platform/widget/input/frame_widget_input_handler_impl.h b/third_party/blink/renderer/platform/widget/input/frame_widget_input_handler_impl.h
-index 20b75898730d11a28ebe220b34ee4986b4733feb..b2a3b219d1b83c2058377b861982e510b1dc9e88 100644
+index 185fc2ebd4436dabeb4a8f96b8dccf50e0d7533d..fd11f58dd29166278d118327a58ac0e34944eae2 100644
 --- a/third_party/blink/renderer/platform/widget/input/frame_widget_input_handler_impl.h
 +++ b/third_party/blink/renderer/platform/widget/input/frame_widget_input_handler_impl.h
 @@ -74,6 +74,9 @@ class PLATFORM_EXPORT FrameWidgetInputHandlerImpl

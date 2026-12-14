@@ -30,7 +30,7 @@ index 255d8853a5ed591925e4d87a7d04fb7c0f667d5f..6f8eb9b3cc32ee0249d9518518ab8584
    SadTab& operator=(const SadTab&) = delete;
  
 diff --git a/chrome/browser/ui/sad_tab_controller.cc b/chrome/browser/ui/sad_tab_controller.cc
-index 804a89c5584ccacd04d0eece5d21b546cfd4e662..a40dca7f6795e32bea5a09fcbeb371cd00e625c1 100644
+index 7a1dfbc6e416b1066cd60dce5cc4a4a70013c1dc..2011fbb4ab48bfb63fca278c2039252f47bb5a64 100644
 --- a/chrome/browser/ui/sad_tab_controller.cc
 +++ b/chrome/browser/ui/sad_tab_controller.cc
 @@ -15,6 +15,9 @@

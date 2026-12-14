@@ -39,7 +39,7 @@ index 62f68487c9a3ebca32c4100ceceec7f74e90c586..7ccd3875f72bc11000bd93c65947e890
  
  // This method is called very early in application startup after the main menu
 diff --git a/chrome/browser/app_controller_mac.mm b/chrome/browser/app_controller_mac.mm
-index ead883ef957da19dd88cfb75e85be72a5c31918c..fc766f5722483f31bd80d62fd6862ce263728282 100644
+index 0513dec6f9cec26eb64358ba0f32b561d70aa39c..38f8528bf1ecb8fc00bb51e2f85148a08fdd7e18 100644
 --- a/chrome/browser/app_controller_mac.mm
 +++ b/chrome/browser/app_controller_mac.mm
 @@ -45,6 +45,7 @@
@@ -50,7 +50,7 @@ index ead883ef957da19dd88cfb75e85be72a5c31918c..fc766f5722483f31bd80d62fd6862ce2
  #include "chrome/browser/command_updater_impl.h"
  #include "chrome/browser/download/download_core_service.h"
  #include "chrome/browser/download/download_core_service_factory.h"
-@@ -795,12 +796,16 @@ @implementation AppController {
+@@ -796,12 +797,16 @@ @implementation AppController {
  + (AppController*)sharedController {
    static AppController* sharedController = [] {
      AppController* sharedController = [[AppController alloc] init];
@@ -87,7 +87,7 @@ index 35bec6d86b33bf4be8df95f962a5398784db44fe..f479440de4a1429d2c50fb1ede6c2499
    // Records mac related metrics. Some metrics are recorded on startup, some
    // are recorded later in response to an events.
 diff --git a/chrome/browser/chrome_browser_main_mac.mm b/chrome/browser/chrome_browser_main_mac.mm
-index b269f1610a55d31aa58beab694fa7cbb214b58d1..770f53f916d6d6fdf874c264f2e4934c38a889dc 100644
+index 091cd3a0f3af2d856b9f94262378f689326f6c04..8c0ce422edcb3ae93c5dd3827653825ab5cb3e99 100644
 --- a/chrome/browser/chrome_browser_main_mac.mm
 +++ b/chrome/browser/chrome_browser_main_mac.mm
 @@ -54,6 +54,9 @@

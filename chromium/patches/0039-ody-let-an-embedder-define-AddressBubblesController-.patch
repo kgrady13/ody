@@ -10,10 +10,10 @@ Subject: [PATCH] ody: let an embedder define
  2 files changed, 2 insertions(+), 28 deletions(-)
 
 diff --git a/chrome/browser/ui/autofill/address_bubbles_controller.cc b/chrome/browser/ui/autofill/address_bubbles_controller.cc
-index 86828b91de9b7e618330ded3038565ab3ff1614b..47f2f98051bdd6a5aa292de866db655452a8981b 100644
+index f422e81db87d9c62c03651ace737f7bc6ceb05eb..2111d162b990a20af7e36656b7e77c5a7a3a812b 100644
 --- a/chrome/browser/ui/autofill/address_bubbles_controller.cc
 +++ b/chrome/browser/ui/autofill/address_bubbles_controller.cc
-@@ -158,34 +158,6 @@ void AddressBubblesController::ShowEditor(
+@@ -159,34 +159,6 @@ void AddressBubblesController::ShowEditor(
    HideBubble(/*initiated_by_bubble_manager=*/false);
  }
  

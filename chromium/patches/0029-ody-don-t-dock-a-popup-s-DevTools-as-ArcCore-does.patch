@@ -8,10 +8,10 @@ Subject: [PATCH] ody: don't dock a popup's DevTools, as ArcCore does
  1 file changed, 14 insertions(+), 5 deletions(-)
 
 diff --git a/chrome/browser/devtools/devtools_window.cc b/chrome/browser/devtools/devtools_window.cc
-index 1998350c3ef994cbb1509a05e8f46a679dedab5d..dcc8778c24bc28be8a43d69ddeb91f8ee97ef798 100644
+index 82d754722024e3b55f99182e2f403b55de087225..d0e2c3a2a4c1237529f3597325a13b9e243b4d93 100644
 --- a/chrome/browser/devtools/devtools_window.cc
 +++ b/chrome/browser/devtools/devtools_window.cc
-@@ -1494,9 +1494,11 @@ DevToolsWindow* DevToolsWindow::Create(
+@@ -1567,9 +1567,11 @@ DevToolsWindow* DevToolsWindow::Create(
    }
  
    SessionID inspected_browser_session_id = SessionID::InvalidValue();
@@ -23,7 +23,7 @@ index 1998350c3ef994cbb1509a05e8f46a679dedab5d..dcc8778c24bc28be8a43d69ddeb91f8e
  #else
    if (inspected_web_contents) {
      // Check for a place to dock.
-@@ -1510,17 +1512,24 @@ DevToolsWindow* DevToolsWindow::Create(
+@@ -1583,17 +1585,24 @@ DevToolsWindow* DevToolsWindow::Create(
  #endif  // BUILDFLAG(IS_MAC)
      DevtoolsUIController* devtools_ui_controller =
          browser ? DevtoolsUIController::From(browser) : nullptr;

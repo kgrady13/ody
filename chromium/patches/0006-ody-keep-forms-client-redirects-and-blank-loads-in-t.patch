@@ -9,10 +9,10 @@ Subject: [PATCH] ody: keep forms, client redirects and blank loads in the
  1 file changed, 6 insertions(+), 1 deletion(-)
 
 diff --git a/content/renderer/render_frame_impl.cc b/content/renderer/render_frame_impl.cc
-index 1348b5a6bc592553901ebc748d3ebee1c3fcfc05..5f2edff15c3fb2a2e28817e8067c5311ec56edc5 100644
+index ca04d96bd8681ffb68f8fb0ac1f505c6916622bb..2da433d47e145fb0cedbe6feb9cdf9809feb74ff 100644
 --- a/content/renderer/render_frame_impl.cc
 +++ b/content/renderer/render_frame_impl.cc
-@@ -5726,10 +5726,15 @@ void RenderFrameImpl::BeginNavigation(
+@@ -5754,10 +5754,15 @@ void RenderFrameImpl::BeginNavigation(
    }
  
    // If the browser is interested, then give it a chance to look at the request.

@@ -397,10 +397,10 @@ index 838c01f39bf84add10552532c40282015ab4921c..4576d3c4dab57af4ded941bf98654d8f
  #if BUILDFLAG(IS_POSIX)
    // Stored because we can only access it from the UI thread.
 diff --git a/components/history/core/browser/history_backend.cc b/components/history/core/browser/history_backend.cc
-index d52f40f2ab3b25ae879c6b7fc0a5421cbdc1ce37..e96d998bfd19b24dd21b8fd0eec890178d9b8697 100644
+index 16f646422d6721730d138e5b04fe38fd2aaafe6f..48c5a3d1f41a481293cfc881861273ffce0c9ab2 100644
 --- a/components/history/core/browser/history_backend.cc
 +++ b/components/history/core/browser/history_backend.cc
-@@ -1618,7 +1618,8 @@ void HistoryBackend::AddPagesWithDetails(const URLRows& urls,
+@@ -1588,7 +1588,8 @@ void HistoryBackend::AddPagesWithDetails(const URLRows& urls,
    // Ody can quit as soon as the importer reports success, before the delayed
    // commit runs.
    if (visit_source == SOURCE_OS_MIGRATION_IMPORTED ||

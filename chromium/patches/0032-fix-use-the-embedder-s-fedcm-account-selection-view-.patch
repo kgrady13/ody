@@ -8,10 +8,10 @@ Subject: [PATCH] fix: use the embedder's fedcm account selection view on macos
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/chrome/browser/ui/webid/identity_dialog_controller.cc b/chrome/browser/ui/webid/identity_dialog_controller.cc
-index baf052ccc0c67d2b0faf49f3f9d7b58c0f5fd76a..d7643d367dce5bfa87fc36444399160acae88180 100644
+index d9c83dc3b20d0b77c60755bc24733f90f890de60..5038ecf930771b3a7acf1a791fab8f7f15d2cf5c 100644
 --- a/chrome/browser/ui/webid/identity_dialog_controller.cc
 +++ b/chrome/browser/ui/webid/identity_dialog_controller.cc
-@@ -647,7 +647,7 @@ bool IdentityDialogController::TrySetAccountView() {
+@@ -808,7 +808,7 @@ bool IdentityDialogController::TrySetAccountView() {
    if (account_view_) {
      return true;
    }

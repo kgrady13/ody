@@ -31,10 +31,10 @@ index 6e9bba3c993b0c3c3ce71851b45e4316c5673d77..03cc819815bfb408b115eb3f55acebc1
  std::unique_ptr<
      permissions::EmbeddedPermissionPromptFlowModel::PromptContentScrim>
 diff --git a/chrome/browser/ui/views/permissions/permission_prompt_factory.cc b/chrome/browser/ui/views/permissions/permission_prompt_factory.cc
-index 12bb0ac5fb39cbf8c67bf38586a84708e05f7cb7..ef42a2c8c8b4ea1b7e139721858bbaae70ccc8df 100644
+index 45a6f3cc769b2bf79584a140d3486a4fb7268a24..91e1bc434e6421fcd28066d008cc9140bf75d88d 100644
 --- a/chrome/browser/ui/views/permissions/permission_prompt_factory.cc
 +++ b/chrome/browser/ui/views/permissions/permission_prompt_factory.cc
-@@ -46,6 +46,9 @@
+@@ -41,6 +41,9 @@
  
  namespace {
  
@@ -44,7 +44,7 @@ index 12bb0ac5fb39cbf8c67bf38586a84708e05f7cb7..ef42a2c8c8b4ea1b7e139721858bbaae
  BrowserWindowInterface* GetBrowser(content::WebContents* web_contents) {
    tabs::TabInterface* tab =
        web_contents ? tabs::TabInterface::MaybeGetFromContents(web_contents)
-@@ -289,9 +292,18 @@ bool ShouldShowPermissionPromptEvenIfOmniboxEditedOrEmpty(
+@@ -310,9 +313,18 @@ bool ShouldShowPermissionPromptEvenIfOmniboxEditedOrEmpty(
    return false;
  }
  

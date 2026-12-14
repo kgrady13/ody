@@ -9,13 +9,13 @@ Subject: [PATCH] ody: keep a new tab in the browser it is asked of, as ArcCore
  1 file changed, 5 insertions(+)
 
 diff --git a/chrome/browser/ui/navigator/browser_navigator.cc b/chrome/browser/ui/navigator/browser_navigator.cc
-index 1e98a3d7cba4e7913cb67741a36d19c8ce493885..6548a16c58fd4fe3cc3dc1c08987bf0a3ecc795f 100644
+index 3dd21b8a25d8f5153d21d6cfe3bfbb9968b258f5..3343882951a6b5bf4232d9699c88266ad0d432f8 100644
 --- a/chrome/browser/ui/navigator/browser_navigator.cc
 +++ b/chrome/browser/ui/navigator/browser_navigator.cc
-@@ -298,6 +298,11 @@ std::tuple<BrowserWindowInterface*, int> GetBrowserAndTabForDisposition(
-     case WindowOpenDisposition::NEW_FOREGROUND_TAB:
-     case WindowOpenDisposition::NEW_BACKGROUND_TAB:
-     case WindowOpenDisposition::NEW_SPLIT_VIEW:
+@@ -357,6 +357,11 @@ std::tuple<BrowserWindowInterface*, int> GetBrowserAndTabForDisposition(
+     case ui::mojom::WindowOpenDisposition::kNewForegroundTab:
+     case ui::mojom::WindowOpenDisposition::kNewBackgroundTab:
+     case ui::mojom::WindowOpenDisposition::kNewSplitView:
 +      // Ody: as ArcCore, a tab stays in the browser it is asked of, a popup's
 +      // too: an embedder's little window holds several pages.
 +      if (params.browser) {

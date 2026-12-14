@@ -9,10 +9,10 @@ Subject: [PATCH] ody: let an embedder's browser take a top-level
  1 file changed, 8 insertions(+), 1 deletion(-)
 
 diff --git a/third_party/blink/renderer/core/html/html_anchor_element.cc b/third_party/blink/renderer/core/html/html_anchor_element.cc
-index a9f2c1b74fe90cc30b2a2cf54f77c1cf7bf946a8..ace19f720fdfff3d444774cd4e4822829a737885 100644
+index 72f1f82cdf16e0e9e09b3b70a49bb097af877d99..2840ecb1c0cfa1ac38bd36bbba5d51808eb3123b 100644
 --- a/third_party/blink/renderer/core/html/html_anchor_element.cc
 +++ b/third_party/blink/renderer/core/html/html_anchor_element.cc
-@@ -541,7 +541,14 @@ void HTMLAnchorElementBase::HandleClick(MouseEvent& event) {
+@@ -551,7 +551,14 @@ void HTMLAnchorElementBase::HandleClick(MouseEvent& event) {
        std::move(request), navigation_policy, event.isTrusted(),
        event.PlatformTimeStamp(), std::move(completed_url));
  

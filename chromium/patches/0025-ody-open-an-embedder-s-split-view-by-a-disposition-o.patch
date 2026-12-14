@@ -1,0 +1,72 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: denchiklut <ollylut@gmail.com>
+Date: Tue, 24 Nov 2026 23:23:26 -0700
+Subject: [PATCH] ody: open an embedder's split view by a disposition of its
+ own, as ArcCore does
+
+---
+ .../browser/renderer_context_menu/render_view_context_menu.cc  | 2 +-
+ .../ui/web_applications/navigation_capturing_process.cc        | 2 ++
+ components/blocked_content/popup_blocker.cc                    | 1 +
+ ui/base/mojom/window_open_disposition.mojom                    | 3 +++
+ 4 files changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+index ac972ad6c46d524c9d5f04ce0ddcedbc1ce3253f..47a63a1890351aed630e7628ffd09d0b427ca49d 100644
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -4111,7 +4111,7 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
+       if (g_embedder_model_editor) {
+         OpenURLWithExtraHeaders(
+             params_.link_url, params_.frame_url, params_.frame_origin,
+-            ui::mojom::WindowOpenDisposition::kNewSplitView,
++            ui::mojom::WindowOpenDisposition::kSplitView,
+             ui::PAGE_TRANSITION_LINK,
+             /*extra_headers=*/std::string(),
+             /*started_from_context_menu=*/true,
+diff --git a/chrome/browser/ui/web_applications/navigation_capturing_process.cc b/chrome/browser/ui/web_applications/navigation_capturing_process.cc
+index c585bf329916a5da29f65edd2b50113244e548ea..ec8488fda4d53a8840cd6a1a15073a246ae8358b 100644
+--- a/chrome/browser/ui/web_applications/navigation_capturing_process.cc
++++ b/chrome/browser/ui/web_applications/navigation_capturing_process.cc
+@@ -86,6 +86,7 @@ bool IsDispositionValidForNavigationCapturing(
+     case ui::mojom::WindowOpenDisposition::kSwitchToTab:
+     case ui::mojom::WindowOpenDisposition::kNewPictureInPicture:
+     case ui::mojom::WindowOpenDisposition::kNewSplitView:
++    case ui::mojom::WindowOpenDisposition::kSplitView:
+       return false;
+   }
+ }
+@@ -972,6 +973,7 @@ NavigationCapturingProcess::HandleIsolatedWebAppNavigation(
+       case ui::mojom::WindowOpenDisposition::kIgnoreAction:
+       case ui::mojom::WindowOpenDisposition::kSwitchToTab:
+       case ui::mojom::WindowOpenDisposition::kNewSplitView:
++      case ui::mojom::WindowOpenDisposition::kSplitView:
+         // These are not supposed to be reachable with IWA URLs.
+         return true;
+     }
+diff --git a/components/blocked_content/popup_blocker.cc b/components/blocked_content/popup_blocker.cc
+index 4d050eae84bc81d72eb924f89b568b28f30690c3..bf348dfae2caada4568aacd8fc874598128703ed 100644
+--- a/components/blocked_content/popup_blocker.cc
++++ b/components/blocked_content/popup_blocker.cc
+@@ -105,6 +105,7 @@ bool ConsiderForPopupBlocking(ui::mojom::WindowOpenDisposition disposition) {
+     case ui::mojom::WindowOpenDisposition::kSaveToDisk:
+     case ui::mojom::WindowOpenDisposition::kIgnoreAction:
+     case ui::mojom::WindowOpenDisposition::kSwitchToTab:
++    case ui::mojom::WindowOpenDisposition::kSplitView:
+       return false;
+     case ui::mojom::WindowOpenDisposition::kNewPopup:
+     case ui::mojom::WindowOpenDisposition::kNewForegroundTab:
+diff --git a/ui/base/mojom/window_open_disposition.mojom b/ui/base/mojom/window_open_disposition.mojom
+index 68d27940ddca70388747004797ea9adb7ad571da..1f38019b72736c8423e648374873023f6b350be8 100644
+--- a/ui/base/mojom/window_open_disposition.mojom
++++ b/ui/base/mojom/window_open_disposition.mojom
+@@ -35,6 +35,9 @@ enum WindowOpenDisposition {
+   kNewPictureInPicture = 11,
+   // Opens a link in a split view alongside the current tab.
+   kNewSplitView = 12,
++  // Ody: an embedder's own split view, as ArcCore's value. Only its page
++  // context menu sends it, so Blink's kNewSplitView stays a click's.
++  kSplitView = 13,
+ };
+ 
+ // Click information needed to determine user's desired window disposition using

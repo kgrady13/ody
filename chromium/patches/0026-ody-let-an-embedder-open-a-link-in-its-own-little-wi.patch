@@ -1,0 +1,122 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: denchiklut <ollylut@gmail.com>
+Date: Tue, 24 Nov 2026 23:23:35 -0700
+Subject: [PATCH] ody: let an embedder open a link in its own little window, as
+ ArcCore does
+
+---
+ chrome/app/chrome_command_ids.h               |  3 +++
+ .../render_view_context_menu.cc               | 24 +++++++++++++++++++
+ .../navigation_capturing_process.cc           |  2 ++
+ components/blocked_content/popup_blocker.cc   |  1 +
+ ui/base/mojom/window_open_disposition.mojom   |  2 ++
+ 5 files changed, 32 insertions(+)
+
+diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
+index 0756115e0919cdf653be6ef80d3f8cee860541cd..013eac49909e2e87dd291ee25c7fa0ad0995d2b4 100644
+--- a/chrome/app/chrome_command_ids.h
++++ b/chrome/app/chrome_command_ids.h
+@@ -512,6 +512,9 @@
+ #define IDC_CONTENT_CONTEXT_AUTOFILL_FALLBACK_PASSWORDS_USE_PASSKEY_FROM_ANOTHER_DEVICE 53002
+ #define IDC_CONTENT_CONTEXT_AUTOFILL_FALLBACK_AT_MEMORY 53003
+ 
++// Ody: an embedder's "open link in its little window", ArcCore's ID.
++#define IDC_CONTENT_CONTEXT_OPENLINKLITTLEWINDOW 53249
++
+ // Live Caption
+ #define IDC_LIVE_CAPTION 53251
+ 
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+index 47a63a1890351aed630e7628ffd09d0b427ca49d..bca1fc9420777d06de7410b3f7ae1c670a818e29 100644
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -812,6 +812,12 @@ int CollapseCommandsForUMA(int id) {
+     return IDC_OPEN_LINK_IN_PROFILE_FIRST;
+   }
+ 
++  // Ody: an embedder's item has no value in the enums; it counts as the
++  // nearest of Chrome's.
++  if (id == IDC_CONTENT_CONTEXT_OPENLINKLITTLEWINDOW) {
++    return IDC_CONTENT_CONTEXT_OPENLINKNEWWINDOW;
++  }
++
+   return id;
+ }
+ 
+@@ -3713,6 +3719,11 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
+              params_.link_url.IsStandard() &&
+              IsOpenLinkAllowedByDlp(params_.link_url);
+ 
++    // Ody: the item an embedder's model editor adds, as ArcCore's.
++    case IDC_CONTENT_CONTEXT_OPENLINKLITTLEWINDOW:
++      return params_.link_url.is_valid() && params_.link_url.IsStandard() &&
++             !GetProfile()->IsOffTheRecord();
++
+     case IDC_CONTENT_CONTEXT_COPYLINKLOCATION:
+       return params_.unfiltered_link_url.is_valid();
+ 
+@@ -4099,6 +4110,19 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
+               chrome_navigation_initiator::kContextMenuOpenLink));
+       break;
+ 
++    // Ody: the link goes to the page's delegate as an open with the little
++    // window disposition, as ArcCore's.
++    case IDC_CONTENT_CONTEXT_OPENLINKLITTLEWINDOW:
++      OpenURLWithExtraHeaders(
++          params_.link_url, params_.frame_url, params_.frame_origin,
++          ui::mojom::WindowOpenDisposition::kLittleWindow,
++          ui::PAGE_TRANSITION_LINK,
++          /*extra_headers=*/std::string(),
++          /*started_from_context_menu=*/true,
++          page_load_metrics::NavigationInitiatorHolder::AttacherCallback(
++              chrome_navigation_initiator::kContextMenuOpenLink));
++      break;
++
+     case IDC_CONTENT_CONTEXT_OPENLINKBOOKMARKAPP:
+       ExecOpenWebApp();
+       break;
+diff --git a/chrome/browser/ui/web_applications/navigation_capturing_process.cc b/chrome/browser/ui/web_applications/navigation_capturing_process.cc
+index ec8488fda4d53a8840cd6a1a15073a246ae8358b..aaecbae2f32a3ac7efc8e7d22e729988756892df 100644
+--- a/chrome/browser/ui/web_applications/navigation_capturing_process.cc
++++ b/chrome/browser/ui/web_applications/navigation_capturing_process.cc
+@@ -87,6 +87,7 @@ bool IsDispositionValidForNavigationCapturing(
+     case ui::mojom::WindowOpenDisposition::kNewPictureInPicture:
+     case ui::mojom::WindowOpenDisposition::kNewSplitView:
+     case ui::mojom::WindowOpenDisposition::kSplitView:
++    case ui::mojom::WindowOpenDisposition::kLittleWindow:
+       return false;
+   }
+ }
+@@ -974,6 +975,7 @@ NavigationCapturingProcess::HandleIsolatedWebAppNavigation(
+       case ui::mojom::WindowOpenDisposition::kSwitchToTab:
+       case ui::mojom::WindowOpenDisposition::kNewSplitView:
+       case ui::mojom::WindowOpenDisposition::kSplitView:
++      case ui::mojom::WindowOpenDisposition::kLittleWindow:
+         // These are not supposed to be reachable with IWA URLs.
+         return true;
+     }
+diff --git a/components/blocked_content/popup_blocker.cc b/components/blocked_content/popup_blocker.cc
+index bf348dfae2caada4568aacd8fc874598128703ed..08c591bfef96cedf357238daa2231c0fb84d60f8 100644
+--- a/components/blocked_content/popup_blocker.cc
++++ b/components/blocked_content/popup_blocker.cc
+@@ -106,6 +106,7 @@ bool ConsiderForPopupBlocking(ui::mojom::WindowOpenDisposition disposition) {
+     case ui::mojom::WindowOpenDisposition::kIgnoreAction:
+     case ui::mojom::WindowOpenDisposition::kSwitchToTab:
+     case ui::mojom::WindowOpenDisposition::kSplitView:
++    case ui::mojom::WindowOpenDisposition::kLittleWindow:
+       return false;
+     case ui::mojom::WindowOpenDisposition::kNewPopup:
+     case ui::mojom::WindowOpenDisposition::kNewForegroundTab:
+diff --git a/ui/base/mojom/window_open_disposition.mojom b/ui/base/mojom/window_open_disposition.mojom
+index 1f38019b72736c8423e648374873023f6b350be8..98521c1ab34cc093dff7163e092be8a8f547686f 100644
+--- a/ui/base/mojom/window_open_disposition.mojom
++++ b/ui/base/mojom/window_open_disposition.mojom
+@@ -38,6 +38,8 @@ enum WindowOpenDisposition {
+   // Ody: an embedder's own split view, as ArcCore's value. Only its page
+   // context menu sends it, so Blink's kNewSplitView stays a click's.
+   kSplitView = 13,
++  // Ody: an embedder's little window, as ArcCore's value.
++  kLittleWindow = 14,
+ };
+ 
+ // Click information needed to determine user's desired window disposition using

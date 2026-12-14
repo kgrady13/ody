@@ -12,10 +12,10 @@ RenderWidgetHostView::SetFirstFrameObserverForEmbedder(). On macOS the view of a
  3 files changed, 33 insertions(+)
 
 diff --git a/content/browser/renderer_host/render_widget_host_view_mac.h b/content/browser/renderer_host/render_widget_host_view_mac.h
-index 2bf8cd9323cff35cb728734fd6f5731e1b58818b..3429fd2e343914b51695c5ec97e95c689dfb9c57 100644
+index e45c0f94a1d1ed1d56f06129ec3d249f8e715c74..314f1f58dae4d9738685c10c9c45ddb21beb9f79 100644
 --- a/content/browser/renderer_host/render_widget_host_view_mac.h
 +++ b/content/browser/renderer_host/render_widget_host_view_mac.h
-@@ -692,6 +692,10 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
+@@ -703,6 +703,10 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
    // AcceleratedWidgetCALayerParamsUpdated).
    SkColor last_frame_root_background_color_ = SK_ColorTRANSPARENT;
  
@@ -27,10 +27,10 @@ index 2bf8cd9323cff35cb728734fd6f5731e1b58818b..3429fd2e343914b51695c5ec97e95c68
  
    // Observes macOS's accessibility pointer size user preference changes.
 diff --git a/content/browser/renderer_host/render_widget_host_view_mac.mm b/content/browser/renderer_host/render_widget_host_view_mac.mm
-index d779c03bf07d2672d310be2d5d72ab5fc69b05ae..653c084a72abeabe5e5f5418174a7df80e9b741b 100644
+index 382c71ba275dccadf5425fb13b6e2b14eec7e51b..15722f605b3b763d025de395212378d0ea9c8f00 100644
 --- a/content/browser/renderer_host/render_widget_host_view_mac.mm
 +++ b/content/browser/renderer_host/render_widget_host_view_mac.mm
-@@ -120,6 +120,9 @@
+@@ -123,6 +123,9 @@
  BASE_FEATURE(kRWHVMacHasFocusReturnsFalseForNonKeyWindow,
               base::FEATURE_ENABLED_BY_DEFAULT);
  
@@ -40,7 +40,7 @@ index d779c03bf07d2672d310be2d5d72ab5fc69b05ae..653c084a72abeabe5e5f5418174a7df8
  // Extract any events in `visible_time_request` that should go to the
  // DelegatedFrameHost and sends them to `delegated_frame_host`. Modifies
  // `visible_time_request` in place.
-@@ -161,10 +164,28 @@ void SendVisibleTimeRequestToDelegatedFrameHost(
+@@ -164,10 +167,28 @@ void SendVisibleTimeRequestToDelegatedFrameHost(
    return last_frame_root_background_color_;
  }
  
@@ -70,7 +70,7 @@ index d779c03bf07d2672d310be2d5d72ab5fc69b05ae..653c084a72abeabe5e5f5418174a7df8
  
  void RenderWidgetHostViewMac::DestroyCompositorForShutdown() {
 diff --git a/content/public/browser/render_widget_host_view.h b/content/public/browser/render_widget_host_view.h
-index 3647b788db993b821ff46814559173d3ebab03a3..56068da41551737f7e6d7cac1b19618e274d6274 100644
+index 4617a149d20c43c44ce1c486c687e7f17dd80177..9318e5b44639ca26a745c6b5de3bc5d7e0771abd 100644
 --- a/content/public/browser/render_widget_host_view.h
 +++ b/content/public/browser/render_widget_host_view.h
 @@ -66,6 +66,7 @@ using CopyFromSurfaceResult =
@@ -81,7 +81,7 @@ index 3647b788db993b821ff46814559173d3ebab03a3..56068da41551737f7e6d7cac1b19618e
  
  // RenderWidgetHostView is an interface implemented by an object that acts as
  // the "View" portion of a RenderWidgetHost. The RenderWidgetHost and its
-@@ -317,6 +318,13 @@ class CONTENT_EXPORT RenderWidgetHostView {
+@@ -318,6 +319,13 @@ class CONTENT_EXPORT RenderWidgetHostView {
        blink::mojom::ShareService::ShareCallback callback) = 0;
  
    virtual uint64_t GetNSViewId() const = 0;

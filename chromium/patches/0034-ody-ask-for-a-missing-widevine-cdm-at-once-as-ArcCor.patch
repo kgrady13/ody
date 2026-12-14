@@ -11,7 +11,7 @@ RegisterWidevineCdmComponent's registration callback asks the updater for a fore
  2 files changed, 24 insertions(+), 1 deletion(-)
 
 diff --git a/chrome/browser/component_updater/widevine_cdm_component_installer.cc b/chrome/browser/component_updater/widevine_cdm_component_installer.cc
-index 7c40d5f4963e8bd31c60449c762147238f7d69a3..cec21ccf5358299491425d6f1e04a2a94be8f81a 100644
+index 115730f695f4c1569405d0e49d43076253cbd68f..1797300f0eb41bd1edf80291becc212369731aa8 100644
 --- a/chrome/browser/component_updater/widevine_cdm_component_installer.cc
 +++ b/chrome/browser/component_updater/widevine_cdm_component_installer.cc
 @@ -25,6 +25,7 @@
@@ -56,10 +56,10 @@ index 7c40d5f4963e8bd31c60449c762147238f7d69a3..cec21ccf5358299491425d6f1e04a2a9
  
  }  // namespace component_updater
 diff --git a/components/component_updater/component_updater_service.h b/components/component_updater/component_updater_service.h
-index 45fd0dffb50a77e8c462b9f921fc05518c5193e3..f1fc6e30e67762b87a4dd46dfde6929a11bc516b 100644
+index f040cfa4b15c3d85f420100778c128beae09db7d..4c58b37a011f50949380cdbf190172aea81abd6e 100644
 --- a/components/component_updater/component_updater_service.h
 +++ b/components/component_updater/component_updater_service.h
-@@ -247,6 +247,7 @@ class OnDemandUpdater {
+@@ -255,6 +255,7 @@ class OnDemandUpdater {
    friend class PlatformRuntimeComponentInstallerPolicy;
    friend void UpdateAIEmbeddingsComponentOnDemand(Priority priority,
                                                    Callback callback);

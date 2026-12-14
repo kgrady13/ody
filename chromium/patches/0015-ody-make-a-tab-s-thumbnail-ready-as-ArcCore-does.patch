@@ -9,7 +9,7 @@ ThumbnailReadinessTracker follows ArcCore's rule. A navigation inside the docume
  1 file changed, 6 insertions(+), 10 deletions(-)
 
 diff --git a/chrome/browser/ui/thumbnails/thumbnail_readiness_tracker.cc b/chrome/browser/ui/thumbnails/thumbnail_readiness_tracker.cc
-index b0e3f16c46ef54a6c88c27147d68be90ae63d7ce..1d95221c4180f09a80002026e04fa2a059a3ce70 100644
+index 995bdb1ff8919b78ec2fc56db5eab591078e92ad..a495503bb67197e440a58ab7a94479fa34efd603 100644
 --- a/chrome/browser/ui/thumbnails/thumbnail_readiness_tracker.cc
 +++ b/chrome/browser/ui/thumbnails/thumbnail_readiness_tracker.cc
 @@ -17,15 +17,6 @@ bool NavigationShouldInvalidateThumbnail(

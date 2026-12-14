@@ -106,10 +106,10 @@ index 4ab8a9cf166665a3dee3069e237d36788c15447a..eb8e95cf2b485f2a80da4e5baa43fe8a
        other->delegated_frame_host_.get());
  }
 diff --git a/content/browser/renderer_host/render_widget_host_view_mac.h b/content/browser/renderer_host/render_widget_host_view_mac.h
-index 51bd74491f4a87dc1fb130885be4c575444183cb..8b8c348cf1d421ecce701a0547c0693c0dd5ecc5 100644
+index 8efbbb6b38b651614b2148914820e955d74f38b4..ea363b338b228a2c1de4a746ec4e545ebeb39838 100644
 --- a/content/browser/renderer_host/render_widget_host_view_mac.h
 +++ b/content/browser/renderer_host/render_widget_host_view_mac.h
-@@ -112,7 +112,9 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
+@@ -113,7 +113,9 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
    // The view will associate itself with the given widget. The native view must
    // be hooked up immediately to the view hierarchy, or else when it is
    // deleted it will delete this out from under the caller.
@@ -121,10 +121,10 @@ index 51bd74491f4a87dc1fb130885be4c575444183cb..8b8c348cf1d421ecce701a0547c0693c
    RenderWidgetHostViewMac(const RenderWidgetHostViewMac&) = delete;
    RenderWidgetHostViewMac& operator=(const RenderWidgetHostViewMac&) = delete;
 diff --git a/content/browser/renderer_host/render_widget_host_view_mac.mm b/content/browser/renderer_host/render_widget_host_view_mac.mm
-index 66585d213ca799cd7168669653fdf3327303be55..1aedb1329a31b3fcef5896fbbfa7ab49afd44b91 100644
+index 3ebc7c487074693d83e68e26e22d16cfe40808a6..4cf7128b216a1dd0878e218c0f02ed3511daa16d 100644
 --- a/content/browser/renderer_host/render_widget_host_view_mac.mm
 +++ b/content/browser/renderer_host/render_widget_host_view_mac.mm
-@@ -250,7 +250,8 @@ void SendVisibleTimeRequestToDelegatedFrameHost(
+@@ -253,7 +253,8 @@ void SendVisibleTimeRequestToDelegatedFrameHost(
  ///////////////////////////////////////////////////////////////////////////////
  // RenderWidgetHostViewMac, public:
  
@@ -134,7 +134,7 @@ index 66585d213ca799cd7168669653fdf3327303be55..1aedb1329a31b3fcef5896fbbfa7ab49
      : RenderWidgetHostViewBase(widget),
        mouse_wheel_phase_handler_(this),
        is_loading_(false),
-@@ -280,7 +281,7 @@ void SendVisibleTimeRequestToDelegatedFrameHost(
+@@ -283,7 +284,7 @@ void SendVisibleTimeRequestToDelegatedFrameHost(
    viz::FrameSinkId frame_sink_id = host()->GetFrameSinkId();
  
    browser_compositor_ = std::make_unique<BrowserCompositorMac>(
@@ -143,7 +143,7 @@ index 66585d213ca799cd7168669653fdf3327303be55..1aedb1329a31b3fcef5896fbbfa7ab49
    CHECK(![GetInProcessNSView() window], base::NotFatalUntil::M152);
  
    host()->SetView(this);
-@@ -1261,6 +1262,12 @@ void CombineTextNodesAndMakeCallback(SpeechCallback callback,
+@@ -1273,6 +1274,12 @@ void CombineTextNodesAndMakeCallback(SpeechCallback callback,
      ns_view_->SetCALayerParams(ca_layer_params->CloneWithoutFence());
    browser_compositor_->TakeFallbackContentFrom(
        view_mac->browser_compositor_.get());
@@ -209,12 +209,12 @@ index 19924859441b70ac24d0eff1dad63677bcf43b05..4182a8fb86ea093792a9d9600464c9c2
    std::optional<gfx::CALayerParams> last_ca_layer_params_;
  };
 diff --git a/ui/accelerated_widget_mac/accelerated_widget_mac.mm b/ui/accelerated_widget_mac/accelerated_widget_mac.mm
-index 8eb187b1fb6ce99bac413c73e3f13ff6b97c4a58..9dd90670ed966b3366fa441fc0a3a847b3c6d6e6 100644
+index 46f7c5225f2b4e20e580fc371fde8bf67027fb52..8f7c93c8e202b6b005c9d840ec87c955181a482e 100644
 --- a/ui/accelerated_widget_mac/accelerated_widget_mac.mm
 +++ b/ui/accelerated_widget_mac/accelerated_widget_mac.mm
 @@ -39,11 +39,16 @@
  void AcceleratedWidgetMac::SetNSView(AcceleratedWidgetMacNSView* view) {
-   DCHECK(view && !view_);
+   CHECK(view && !view_, base::NotFatalUntil::M163);
    view_ = view;
 +  if (delivers_on_set_ns_view_ && last_ca_layer_params_) {
 +    delivers_on_set_ns_view_ = false;
@@ -244,7 +244,7 @@ index 8eb187b1fb6ce99bac413c73e3f13ff6b97c4a58..9dd90670ed966b3366fa441fc0a3a847
      view_->AcceleratedWidgetCALayerParamsUpdated(std::move(ca_layer_params));
    }
 diff --git a/ui/compositor/recyclable_compositor_mac.cc b/ui/compositor/recyclable_compositor_mac.cc
-index 179a221421e6e7676df782faab44fc1a409b1e38..6988cd03a37420b814a5f157138716e4cb99adb1 100644
+index 77e3677692bc9f1299eb6cde3fc35fadc54556c5..fd3e55cd076024d6b81895eca52335b52c9ca507 100644
 --- a/ui/compositor/recyclable_compositor_mac.cc
 +++ b/ui/compositor/recyclable_compositor_mac.cc
 @@ -100,4 +100,63 @@ void RecyclableCompositorMac::OnCompositingDidCommit(

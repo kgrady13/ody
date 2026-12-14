@@ -11,10 +11,10 @@ Adds //ody to the framework's dependencies and exports ODYCoreMain, the entry po
  3 files changed, 5 insertions(+)
 
 diff --git a/chrome/BUILD.gn b/chrome/BUILD.gn
-index f1d133b6cda978b105c6110b279fdd75a1b2f061..eaae0797228604a92bcfb817947ee66bfdc42d47 100644
+index e7bfa73b4d0581e742f7e9e31192538e0df9d134..d3906e037f97eb33049af8852e1fe555f9f28990 100644
 --- a/chrome/BUILD.gn
 +++ b/chrome/BUILD.gn
-@@ -1341,6 +1341,7 @@ if (is_win) {
+@@ -1359,6 +1359,7 @@ if (is_win) {
        "//components/policy:generated",
        "//components/webapps/isolated_web_apps:scheme",
        "//content/public/app",

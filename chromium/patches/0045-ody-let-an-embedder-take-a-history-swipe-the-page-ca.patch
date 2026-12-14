@@ -10,12 +10,12 @@ Subject: [PATCH] ody: let an embedder take a history swipe the page can't, as
  2 files changed, 44 insertions(+), 6 deletions(-)
 
 diff --git a/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm b/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
-index c72e8fe07d9c6d39a84731d01df7289f5b097270..0a27cb21d5ddeefb860d3cd62a0389e88c191500 100644
+index efab23b3475d2c0472369893477858a63721e124..0d2be67ba4ed420036d2232b00c377db98bb5395 100644
 --- a/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
 +++ b/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
 @@ -36,6 +36,18 @@
  #include "services/service_manager/public/cpp/interface_provider.h"
- #include "ui/base/window_open_disposition.h"
+ #include "ui/base/mojom/window_open_disposition.mojom.h"
  
 +namespace history_swiper {
 +
@@ -32,7 +32,7 @@ index c72e8fe07d9c6d39a84731d01df7289f5b097270..0a27cb21d5ddeefb860d3cd62a0389e8
  @interface ChromeRenderWidgetHostViewMacDelegate () <HistorySwiperDelegate>
  
  @property(readonly) content::WebContents* webContents;
-@@ -176,11 +188,13 @@ - (BOOL)canNavigateInDirection:(history_swiper::NavigationDirection)direction
+@@ -178,11 +190,13 @@ - (BOOL)canNavigateInDirection:(history_swiper::NavigationDirection)direction
      return NO;
    }
  
@@ -50,7 +50,7 @@ index c72e8fe07d9c6d39a84731d01df7289f5b097270..0a27cb21d5ddeefb860d3cd62a0389e8
  }
  
  - (void)navigateInDirection:(history_swiper::NavigationDirection)direction
-@@ -191,9 +205,16 @@ - (void)navigateInDirection:(history_swiper::NavigationDirection)direction
+@@ -193,9 +207,16 @@ - (void)navigateInDirection:(history_swiper::NavigationDirection)direction
    }
  
    if (direction == history_swiper::kForwards) {

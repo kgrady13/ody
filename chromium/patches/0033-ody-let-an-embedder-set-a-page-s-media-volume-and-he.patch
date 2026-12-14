@@ -81,10 +81,10 @@ index 74ff50c7f37b8268ae8a50d424e9983504f1ffe6..9fb5a7ba4e99947eba87d364fa7c7571
    void OnRequestVisibility(
        int player_id,
 diff --git a/content/browser/media/session/media_session_impl.cc b/content/browser/media/session/media_session_impl.cc
-index 7cdef66816f3bcaa40dd292e226f26aad160b04f..90aa93a7d57ac83af7753c89d24fa31883164724 100644
+index 4d45fb044ca8e29cd5585875c929252875920d2f..90dc8d09885aa6398ea2498b585ae2c1641caa15 100644
 --- a/content/browser/media/session/media_session_impl.cc
 +++ b/content/browser/media/session/media_session_impl.cc
-@@ -1426,6 +1426,12 @@ void MediaSessionImpl::SetMute(bool mute) {
+@@ -1440,6 +1440,12 @@ void MediaSessionImpl::SetMute(bool mute) {
        normal_players_.begin()->first.player_id, mute);
  }
  
@@ -111,10 +111,10 @@ index 41ef57c62314ba9eb8adda92934daa1f7510ae04..810f6eda509c526863fef9947ce44194
    // sinks.
    void RequestMediaRemoting() override;
 diff --git a/content/browser/web_contents/web_contents_impl.cc b/content/browser/web_contents/web_contents_impl.cc
-index 18fb5761dde91c1c10c1a7694f2a0bc161a1e2c8..8dd8ebb15b994e60cc40d61bdeb5f0f7db55befe 100644
+index 1c8fdf9a630e1e80be8a8780369e85ca3552c308..3a76108eb96b1cc999ecc1724ecbc3f98b917494 100644
 --- a/content/browser/web_contents/web_contents_impl.cc
 +++ b/content/browser/web_contents/web_contents_impl.cc
-@@ -12925,6 +12925,12 @@ void WebContentsImpl::MediaMutedStatusChanged(const MediaPlayerId& id,
+@@ -12959,6 +12959,12 @@ void WebContentsImpl::MediaMutedStatusChanged(const MediaPlayerId& id,
                               muted);
  }
  
@@ -128,10 +128,10 @@ index 18fb5761dde91c1c10c1a7694f2a0bc161a1e2c8..8dd8ebb15b994e60cc40d61bdeb5f0f7
    OPTIONAL_TRACE_EVENT1("content",
                          "WebContentsImpl::SetVisibilityForChildViews",
 diff --git a/content/browser/web_contents/web_contents_impl.h b/content/browser/web_contents/web_contents_impl.h
-index 093209115f9c67dc8fcaf52b6763f9433ae84d14..997ed44e714e7d474304e9ceba2a8676a690aa44 100644
+index 55f422d01319a8e0846d45fbd7d18a4498830475..b112e33c1104112d7882b57ad74e85c7262bf3f9 100644
 --- a/content/browser/web_contents/web_contents_impl.h
 +++ b/content/browser/web_contents/web_contents_impl.h
-@@ -1385,6 +1385,7 @@ class CONTENT_EXPORT WebContentsImpl
+@@ -1392,6 +1392,7 @@ class CONTENT_EXPORT WebContentsImpl
    void ActivateAndShowRepostFormWarningDialog() override;
  
    void MediaMutedStatusChanged(const MediaPlayerId& id, bool muted);
@@ -170,10 +170,10 @@ index 3dfda5db7f1acd665686b90de02c2f1c1bfabb30..236f6e9e4b017e5b166f1066410a7879
    virtual void OnRequestMediaRemoting(int player_id) {}
  
 diff --git a/content/public/browser/web_contents_observer.h b/content/public/browser/web_contents_observer.h
-index dd50a37cccc025a2c62e20f75e6cca83050f1d1d..e1a47d5ef7e9c2406572a3e27a290e198799c372 100644
+index 9ea757bd1f51f51797c531ee9af8834b7dfeadf6..3959fecc6bdc45a18efd4254ee22b88344793c72 100644
 --- a/content/public/browser/web_contents_observer.h
 +++ b/content/public/browser/web_contents_observer.h
-@@ -950,6 +950,9 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
+@@ -952,6 +952,9 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
    virtual void MediaEffectivelyFullscreenChanged(bool is_fullscreen) {}
    virtual void MediaPictureInPictureChanged(bool is_picture_in_picture) {}
    virtual void MediaMutedStatusChanged(const MediaPlayerId& id, bool muted) {}
@@ -209,10 +209,10 @@ index 8dcfa93038d2abd4a6f930b99e8c25ebbca07c75..2fe192daabf57ccdc454707e4f2c31b4
    // with the kind of tracks the media player has, and the type of content.
    OnMediaMetadataChanged(
 diff --git a/third_party/blink/renderer/core/html/media/html_media_element.cc b/third_party/blink/renderer/core/html/media/html_media_element.cc
-index 8c8aa2f548032cf0617dce8d5908158a81f3bbc0..0a7123d442f43b4ac01baff9dd9004b84dba4fa5 100644
+index de57919b169bfc83751e61c22c60ea5aab7ca70f..468fd48e2871a4c1c7c75b65c2f00458c0f0f492 100644
 --- a/third_party/blink/renderer/core/html/media/html_media_element.cc
 +++ b/third_party/blink/renderer/core/html/media/html_media_element.cc
-@@ -3401,6 +3401,9 @@ void HTMLMediaElement::setVolume(double vol, ExceptionState& exception_state) {
+@@ -3418,6 +3418,9 @@ void HTMLMediaElement::setVolume(double vol, ExceptionState& exception_state) {
    }
  
    volume_ = vol;
@@ -222,7 +222,7 @@ index 8c8aa2f548032cf0617dce8d5908158a81f3bbc0..0a7123d442f43b4ac01baff9dd9004b8
  
    ScheduleNamedEvent(event_type_names::kVolumechange);
  
-@@ -5406,6 +5409,10 @@ void HTMLMediaElement::RequestMute(bool mute) {
+@@ -5425,6 +5428,10 @@ void HTMLMediaElement::RequestMute(bool mute) {
    setMuted(mute);
  }
  
@@ -234,10 +234,10 @@ index 8c8aa2f548032cf0617dce8d5908158a81f3bbc0..0a7123d442f43b4ac01baff9dd9004b8
    if (web_media_player_)
      web_media_player_->SetVolumeMultiplier(multiplier);
 diff --git a/third_party/blink/renderer/core/html/media/html_media_element.h b/third_party/blink/renderer/core/html/media/html_media_element.h
-index f43cbc165b940528aa428b93de2d70d01c902c45..35c8167205441932d6ba4aec701ef78de9f80548 100644
+index dfbc60a0920cd8ad17bb91797d586312db975cc5..046d46a2eb3e6dfe14373351cbeea94229bb64f6 100644
 --- a/third_party/blink/renderer/core/html/media/html_media_element.h
 +++ b/third_party/blink/renderer/core/html/media/html_media_element.h
-@@ -674,6 +674,7 @@ class CORE_EXPORT HTMLMediaElement
+@@ -673,6 +673,7 @@ class CORE_EXPORT HTMLMediaElement
    void RequestEnterPictureInPicture(
        const std::optional<gfx::Size>& min_size) override {}
    void RequestMute(bool mute) override;
@@ -246,10 +246,10 @@ index f43cbc165b940528aa428b93de2d70d01c902c45..35c8167205441932d6ba4aec701ef78d
    void SetPersistentState(bool persistent) override {}
    void SetPowerExperimentState(bool enabled) override;
 diff --git a/third_party/blink/renderer/modules/webaudio/audio_context.h b/third_party/blink/renderer/modules/webaudio/audio_context.h
-index 5548c84d187c6fc37bc2f1c384a0c13a906095db..ac00b744554383a68482e647eb6ba942e9f697c0 100644
+index 472432510d65f3ba6f57af7829ba9972ca1ec43f..acb857fc2576ab8671770b3ced105dffc0d32c34 100644
 --- a/third_party/blink/renderer/modules/webaudio/audio_context.h
 +++ b/third_party/blink/renderer/modules/webaudio/audio_context.h
-@@ -192,6 +192,7 @@ class MODULES_EXPORT AudioContext final
+@@ -190,6 +190,7 @@ class MODULES_EXPORT AudioContext final
    void RequestEnterPictureInPicture(
        const std::optional<gfx::Size>& min_size) override {}
    void RequestMute(bool mute) override {}

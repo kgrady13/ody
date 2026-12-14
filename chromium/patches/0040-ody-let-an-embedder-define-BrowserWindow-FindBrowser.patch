@@ -10,7 +10,7 @@ Subject: [PATCH] ody: let an embedder define
  2 files changed, 2 insertions(+), 21 deletions(-)
 
 diff --git a/chrome/browser/ui/browser_window.h b/chrome/browser/ui/browser_window.h
-index e2ebd9ec3b9bd283cd943b839bafc2d2f3e8db1c..93fd230fa8131fd1d2526679d253eeabd1e6086d 100644
+index d624e8332b1f42416baf1cecfe9c7c909f83221b..9427f2f0d36660e3f2fc2b77d7b22070c4a2730a 100644
 --- a/chrome/browser/ui/browser_window.h
 +++ b/chrome/browser/ui/browser_window.h
 @@ -130,7 +130,8 @@ class BrowserWindow : public ui::BaseWindow {
@@ -24,10 +24,10 @@ index e2ebd9ec3b9bd283cd943b839bafc2d2f3e8db1c..93fd230fa8131fd1d2526679d253eeab
        content::WebContents* web_contents);
  
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
-index d441b8a76bd247664266fe8dc83284689d277245..ed3526f6ada2ef368c8ab1a56cb6134851054d5c 100644
+index 0dabb7764594611945a317120e64a8cfa50f2751..8bb44557fd2ffdc0dccdc86976bbfb127d0d9b5e 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -1169,26 +1169,6 @@ BrowserView::~BrowserView() {
+@@ -1183,26 +1183,6 @@ BrowserView::~BrowserView() {
    RemoveAllChildViews();
  }
  

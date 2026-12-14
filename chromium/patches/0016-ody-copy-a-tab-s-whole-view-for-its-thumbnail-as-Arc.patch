@@ -10,7 +10,7 @@ ThumbnailTabHelper::CaptureThumbnailOnTabBackgrounded() copies the whole view. U
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/chrome/browser/ui/thumbnails/thumbnail_tab_helper.cc b/chrome/browser/ui/thumbnails/thumbnail_tab_helper.cc
-index 900a6ed22ee9249a1424f25ada2bd102ecfd314f..2e23dfd24db5a29fa5645ce498bb10f0eadd89f0 100644
+index dcad6b18df03f41f7f1f017d3debb04b5716e689..9a57253446094ab212236297fcf915210a431ce6 100644
 --- a/chrome/browser/ui/thumbnails/thumbnail_tab_helper.cc
 +++ b/chrome/browser/ui/thumbnails/thumbnail_tab_helper.cc
 @@ -138,7 +138,7 @@ void ThumbnailTabHelper::CaptureThumbnailOnTabBackgrounded() {

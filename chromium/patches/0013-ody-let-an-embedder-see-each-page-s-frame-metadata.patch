@@ -42,10 +42,10 @@ index 438d611d571a9e710972c99cd17af8972bc0a134..b1af731961066c1c574391131b70762a
      scoped_refptr<base::SingleThreadTaskRunner> task_runner,
      FrameTokenMessageQueue::Client* client)
 diff --git a/content/browser/renderer_host/render_widget_host_view_mac.h b/content/browser/renderer_host/render_widget_host_view_mac.h
-index 4fcbaac7dc34f51a6f3d8754d5a5f84042649451..51bd74491f4a87dc1fb130885be4c575444183cb 100644
+index 119556d1bfc0fa79e75b2eb0bf1c67d10701c52b..8efbbb6b38b651614b2148914820e955d74f38b4 100644
 --- a/content/browser/renderer_host/render_widget_host_view_mac.h
 +++ b/content/browser/renderer_host/render_widget_host_view_mac.h
-@@ -284,7 +284,7 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
+@@ -282,7 +282,7 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
  
    // RenderFrameMetadataProvider::Observer
    void OnRenderFrameMetadataChangedBeforeActivation(
@@ -55,10 +55,10 @@ index 4fcbaac7dc34f51a6f3d8754d5a5f84042649451..51bd74491f4a87dc1fb130885be4c575
        base::TimeTicks activation_time) override;
    void OnRenderFrameSubmission() override {}
 diff --git a/content/browser/renderer_host/render_widget_host_view_mac.mm b/content/browser/renderer_host/render_widget_host_view_mac.mm
-index 10d8a0e16d6bd7e603eddabfd3f053f44d43d7a1..66585d213ca799cd7168669653fdf3327303be55 100644
+index 031d41c19c84c4af95f701b56a6c1f4dd7dfa05b..3ebc7c487074693d83e68e26e22d16cfe40808a6 100644
 --- a/content/browser/renderer_host/render_widget_host_view_mac.mm
 +++ b/content/browser/renderer_host/render_widget_host_view_mac.mm
-@@ -910,6 +910,20 @@ void SendVisibleTimeRequestToDelegatedFrameHost(
+@@ -922,6 +922,20 @@ void SendVisibleTimeRequestToDelegatedFrameHost(
    }
  }
  

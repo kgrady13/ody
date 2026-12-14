@@ -8,10 +8,10 @@ Subject: [PATCH] fix: guard mac gpu fallback after hardware loss
  1 file changed, 19 insertions(+), 4 deletions(-)
 
 diff --git a/content/browser/gpu/gpu_process_host.cc b/content/browser/gpu/gpu_process_host.cc
-index 1b29f20028bf25a1f6fa1084c05b4917f87313e4..106e03b6ca4d05eb09abb130847409aeb1311432 100644
+index b40f374b35e15aefff98ecbc19bcdd485670f86c..cd00e91924ced80034b8f01b098880f2dc88f616 100644
 --- a/content/browser/gpu/gpu_process_host.cc
 +++ b/content/browser/gpu/gpu_process_host.cc
-@@ -1090,9 +1090,16 @@ void GpuProcessHost::DidInitialize(
+@@ -1082,9 +1082,16 @@ void GpuProcessHost::DidInitialize(
  void GpuProcessHost::DidFailInitialize() {
    did_fail_initialize_ = true;
    if (kind_ == GPU_PROCESS_KIND_SANDBOXED) {
@@ -29,7 +29,7 @@ index 1b29f20028bf25a1f6fa1084c05b4917f87313e4..106e03b6ca4d05eb09abb130847409ae
    }
  }
  
-@@ -1510,9 +1517,10 @@ void GpuProcessHost::RecordProcessCrash() {
+@@ -1502,9 +1509,10 @@ void GpuProcessHost::RecordProcessCrash() {
          histogram, DIED_FIRST_TIME + recent_crash_count_ - 1,
          static_cast<int>(GPU_PROCESS_LIFETIME_EVENT_MAX));
    }
@@ -42,7 +42,7 @@ index 1b29f20028bf25a1f6fa1084c05b4917f87313e4..106e03b6ca4d05eb09abb130847409ae
  
    bool disable_crash_limit = base::CommandLine::ForCurrentProcess()->HasSwitch(
        switches::kDisableGpuProcessCrashLimit);
-@@ -1520,9 +1528,16 @@ void GpuProcessHost::RecordProcessCrash() {
+@@ -1512,9 +1520,16 @@ void GpuProcessHost::RecordProcessCrash() {
    // GPU process crashed too many times, fallback on a different GPU process
    // mode.
    if (recent_crash_count_ >= GetFallbackCrashLimit() && !disable_crash_limit) {

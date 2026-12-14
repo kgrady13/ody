@@ -103,8 +103,8 @@ with no page or one whose picture was dropped. While a document loads, its tab
 has no thumbnail. After a relaunch the cache starts empty.
 
 Two Chromium patches carry ArcCore's changes to the thumbnail code: when a
-thumbnail is ready (0016), and the whole view copied without the strips a
-scrollbar would take (0017).
+thumbnail is ready (0015), and the whole view copied without the strips a
+scrollbar would take (0016).
 
 ## What is left out
 
@@ -116,4 +116,4 @@ scrollbar would take (0017).
 | UI | `ModalItemSwitcher/`: the cards' state, the window controller with the key monitor, the panel view; the list, commit and close in `WindowModel` |
 | DevKit | `ContentSnapshotClient`: a page's last thumbnail; a page's `startObservingThumbnails()`, `stopObservingThumbnails()` and `requestThumbnail()` |
 | Core | Observing a page's thumbnails, which subscribes to Chrome's tab thumbnail; the request, through Chrome's own copy |
-| Chromium | Patches 0016 and 0017: ArcCore's readiness rule and whole-view copy |
+| Chromium | Patches 0015 and 0016: ArcCore's readiness rule and whole-view copy |

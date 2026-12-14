@@ -28,8 +28,8 @@ for Chrome's autofill bubbles, as ArcCore does. Save card and save address
 become requests to the app, and the two buttons are the clicks of Chrome's
 bubbles. Every other autofill bubble is dropped, as in Arc. Two patches let
 Core take part where ArcCore does:
-[patch 0040](https://github.com/odybrowser/ody/blob/main/chromium/patches/README.md) for the step after an
-address answer, which in Chrome goes on to an iOS promo, and patch 0041 for
+[patch 0039](https://github.com/odybrowser/ody/blob/main/chromium/patches/README.md) for the step after an
+address answer, which in Chrome goes on to an iOS promo, and patch 0040 for
 the way Chrome's address code finds the page's window.
 
 The sheet belongs to the window. It stays up if its tab closes, and its

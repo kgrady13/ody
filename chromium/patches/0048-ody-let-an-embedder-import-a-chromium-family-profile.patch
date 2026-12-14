@@ -313,7 +313,7 @@ index d4f7de8d9a49a5d84f3bfdfcc431b8873f02bf66..b8baa17b09e047e6a05db879da734d47
  
  }  // namespace user_data_importer
 diff --git a/tools/metrics/histograms/metadata/sql/histograms.xml b/tools/metrics/histograms/metadata/sql/histograms.xml
-index 4987233523965916b6c184263ede1a49817d20e2..5c6cbf5c45f481c9d9f44f7cdbed6b4f497a49cf 100644
+index c4efa6fc36eccdb66a7f7509f6110879d9d67d07..1ff706266dee7a4d936f507a3a89738dc3192f7c 100644
 --- a/tools/metrics/histograms/metadata/sql/histograms.xml
 +++ b/tools/metrics/histograms/metadata/sql/histograms.xml
 @@ -39,6 +39,7 @@ chromium-metrics-reviews@google.com.

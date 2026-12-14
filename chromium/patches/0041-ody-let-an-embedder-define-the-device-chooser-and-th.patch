@@ -48,10 +48,10 @@ index 3b298e946dfc6c77dc46db526bb4f57202ec180e..86f9023b40838dde893ab3a002e09b0a
  
  }  // namespace safe_browsing
 diff --git a/chrome/browser/ui/dialogs/browser_dialogs.h b/chrome/browser/ui/dialogs/browser_dialogs.h
-index 37710070612b75a4066982a68506393dd3d3b3d1..05b1d185fa97b51e9d1edf16945334ae15b76df2 100644
+index d21c77f4c2e2c3d90f024d051557f8a3069f4ea7..109e79f27178c4ebb0f27629f7f24e245d4f61b9 100644
 --- a/chrome/browser/ui/dialogs/browser_dialogs.h
 +++ b/chrome/browser/ui/dialogs/browser_dialogs.h
-@@ -135,7 +135,8 @@ void HideTaskManagerViews();
+@@ -143,7 +143,8 @@ void HideTaskManagerViews();
  
  // Returns a OnceClosure that client code can call to close the device chooser.
  // This OnceClosure references the actual dialog as a WeakPtr, so it's safe to
@@ -90,11 +90,11 @@ index 8259a670d1dff8a8f63bbfaa84e2d8a94e93453c..f4b44fb6865459f5448842434953eb49
  std::unique_ptr<AccountChooserPrompt> CreateAccountChooserPromptView(
      CredentialManagerDialogController* controller,
 diff --git a/chrome/browser/ui/views/page_info/safety_tip_page_info_bubble_view.cc b/chrome/browser/ui/views/page_info/safety_tip_page_info_bubble_view.cc
-index edd7dc31837dbd384a01060fed248f9df29d5d16..3fcf5332b049c06a348d155cddd537f9b40018e3 100644
+index 67fa89caaea6504b0b2b143b12292d32cfd837e4..f9b8997681ecef1c0a0064f7cdd30b8dc0c00214 100644
 --- a/chrome/browser/ui/views/page_info/safety_tip_page_info_bubble_view.cc
 +++ b/chrome/browser/ui/views/page_info/safety_tip_page_info_bubble_view.cc
-@@ -221,38 +221,6 @@ void SafetyTipPageInfoBubbleView::DidChangeVisibleSecurityState() {
-   // Do nothing. (Base class closes the bubble.)
+@@ -218,38 +218,6 @@ void SafetyTipPageInfoBubbleView::PrimaryPageChanged(content::Page& page) {
+   GetWidget()->CloseWithReason(views::Widget::ClosedReason::kUnspecified);
  }
  
 -void ShowSafetyTipDialog(
@@ -133,10 +133,10 @@ index edd7dc31837dbd384a01060fed248f9df29d5d16..3fcf5332b049c06a348d155cddd537f9
      gfx::NativeView parent_view,
      content::WebContents* web_contents,
 diff --git a/chrome/browser/ui/views/page_info/suspicious_site_bubble_view.cc b/chrome/browser/ui/views/page_info/suspicious_site_bubble_view.cc
-index 712da3e84f65daf718be902e0a6edb7220a9e19b..8d102b32f232b831a76ceac0bdb07bd4194856f3 100644
+index 1ab4b83879f2a73e71b57ee896e87c16cdb498ae..6b28b2fdf0f96f4c474495114785530d66f40bb2 100644
 --- a/chrome/browser/ui/views/page_info/suspicious_site_bubble_view.cc
 +++ b/chrome/browser/ui/views/page_info/suspicious_site_bubble_view.cc
-@@ -345,12 +345,6 @@ void ShowSuspiciousSiteBubble(content::WebContents* web_contents) {
+@@ -354,12 +354,6 @@ void ShowSuspiciousSiteBubble(content::WebContents* web_contents) {
    ShowSuspiciousSiteBubble(browser, web_contents);
  }
  
@@ -150,7 +150,7 @@ index 712da3e84f65daf718be902e0a6edb7220a9e19b..8d102b32f232b831a76ceac0bdb07bd4
  PageInfoBubbleViewBase* CreateSuspiciousSiteBubbleForTesting(
      gfx::NativeView parent_view,
 diff --git a/chrome/browser/ui/views/passwords/account_chooser_dialog_view.cc b/chrome/browser/ui/views/passwords/account_chooser_dialog_view.cc
-index acef835d9c3b1eaaadcc7d0357b356cd74f35c16..f8c64d64b7ecd0c657ed28a0d38b64e160e9f16c 100644
+index 043f4e9da143be781e4f0dba0192a4c0663ac42e..b351338c7cc12fe5f4da6d1a27b08413459c986c 100644
 --- a/chrome/browser/ui/views/passwords/account_chooser_dialog_view.cc
 +++ b/chrome/browser/ui/views/passwords/account_chooser_dialog_view.cc
 @@ -166,14 +166,3 @@ void AccountChooserDialogView::CredentialsItemPressed(
@@ -169,7 +169,7 @@ index acef835d9c3b1eaaadcc7d0357b356cd74f35c16..f8c64d64b7ecd0c657ed28a0d38b64e1
 -  return std::make_unique<AccountChooserDialogView>(controller, web_contents);
 -}
 diff --git a/chrome/browser/ui/views/passwords/auto_signin_first_run_dialog_view.cc b/chrome/browser/ui/views/passwords/auto_signin_first_run_dialog_view.cc
-index be71bd87ec26c48ce02343616f2d631eac15a439..af587a8c5cba1d1b1d7ca0c7d8cd462ab6737fc3 100644
+index 7339804dd41714efd56c9f0fe083ea4ce7d4ab40..170a7a17ec17e5e2cbe490561cdbb004a97477c9 100644
 --- a/chrome/browser/ui/views/passwords/auto_signin_first_run_dialog_view.cc
 +++ b/chrome/browser/ui/views/passwords/auto_signin_first_run_dialog_view.cc
 @@ -98,10 +98,3 @@ void AutoSigninFirstRunDialogView::InitWindow() {
@@ -184,10 +184,10 @@ index be71bd87ec26c48ce02343616f2d631eac15a439..af587a8c5cba1d1b1d7ca0c7d8cd462a
 -                                                        web_contents);
 -}
 diff --git a/chrome/browser/ui/views/passwords/credential_leak_dialog_view.cc b/chrome/browser/ui/views/passwords/credential_leak_dialog_view.cc
-index 6cd11f4f47aeac8be28fe83e0285f86f113aacd2..19e65e3f24a9185a1a8c88146ef34f91c0baa176 100644
+index 80a36f5a86e9a837f5f65e45253a34a169338b30..2f661dbb705f74983a63b6243e785269cc4685ae 100644
 --- a/chrome/browser/ui/views/passwords/credential_leak_dialog_view.cc
 +++ b/chrome/browser/ui/views/passwords/credential_leak_dialog_view.cc
-@@ -217,9 +217,3 @@ void CredentialLeakDialogView::InitWindow() {
+@@ -214,9 +214,3 @@ void CredentialLeakDialogView::InitWindow() {
  
  BEGIN_METADATA(CredentialLeakDialogView)
  END_METADATA
@@ -225,12 +225,12 @@ index ebe47a75b7806e14b9573689ebed0f1171f9f242..d4d57837bb876b13afc32c82a06c54bc
 -  return view->GetWeakPtr();
 -}
 diff --git a/chrome/browser/ui/views/permissions/BUILD.gn b/chrome/browser/ui/views/permissions/BUILD.gn
-index d563f06279b62edddb92b007ad0d5779d5dddf6f..09d033176a4862a59c4ee05b9e9f700e27f6c033 100644
+index 14bb7297855410fd1e459c0feb430c6bc7712623..c3f5853d8a2b761dc8a36b8f4151ef0219b57857 100644
 --- a/chrome/browser/ui/views/permissions/BUILD.gn
 +++ b/chrome/browser/ui/views/permissions/BUILD.gn
-@@ -93,7 +93,6 @@ if (toolkit_views) {
-   source_set("impl") {
+@@ -91,7 +91,6 @@ if (toolkit_views) {
      sources = [
+       "ambient_login_credential_icon.cc",
        "ambient_login_permission_bubble_view.cc",
 -      "chooser_bubble_ui.cc",
        "embedded_permission_prompt.cc",

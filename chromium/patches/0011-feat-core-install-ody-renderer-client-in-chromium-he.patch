@@ -8,7 +8,7 @@ Subject: [PATCH] feat(core): install ody renderer client in chromium helpers
  1 file changed, 10 insertions(+)
 
 diff --git a/chrome/app/chrome_main_delegate.cc b/chrome/app/chrome_main_delegate.cc
-index 0447c4084b0cbddf4d5b2c230a1a704437254701..99e2dccd35b04a364d009d1bc06c86c53608a7c8 100644
+index 2a95c14be1b94fc7f4b2f8fd949c8aa215c4c6c9..44f3d7defd604aae253752642d02bf86416173a5 100644
 --- a/chrome/app/chrome_main_delegate.cc
 +++ b/chrome/app/chrome_main_delegate.cc
 @@ -25,6 +25,7 @@
@@ -27,7 +27,7 @@ index 0447c4084b0cbddf4d5b2c230a1a704437254701..99e2dccd35b04a364d009d1bc06c86c5
  #include "ui/base/l10n/l10n_util_mac.h"
  #endif  // BUILDFLAG(IS_MAC)
  
-@@ -261,8 +263,10 @@
+@@ -260,8 +262,10 @@
  base::LazyInstance<ChromeContentGpuClient>::DestructorAtExit
      g_chrome_content_gpu_client = LAZY_INSTANCE_INITIALIZER;
  #endif  // !defined(BUILDING_CHROME_RENDERER)
@@ -38,7 +38,7 @@ index 0447c4084b0cbddf4d5b2c230a1a704437254701..99e2dccd35b04a364d009d1bc06c86c5
  
  // static
  base::span<const char* const>
-@@ -1915,7 +1919,13 @@ content::ContentGpuClient* ChromeMainDelegate::CreateContentGpuClient() {
+@@ -1948,7 +1952,13 @@ content::ContentGpuClient* ChromeMainDelegate::CreateContentGpuClient() {
  
  content::ContentRendererClient*
  ChromeMainDelegate::CreateContentRendererClient() {

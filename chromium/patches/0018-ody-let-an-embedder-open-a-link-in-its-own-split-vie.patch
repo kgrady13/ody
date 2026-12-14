@@ -4,14 +4,14 @@ Date: Sat, 21 Nov 2026 15:07:59 -0700
 Subject: [PATCH] ody: let an embedder open a link in its own split view
 
 ---
- .../render_view_context_menu.cc                     | 13 +++++++++++++
- 1 file changed, 13 insertions(+)
+ .../render_view_context_menu.cc                    | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
 
 diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
-index 05eb76937659ed32a3b226ecffe6e945b74450fe..0e2efbfe976b7dbec70cd481cf83ea14c752821d 100644
+index f7e140c9cc9660de93d802d71ea5c97e83c7f5ef..ac972ad6c46d524c9d5f04ce0ddcedbc1ce3253f 100644
 --- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 +++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
-@@ -3969,6 +3969,19 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
+@@ -4105,6 +4105,20 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
  
      case IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW:
  #if !BUILDFLAG(IS_ANDROID)
@@ -21,13 +21,14 @@ index 05eb76937659ed32a3b226ecffe6e945b74450fe..0e2efbfe976b7dbec70cd481cf83ea14
 +      if (g_embedder_model_editor) {
 +        OpenURLWithExtraHeaders(
 +            params_.link_url, params_.frame_url, params_.frame_origin,
-+            WindowOpenDisposition::NEW_SPLIT_VIEW, ui::PAGE_TRANSITION_LINK,
++            ui::mojom::WindowOpenDisposition::kNewSplitView,
++            ui::PAGE_TRANSITION_LINK,
 +            /*extra_headers=*/std::string(),
 +            /*started_from_context_menu=*/true,
 +            page_load_metrics::NavigationInitiatorHolder::AttacherCallback(
 +                chrome_navigation_initiator::kContextMenuOpenLink));
 +        break;
 +      }
-       OpenLinkInSplitView(split_tabs::SplitTabLayout::kSideBySide);
+       OpenLinkInSplitView();
  #endif  // !BUILDFLAG(IS_ANDROID)
        break;

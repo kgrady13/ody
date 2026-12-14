@@ -27,10 +27,10 @@ index e4c443001dba3beafeb64d88a492ea52bf39679c..437225ed1fd582781832e3f8be25b905
  #else
  #define EXTRA_CODECS
 diff --git a/sandbox/policy/mac/renderer.sb b/sandbox/policy/mac/renderer.sb
-index f67307c763e190e009540b2eaa330b0ee07fd6d6..9fb1f27728692fa8f5c837c7d9d7423438339aac 100644
+index 69c297cb80f7617a37b9d30bc498adb949258ab3..42598891216f3b1b2877fda4e6d7b29320f5a406 100644
 --- a/sandbox/policy/mac/renderer.sb
 +++ b/sandbox/policy/mac/renderer.sb
-@@ -102,3 +102,43 @@
+@@ -107,3 +107,43 @@
  (allow sysctl-read (sysctl-name "kern.tcsm_enable"))
  (allow sysctl-write (sysctl-name "kern.tcsm_enable"))
  (allow sysctl-read (sysctl-name "kern.tcsm_available"))

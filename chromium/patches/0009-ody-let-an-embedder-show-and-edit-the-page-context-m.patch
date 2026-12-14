@@ -13,10 +13,10 @@ RenderViewContextMenuMacCocoa::Show() no longer returns when the page's view has
  5 files changed, 49 insertions(+), 12 deletions(-)
 
 diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
-index cd1fc2e4db79b41e843f4f30a8a6814210dc5a88..05eb76937659ed32a3b226ecffe6e945b74450fe 100644
+index 70d13eabe64efbe5bf4d22e54c4f7c2b838feec7..f7e140c9cc9660de93d802d71ea5c97e83c7f5ef 100644
 --- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 +++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
-@@ -444,6 +444,9 @@ constexpr int IDC_SPELLCHECK_LANGUAGES_LAST =
+@@ -448,6 +448,9 @@ constexpr int IDC_SPELLCHECK_LANGUAGES_LAST =
  
  constexpr int kTabMenuIconSize = 16;
  
@@ -26,7 +26,7 @@ index cd1fc2e4db79b41e843f4f30a8a6814210dc5a88..05eb76937659ed32a3b226ecffe6e945
  base::OnceCallback<void(RenderViewContextMenu*)>* GetMenuShownCallback() {
    static base::NoDestructor<base::OnceCallback<void(RenderViewContextMenu*)>>
        callback;
-@@ -1619,6 +1622,19 @@ void RenderViewContextMenu::InitMenu() {
+@@ -1661,6 +1664,19 @@ void RenderViewContextMenu::InitMenu() {
        AppendReadAnythingItem();
      }
    }
@@ -46,7 +46,7 @@ index cd1fc2e4db79b41e843f4f30a8a6814210dc5a88..05eb76937659ed32a3b226ecffe6e945
  }
  
  Profile* RenderViewContextMenu::GetProfile() const {
-@@ -4451,6 +4467,12 @@ void RenderViewContextMenu::AddAccessibilityLabelsServiceItem(bool is_checked) {
+@@ -4598,6 +4614,12 @@ void RenderViewContextMenu::AddAccessibilityLabelsServiceItem(bool is_checked) {
    }
  }
  
@@ -60,7 +60,7 @@ index cd1fc2e4db79b41e843f4f30a8a6814210dc5a88..05eb76937659ed32a3b226ecffe6e945
  void RenderViewContextMenu::RegisterMenuShownCallbackForTesting(
      base::OnceCallback<void(RenderViewContextMenu*)> cb) {
 diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.h b/chrome/browser/renderer_context_menu/render_view_context_menu.h
-index 4734822d3777401dab1bc4ce4499ffb334bd41c2..b1c9b0f2328717acd9af6e31d937ff84849c3f0c 100644
+index c306d7d723e800e320eb4ba6f44ebaab8150fef0..21cb8007619384b917e4e47c72cffddea9f185c2 100644
 --- a/chrome/browser/renderer_context_menu/render_view_context_menu.h
 +++ b/chrome/browser/renderer_context_menu/render_view_context_menu.h
 @@ -165,6 +165,14 @@ class RenderViewContextMenu

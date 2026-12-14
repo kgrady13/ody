@@ -10,10 +10,10 @@ Adds BrowserWindow::SetFactoryForEmbedder(). Once a factory is set, BrowserWindo
  2 files changed, 27 insertions(+)
 
 diff --git a/chrome/browser/ui/browser_window.h b/chrome/browser/ui/browser_window.h
-index 3b0e66f8a95dc0518c74122eec1baab5717c3028..e2ebd9ec3b9bd283cd943b839bafc2d2f3e8db1c 100644
+index aa181bda23884d37c29ac02c41fda43f7056d74b..d624e8332b1f42416baf1cecfe9c7c909f83221b 100644
 --- a/chrome/browser/ui/browser_window.h
 +++ b/chrome/browser/ui/browser_window.h
-@@ -428,6 +428,17 @@ class BrowserWindow : public ui::BaseWindow {
+@@ -429,6 +429,17 @@ class BrowserWindow : public ui::BaseWindow {
                        bool user_gesture,
                        bool in_tab_dragging);
  

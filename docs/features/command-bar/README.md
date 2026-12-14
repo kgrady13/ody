@@ -242,7 +242,6 @@ colour is known.
 | UI | The pill, the scoped row, the bounce and the glow, with the theme generator that window themes use |
 | DevKit | The table lookup on `SearchEngine`, the quantizer (`DominantColor`), and a profile's history search and stored favicon on `BrowserContext` |
 | Core | Chromium's history text search and favicon service for a profile |
-| Chromium | Patch 0015, which lets `chrome://settings` activate an engine or make one the default without a `BrowserView` |
 
 Not done yet, as later slices: the pill's menu (remove, change, manage),
 Space as a trigger, and an empty scope's recent searches.

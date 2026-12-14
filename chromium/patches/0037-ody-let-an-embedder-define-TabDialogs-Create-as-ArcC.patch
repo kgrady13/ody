@@ -10,7 +10,7 @@ Subject: [PATCH] ody: let an embedder define TabDialogs::Create, as ArcCore
  2 files changed, 3 insertions(+), 8 deletions(-)
 
 diff --git a/chrome/browser/ui/tab_dialogs.h b/chrome/browser/ui/tab_dialogs.h
-index ec765e86cec7de8e6c2826d2fc47fea1185a1a5b..3ead398d3589d60dcbe1a9ad00cfb30b36f0046b 100644
+index 60d8b0e70c125b2eb3197f4a3c5f96e57b55cd77..74e5afa702ad650605ce0510969afd129e422275 100644
 --- a/chrome/browser/ui/tab_dialogs.h
 +++ b/chrome/browser/ui/tab_dialogs.h
 @@ -35,7 +35,9 @@ class TabDialogs {
@@ -25,17 +25,17 @@ index ec765e86cec7de8e6c2826d2fc47fea1185a1a5b..3ead398d3589d60dcbe1a9ad00cfb30b
                                              content::WebContents* contents);
  
 diff --git a/chrome/browser/ui/views/tab_dialogs_views.cc b/chrome/browser/ui/views/tab_dialogs_views.cc
-index d85a7322ba38018bdbe0bda248d06c9de550ea3b..d945980bcc6c654239d78a0d1ba7d5ffe71aa48a 100644
+index f6acba8642e8040f1a9881d25c4db32c93f25cc6..ace8064b538fa031b290b682609deb80d2ef8247 100644
 --- a/chrome/browser/ui/views/tab_dialogs_views.cc
 +++ b/chrome/browser/ui/views/tab_dialogs_views.cc
-@@ -19,13 +19,6 @@
+@@ -18,13 +18,6 @@
  #include "chrome/browser/ui/views/web_apps/force_installed_preinstalled_deprecated_app_dialog_view.h"
  #endif
  
 -// static
 -std::unique_ptr<TabDialogs> TabDialogs::Create(tabs::TabInterface& tab,
 -                                               content::WebContents* contents) {
--  DCHECK(contents);
+-  CHECK(contents, base::NotFatalUntil::M162);
 -  return std::make_unique<TabDialogsViews>(tab, contents);
 -}
 -

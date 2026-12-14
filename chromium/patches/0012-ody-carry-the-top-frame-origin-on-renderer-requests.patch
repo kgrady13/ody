@@ -10,7 +10,7 @@ Subject: [PATCH] ody: carry the top frame origin on renderer requests
  3 files changed, 14 insertions(+), 1 deletion(-)
 
 diff --git a/services/network/prefetch_matches.cc b/services/network/prefetch_matches.cc
-index c9db5831e75d8d26458bc35e7da7215d860cfdcc..4966a7d63ef0ae0741bbb76e53903837f4495917 100644
+index 9e493e44ef38589f1a468d2c7988b0df939f4f69..cae11b2cf6b02af970f411bb027727660424a734 100644
 --- a/services/network/prefetch_matches.cc
 +++ b/services/network/prefetch_matches.cc
 @@ -116,7 +116,8 @@ namespace {
@@ -34,10 +34,10 @@ index c9db5831e75d8d26458bc35e7da7215d860cfdcc..4966a7d63ef0ae0741bbb76e53903837
  
  // These headers are completely ignored for the purposes of matching when they
 diff --git a/services/network/public/cpp/resource_request.h b/services/network/public/cpp/resource_request.h
-index 684b6e2f5bcfb3b0926bc897057ae2dc59b69e1f..b01895f69f368fa13ca08ecd86b69ddfc9e796a9 100644
+index 045121cc67fceb72cae493fff74197437a246896..e4d9146c5b62361b6d38de35a40d4c370fc7aef3 100644
 --- a/services/network/public/cpp/resource_request.h
 +++ b/services/network/public/cpp/resource_request.h
-@@ -300,6 +300,10 @@ struct COMPONENT_EXPORT(NETWORK_CPP_BASE) ResourceRequest {
+@@ -296,6 +296,10 @@ struct COMPONENT_EXPORT(NETWORK_CPP_BASE) ResourceRequest {
  
    std::optional<network::FetchRetryOptions> fetch_retry_options;
    // LINT.ThenChange(//services/network/prefetch_matches.cc)

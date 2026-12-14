@@ -8,10 +8,10 @@ Subject: [PATCH] fix: commit imported history before reporting success
  1 file changed, 6 insertions(+)
 
 diff --git a/components/history/core/browser/history_backend.cc b/components/history/core/browser/history_backend.cc
-index 3e80dd0c38cc5ff97224d091266607b0c7ea9a0c..b17ac6bfa7920c214c6c5c5c7f89afec78777e57 100644
+index 95349790f9018cc886cb588eeaca7214e8a42a08..932cc6088f1634db8529183618fe84293d8a693a 100644
 --- a/components/history/core/browser/history_backend.cc
 +++ b/components/history/core/browser/history_backend.cc
-@@ -1615,6 +1615,12 @@ void HistoryBackend::AddPagesWithDetails(const URLRows& urls,
+@@ -1585,6 +1585,12 @@ void HistoryBackend::AddPagesWithDetails(const URLRows& urls,
    // TODO(brettw) bug 1140015: Add an "add page" notification so the history
    // views can keep in sync.
    NotifyURLsModified(changed_urls, /*is_from_expiration=*/false);
