@@ -12,6 +12,8 @@ struct UpdateAvailableBanner: View {
 
     var body: some View {
         let ink = theme.isDark ? Color.white : .black
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let pillOpacity = (theme.isDark ? 0.1 : 0.03) * (isHovered ? 2 : 1)
         let height: CGFloat = !isExpanded ? 24 : state.autoUpdateFeatureEnabled ? 88 : 65
         // As seen in Arc: the rows come with the card, so the button's colours start their turn at each opening, and
         // they keep their places about the card's middle while its top carries the title up.
@@ -44,14 +46,20 @@ struct UpdateAvailableBanner: View {
             Text(state.title)
                 .font(.system(size: 12, weight: .medium))
                 .lineLimit(1)
-                .foregroundStyle(isExpanded ? ink.opacity(0.85) : theme.foreground)
+                .foregroundStyle(ink)
                 .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity)
                 .frame(height: 24)
                 .transaction { $0.animation = nil }
+                .background {
+                    shape.fill(ink.opacity(pillOpacity))
+                        .stroke(.black.opacity(0.08), lineWidth: 1)
+                        .opacity(isExpanded ? 0 : 1)
+                }
         }
+        .clipShape(shape)
         .background { BannerBackgroundContainer(isExpanded: isExpanded) }
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .contentShape(shape)
         .preference(key: SidebarBannerHeight.self, value: height)
         .onHover { hovering in
             isHovered = hovering
@@ -88,22 +96,21 @@ private struct AnimatedHeight: ViewModifier, Animatable {
     func body(content: Content) -> some View { content.frame(height: height) }
 }
 
-/// Arc's `BannerBackgroundContainer`. The card's fill and shadow are as its code reads; the pill's fill and hairline
-/// are measured on a light theme and mirrored for a dark one.
 private struct BannerBackgroundContainer: View {
     let isExpanded: Bool
     @Environment(\.theme) private var theme
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        let ink = theme.isDark ? Color.white : .black
-        ZStack {
-            shape.fill(ink.opacity(0.03))
-            shape.strokeBorder(ink.opacity(0.08), lineWidth: 0.5)
-            shape.fill((theme.isDark ? Color.black : .white).opacity(0.9))
-                .shadow(color: .black.opacity(theme.isDark ? 0.15 : 0.05), radius: 2, y: 2)
-                .opacity(isExpanded ? 1 : 0)
-        }
+        shape.fill((theme.isDark ? Color.black : .white).opacity(0.9))
+            .shadow(color: .black.opacity(theme.isDark ? 0.15 : 0.05), radius: 2, y: 2)
+            .opacity(isExpanded ? 1 : 0)
+            .overlay {
+                if theme.isDark {
+                    shape.stroke(.white.opacity(isExpanded ? 0.1 : 0.2), lineWidth: 1)
+                        .padding(isExpanded ? -0.5 : 0)
+                }
+            }
     }
 }
 
