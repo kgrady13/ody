@@ -11,6 +11,7 @@ extension SoftwareUpdaterClient {
         return SoftwareUpdaterClient(
             isDisabled: { false }, delegate: { actions },
             setupScheduledUpdateCheck: { manager.setupScheduledUpdateCheck() },
+            checkForUpdates: { manager.checkForUpdates() },
             installAndQuit: { manager.installAndQuit() },
             applicationWasAskedToQuit: { manager.applicationWasAskedToQuit() })
     }
@@ -28,6 +29,7 @@ private final class SoftwareUpdateManager: NSObject, SPUUpdaterDelegate {
     /// app quits.
     private var installAndQuitHandler: (() -> Void)?
     private var quitFallback: Timer?
+    private var canCheckForUpdates: NSKeyValueObservation?
 
     init(continuation: AsyncStream<SoftwareUpdaterClient.DelegateAction>.Continuation) {
         self.continuation = continuation
@@ -37,7 +39,13 @@ private final class SoftwareUpdateManager: NSObject, SPUUpdaterDelegate {
 
     func setupScheduledUpdateCheck() {
         do { try updater.start() } catch { NSLog("Ody: the updater did not start: \(error)") }
+        canCheckForUpdates = updater.observe(\.canCheckForUpdates, options: [.initial, .new]) {
+            [continuation] _, change in
+            continuation.yield(.canCheckForUpdates(change.newValue ?? false))
+        }
     }
+
+    func checkForUpdates() { updater.checkForUpdates() }
 
     func installAndQuit() -> Bool {
         guard let installAndQuitHandler else { return false }
@@ -49,11 +57,7 @@ private final class SoftwareUpdateManager: NSObject, SPUUpdaterDelegate {
     /// button always has something to install.
     func didDownloadUpdate(_ item: SUAppcastItem, installAndQuit: @escaping () -> Void) {
         installAndQuitHandler = installAndQuit
-        continuation.yield(
-            .didDownloadUpdate(
-                AppUpdate(
-                    title: item.title ?? "", bundleVersion: item.versionString,
-                    displayVersionString: item.displayVersionString)))
+        continuation.yield(.didDownloadUpdate(AppUpdate(item)))
     }
 
     /// Sparkle's helper now asks the app to quit, and in about one press in ten on Chromium it never did. Ody's
@@ -91,47 +95,180 @@ private final class SoftwareUpdateManager: NSObject, SPUUpdaterDelegate {
     }
 }
 
-/// Arc's `CustomUserDriver` draws Arc's own update windows. Ody has none yet, so this one answers every request
-/// without showing anything; an update Sparkle can stage in the background never asks it.
+extension AppUpdate {
+    fileprivate init(_ item: SUAppcastItem) {
+        self.init(
+            title: item.title ?? "", bundleVersion: item.versionString,
+            displayVersionString: item.displayVersionString)
+    }
+}
+
+/// Arc's `CustomUserDriver`, with Arc's windows and words for a check the user asked for. An update Sparkle stages in
+/// the background never asks it.
 @MainActor
 private final class CustomUserDriver: NSObject, SPUUserDriver {
     weak var manager: SoftwareUpdateManager?
+    private var checkingStatusController: UpdaterStatusController?
+    private var newVersionController: UpdaterWindowController?
+    private var downloadingStatusController: UpdaterStatusController?
+    private var expectedContentLength: UInt64 = 0
+    private var receivedContentLength: UInt64 = 0
 
     func show(_ request: SPUUpdatePermissionRequest, reply: @escaping (SUUpdatePermissionResponse) -> Void) {
         reply(SUUpdatePermissionResponse(automaticUpdateChecks: true, sendSystemProfile: false))
     }
-    func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {}
-    /// A downloaded update comes here when the bundle is not the user's to replace, in `/Applications` on an
-    /// account that is no administrator's: Sparkle stages nothing until an answer lets it ask for a password.
-    /// Ody's own: the banner offers this update too, and its button is that answer, good once.
+
+    func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {
+        checkingStatusController = statusController("Checking for updates...", onClose: cancellation)
+    }
+
+    func showUpdateInFocus() {
+        for controller in [checkingStatusController, newVersionController, downloadingStatusController] {
+            controller?.window?.makeKeyAndOrderFront(nil)
+        }
+    }
+
     func showUpdateFound(
         with appcastItem: SUAppcastItem, state: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void
     ) {
-        guard state.stage == .downloaded, let manager else { return reply(.dismiss) }
-        var reply = Optional(reply)
-        manager.didDownloadUpdate(appcastItem) {
-            reply?(.install)
-            reply = nil
+        closeCheckingStatus()
+        guard state.userInitiated else {
+            // A downloaded update comes here when the bundle is not the user's to replace, in `/Applications` on an
+            // account that is no administrator's: Sparkle stages nothing until an answer lets it ask for a
+            // password. Ody's own: the banner offers this update too, and its button is that answer, good once.
+            guard state.stage == .downloaded, let manager else { return reply(.dismiss) }
+            var reply = Optional(reply)
+            return manager.didDownloadUpdate(appcastItem) {
+                reply?(.install)
+                reply = nil
+            }
+        }
+        let primaryButtonTitle = state.stage == .notDownloaded ? "Download" : "Install and Relaunch"
+        newVersionController = UpdaterWindowController(
+            displayStyle: .hasUpdate(AppUpdate(appcastItem), primaryButtonTitle: primaryButtonTitle)
+        ) { [weak self] accepted in
+            guard let self else { return }
+            newVersionController = nil
+            // The update's later steps show in a window of their own, which the banner's update has none of.
+            if accepted { downloadingStatusController = statusController("", onClose: nil, shown: false) }
+            reply(accepted ? .install : .dismiss)
+            if accepted, state.stage == .installing { manager?.willInstallAndRelaunch() }
         }
     }
+
     func showUpdateReleaseNotes(with downloadData: SPUDownloadData) {}
     func showUpdateReleaseNotesFailedToDownloadWithError(_ error: any Error) {}
-    func showUpdateNotFoundWithError(_ error: any Error, acknowledgement: @escaping () -> Void) { acknowledgement() }
-    func showUpdaterError(_ error: any Error, acknowledgement: @escaping () -> Void) { acknowledgement() }
-    func showDownloadInitiated(cancellation: @escaping () -> Void) {}
-    func showDownloadDidReceiveExpectedContentLength(_ expectedContentLength: UInt64) {}
-    func showDownloadDidReceiveData(ofLength length: UInt64) {}
-    func showDownloadDidStartExtractingUpdate() {}
-    func showExtractionReceivedProgress(_ progress: Double) {}
-    func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
-        reply(.install)
-        manager?.willInstallAndRelaunch()
+
+    func showUpdateNotFoundWithError(_ error: any Error, acknowledgement: @escaping () -> Void) {
+        closeCheckingStatus()
+        newVersionController = UpdaterWindowController(displayStyle: .upToDate) { [weak self] _ in
+            self?.newVersionController = nil
+            acknowledgement()
+        }
     }
+
+    func showUpdaterError(_ error: any Error, acknowledgement: @escaping () -> Void) {
+        closeCheckingStatus()
+        let alert = NSAlert()
+        alert.messageText = "Update error!"
+        alert.informativeText = error.localizedDescription
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Download manually")
+        if alert.runModal() == .alertSecondButtonReturn, let url = URL(string: "https://odybrowser.com") {
+            NSWorkspace.shared.open(url)
+        }
+        acknowledgement()
+    }
+
+    func showDownloadInitiated(cancellation: @escaping () -> Void) {
+        expectedContentLength = 0
+        receivedContentLength = 0
+        downloadingStatusController?.onClose = cancellation
+        downloadingStatusController?.present()
+    }
+
+    func showDownloadDidReceiveExpectedContentLength(_ expectedContentLength: UInt64) {
+        self.expectedContentLength = expectedContentLength
+    }
+
+    func showDownloadDidReceiveData(ofLength length: UInt64) {
+        receivedContentLength += length
+        let total = max(expectedContentLength, receivedContentLength)
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        formatter.zeroPadsFractionDigits = true
+        downloadingStatusController?.progress = (Double(receivedContentLength), Double(total))
+        downloadingStatusController?.statusTextFieldText =
+            "\(formatter.string(fromByteCount: Int64(receivedContentLength))) of "
+            + formatter.string(fromByteCount: Int64(total))
+    }
+
+    func showDownloadDidStartExtractingUpdate() {
+        downloadingStatusController?.buttonEnabled = false
+        downloadingStatusController?.statusTextFieldText = "Preparing…"
+        downloadingStatusController?.progress = nil
+        downloadingStatusController?.present()
+    }
+
+    func showExtractionReceivedProgress(_ progress: Double) {
+        downloadingStatusController?.progress = (progress, 1)
+    }
+
+    func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        let install = { [weak self] in
+            reply(.install)
+            self?.manager?.willInstallAndRelaunch()
+        }
+        guard let controller = downloadingStatusController else { return install() }
+        controller.statusTextFieldText = "Ready to Install"
+        controller.progress = (1, 1)
+        controller.buttonEnabled = true
+        controller.onClose = { reply(.dismiss) }
+        controller.setButton("Install and Relaunch") { [weak controller] in
+            controller?.onClose = nil
+            install()
+        }
+        controller.present()
+        NSApp.requestUserAttention(.informationalRequest)
+    }
+
     func showInstallingUpdate(
         withApplicationTerminated applicationTerminated: Bool, retryTerminatingApplication: @escaping () -> Void
-    ) {}
+    ) {
+        downloadingStatusController?.statusTextFieldText = "Installing update... "
+        downloadingStatusController?.progress = nil
+        downloadingStatusController?.buttonEnabled = false
+        downloadingStatusController?.present()
+    }
+
     func showUpdateInstalledAndRelaunched(_ relaunched: Bool, acknowledgement: @escaping () -> Void) {
         acknowledgement()
     }
-    func dismissUpdateInstallation() {}
+
+    func dismissUpdateInstallation() {
+        closeCheckingStatus()
+        downloadingStatusController?.onClose = nil
+        downloadingStatusController?.close()
+        downloadingStatusController = nil
+        newVersionController?.dismiss()
+        newVersionController = nil
+    }
+
+    /// The check's window gives way to what the check found, without cancelling it.
+    private func closeCheckingStatus() {
+        checkingStatusController?.onClose = nil
+        checkingStatusController?.close()
+        checkingStatusController = nil
+    }
+
+    /// As in Arc's status window, the button closes it until a step gives it another job.
+    private func statusController(_ text: String, onClose: (() -> Void)?, shown: Bool = true)
+        -> UpdaterStatusController
+    {
+        let controller = UpdaterStatusController(statusTextFieldText: text)
+        controller.setButton("Cancel") { [weak controller] in controller?.close() }
+        controller.onClose = onClose
+        if shown { controller.present() }
+        return controller
+    }
 }
