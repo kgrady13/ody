@@ -23,7 +23,10 @@ final class SoftwareUpdate {
     func setUp() {
         guard !client.isDisabled() else { return }
         Task {
-            for await case .didDownloadUpdate(let update) in client.delegate() { availableUpdate = update }
+            for await case .didDownloadUpdate(let update) in client.delegate() {
+                availableUpdate = update
+                willSimulateRestart = false
+            }
         }
         client.setupScheduledUpdateCheck()
     }
