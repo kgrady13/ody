@@ -477,8 +477,12 @@ build, and its restart then only relaunches the app. [Update banner](https://git
 A packaged build with an update key runs Sparkle 2 as Arc does: it checks its
 feed at launch and every eight hours, downloads a newer build without asking and
 shows the banner once the update is staged. Restart and Update installs it and
-relaunches, and quitting installs it too. Checked with two test-signed builds
-and a local feed, on the stub and on the live engine; no feed is published yet.
+relaunches, and quitting installs it too. Where the bundle is not the user's to
+replace, in `/Applications` on an account that is no administrator's, the banner
+shows once the update is downloaded and Restart and Update asks for an
+administrator's password first, Ody's own flow; the install after the password
+is unchecked. Checked with two test-signed builds and a local feed, on the stub
+and on the live engine; no feed is published yet.
 The Automatic Updates box changes nothing yet. [Updater](https://github.com/odybrowser/ody/pull/268)
 
 Sources: native Arc General/Advanced settings, [updates][arc-updates],

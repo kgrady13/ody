@@ -100,9 +100,17 @@ Sparkle installs an update when the running build's key verifies the archive,
 so ad-hoc signed builds update each other. To try it, package two builds with
 `ODY_UPDATE_FEED_URL` set to a local server's address, change the archive's
 address in the newer build's `updates.xml` to that server and serve both files.
-The relaunched build opens your own profile and keychain item, so try it in a
-copy with another bundle identifier and an `ODY_DATA_DIRECTORY` under
-`LSEnvironment`, signed again.
+
+The build an update relaunches opens your own profile unless its own
+`Info.plist` says otherwise; nothing carries over from the copy it replaced. So
+give both builds another bundle identifier and an `ODY_DATA_DIRECTORY` under
+`LSEnvironment`: the older one in a copy, signed again, and the newer one
+inside its archive. Unpack the archive, change and sign the bundle, pack it
+with `ditto -c -k --sequesterRsrc --keepParent`, and put what `sign_update`
+prints for the new archive into `updates.xml`. The newer build still asks for
+your own `Ody Safe Storage` keychain item, whatever its identifier: answer
+Deny. A `scripts/run.sh --stub` bundle with a higher build number, served as
+the newer build, has no engine and asks nothing.
 
 ## Upgrading from Oa
 
