@@ -38,11 +38,11 @@ with DSStore.open(str(volume / ".DS_Store"), "w+") as store:
         "scrollPositionX": 0.0,
         "scrollPositionY": 0.0,
         "arrangeBy": "none",
-        "iconSize": 144.0,
+        "iconSize": 126.0,
         "textSize": 16.0,
         "labelOnBottom": True,
         "showIconPreview": False,
         "showItemInfo": False,
     }
-    store["Ody.app"]["Iloc"] = (190, 170)
-    store["Applications"]["Iloc"] = (610, 170)
+    store["Ody.app"]["Iloc"] = (186, 165)
+    store["Applications"]["Iloc"] = (614, 165)
