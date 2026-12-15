@@ -24,31 +24,47 @@ private final class SoftwareUpdateManager: NSObject, SPUUpdaterDelegate {
     private let customUserDriver = CustomUserDriver()
     private lazy var updater = SPUUpdater(
         hostBundle: .main, applicationBundle: .main, userDriver: customUserDriver, delegate: self)
-    /// Sparkle's block that installs the staged update at once and relaunches. Without it the update installs when
-    /// the app quits.
+    /// Installs the update behind the banner at once and relaunches. Without it a staged update installs when the
+    /// app quits.
     private var installAndQuitHandler: (() -> Void)?
     private var quitFallback: Timer?
 
     init(continuation: AsyncStream<SoftwareUpdaterClient.DelegateAction>.Continuation) {
         self.continuation = continuation
+        super.init()
+        customUserDriver.manager = self
     }
 
     func setupScheduledUpdateCheck() {
         do { try updater.start() } catch { NSLog("Ody: the updater did not start: \(error)") }
     }
 
-    /// Sparkle's helper then asks the app to quit, and in about one press in ten on Chromium it never did. Ody's
-    /// own: an app that nothing has asked a second later asks itself, the way the helper would have.
-    /// The timer keeps the ask out of the main queue, where a quit that waits on a page could not go on, and runs
-    /// in every mode so that a quit already waiting turns it away.
     func installAndQuit() -> Bool {
         guard let installAndQuitHandler else { return false }
         installAndQuitHandler()
+        return true
+    }
+
+    /// Ody's own timing for Arc's `didDownloadUpdate`: sent once the update can be installed, so the banner's
+    /// button always has something to install.
+    func didDownloadUpdate(_ item: SUAppcastItem, installAndQuit: @escaping () -> Void) {
+        installAndQuitHandler = installAndQuit
+        continuation.yield(
+            .didDownloadUpdate(
+                AppUpdate(
+                    title: item.title ?? "", bundleVersion: item.versionString,
+                    displayVersionString: item.displayVersionString)))
+    }
+
+    /// Sparkle's helper now asks the app to quit, and in about one press in ten on Chromium it never did. Ody's
+    /// own: an app that nothing has asked a second later asks itself, the way the helper would have.
+    /// The timer keeps the ask out of the main queue, where a quit that waits on a page could not go on, and runs
+    /// in every mode so that a quit already waiting turns it away.
+    func willInstallAndRelaunch() {
         quitFallback?.invalidate()
         let timer = Timer(timeInterval: 1, repeats: false) { _ in NSRunningApplication.current.terminate() }
         RunLoop.main.add(timer, forMode: .common)
         quitFallback = timer
-        return true
     }
 
     func applicationWasAskedToQuit() {
@@ -56,18 +72,14 @@ private final class SoftwareUpdateManager: NSObject, SPUUpdaterDelegate {
         quitFallback = nil
     }
 
-    /// Ody's own timing for Arc's `didDownloadUpdate`: sent once the update is staged, so the banner's button
-    /// always has something to install.
     func updater(
         _ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
         immediateInstallationBlock immediateInstallHandler: @escaping () -> Void
     ) -> Bool {
-        installAndQuitHandler = immediateInstallHandler
-        continuation.yield(
-            .didDownloadUpdate(
-                AppUpdate(
-                    title: item.title ?? "", bundleVersion: item.versionString,
-                    displayVersionString: item.displayVersionString)))
+        didDownloadUpdate(item) { [weak self] in
+            immediateInstallHandler()
+            self?.willInstallAndRelaunch()
+        }
         return true
     }
 
@@ -80,16 +92,28 @@ private final class SoftwareUpdateManager: NSObject, SPUUpdaterDelegate {
 }
 
 /// Arc's `CustomUserDriver` draws Arc's own update windows. Ody has none yet, so this one answers every request
-/// without showing anything; the background download the banner follows never asks it.
+/// without showing anything; an update Sparkle can stage in the background never asks it.
 @MainActor
 private final class CustomUserDriver: NSObject, SPUUserDriver {
+    weak var manager: SoftwareUpdateManager?
+
     func show(_ request: SPUUpdatePermissionRequest, reply: @escaping (SUUpdatePermissionResponse) -> Void) {
         reply(SUUpdatePermissionResponse(automaticUpdateChecks: true, sendSystemProfile: false))
     }
     func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {}
+    /// A downloaded update comes here when the bundle is not the user's to replace, in `/Applications` on an
+    /// account that is no administrator's: Sparkle stages nothing until an answer lets it ask for a password.
+    /// Ody's own: the banner offers this update too, and its button is that answer, good once.
     func showUpdateFound(
         with appcastItem: SUAppcastItem, state: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void
-    ) { reply(.dismiss) }
+    ) {
+        guard state.stage == .downloaded, let manager else { return reply(.dismiss) }
+        var reply = Optional(reply)
+        manager.didDownloadUpdate(appcastItem) {
+            reply?(.install)
+            reply = nil
+        }
+    }
     func showUpdateReleaseNotes(with downloadData: SPUDownloadData) {}
     func showUpdateReleaseNotesFailedToDownloadWithError(_ error: any Error) {}
     func showUpdateNotFoundWithError(_ error: any Error, acknowledgement: @escaping () -> Void) { acknowledgement() }
@@ -99,7 +123,10 @@ private final class CustomUserDriver: NSObject, SPUUserDriver {
     func showDownloadDidReceiveData(ofLength length: UInt64) {}
     func showDownloadDidStartExtractingUpdate() {}
     func showExtractionReceivedProgress(_ progress: Double) {}
-    func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) { reply(.dismiss) }
+    func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        reply(.install)
+        manager?.willInstallAndRelaunch()
+    }
     func showInstallingUpdate(
         withApplicationTerminated applicationTerminated: Bool, retryTerminatingApplication: @escaping () -> Void
     ) {}
