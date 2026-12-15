@@ -94,6 +94,12 @@ if [[ -n "$public_key" ]]; then
   signature="$("$repo_root/.build/swift/artifacts/sparkle/Sparkle/bin/sign_update" \
     ${ODY_UPDATE_KEY_FILE:+--ed-key-file "$ODY_UPDATE_KEY_FILE"} "$archive")" ||
     die "the update was not signed; without the private key, set ODY_UPDATE_PUBLIC_KEY= to package without the updater"
+  # sign_update signs with the key it finds and never compares it with the one the build verifies updates by.
+  swift "$repo_root/scripts/lib/update_signature.swift" "$public_key" \
+    "$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' <<< "$signature")" "$archive" || {
+    rm -f "$archive"
+    die "the update's signature does not verify with ODY_UPDATE_PUBLIC_KEY; it was signed with another key"
+  }
   cat > "$feed" <<FEED
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">

@@ -100,6 +100,7 @@ this one: `.build/dist/Ody-0.2.0-<build>.zip` and its feed,
 `.build/dist/updates.xml`, which expects the archive on the GitHub release
 `v0.2.0`. The archive is signed with the private key from the login keychain,
 which asks before it is used, or from the file named by `ODY_UPDATE_KEY_FILE`.
+The script stops when the public key does not verify that signature.
 A build is newer when its build number is higher: the commit count, or the
 script's second argument.
 
