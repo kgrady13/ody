@@ -12,6 +12,7 @@ struct AppUpdate: Equatable {
 struct SoftwareUpdaterClient: Sendable {
     enum DelegateAction: Sendable {
         case didDownloadUpdate(AppUpdate)
+        case didAbort
     }
 
     var isDisabled: @Sendable () -> Bool

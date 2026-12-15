@@ -70,6 +70,13 @@ private final class SoftwareUpdateManager: NSObject, SPUUpdaterDelegate {
                     displayVersionString: item.displayVersionString)))
         return true
     }
+
+    /// The update behind the banner is gone, its installer with it, and Sparkle's block would install nothing.
+    /// The next check brings it back.
+    func updater(_ updater: SPUUpdater, didAbortWithError error: any Error) {
+        installAndQuitHandler = nil
+        continuation.yield(.didAbort)
+    }
 }
 
 /// Arc's `CustomUserDriver` draws Arc's own update windows. Ody has none yet, so this one answers every request
