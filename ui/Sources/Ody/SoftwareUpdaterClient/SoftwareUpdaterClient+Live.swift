@@ -204,6 +204,8 @@ private final class CustomUserDriver: NSObject, SPUUserDriver {
     }
 
     func showDownloadDidStartExtractingUpdate() {
+        // As Arc: the download's cancellation ends with the download, as Sparkle asks.
+        downloadingStatusController?.onClose = nil
         downloadingStatusController?.buttonEnabled = false
         downloadingStatusController?.statusTextFieldText = "Preparing…"
         downloadingStatusController?.progress = nil
@@ -235,6 +237,7 @@ private final class CustomUserDriver: NSObject, SPUUserDriver {
     func showInstallingUpdate(
         withApplicationTerminated applicationTerminated: Bool, retryTerminatingApplication: @escaping () -> Void
     ) {
+        downloadingStatusController?.onClose = nil
         downloadingStatusController?.statusTextFieldText = "Installing update... "
         downloadingStatusController?.progress = nil
         downloadingStatusController?.buttonEnabled = false

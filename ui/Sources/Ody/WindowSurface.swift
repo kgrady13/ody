@@ -232,7 +232,8 @@ private struct ThemeColors: NSViewRepresentable, Equatable {
             for column in 0..<width {
                 let along = (Double(column) + 0.5) / Double(width)
                 let below = ThemeColor.linear(oklab: ends.0 + (ends.1 - ends.0) * min(along * 4 / 3, 1))
-                let layer = ThemeColor(linear: (above * cover + below * rest) / (cover + rest))
+                // A basic colour that is clear covers nothing.
+                let layer = ThemeColor(linear: (above * cover + below * rest) / max(cover + rest, .ulpOfOne))
                     .opacity(cover + rest).over(underlay)
                 // A layer's contents lose what lies outside their colour space, so the bitmap is in Display P3,
                 // which Arc's theme colours are picked in.
