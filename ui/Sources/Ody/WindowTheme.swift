@@ -206,6 +206,24 @@ extension WindowTheme {
     }()
 }
 
+extension WindowTheme.AppearanceBased<WindowTheme.Background> {
+    /// What Arc's window background shows until it is given a theme, with the values its binary builds it from: a
+    /// basic colour, light or dark, over the material.
+    static let unthemed: Self = {
+        func background(_ color: NSColor, _ appearance: WindowTheme.Appearance) -> WindowTheme.Background {
+            WindowTheme.Background(
+                style: .color(
+                    .basicColor(
+                        WindowTheme.BasicColor(
+                            color: ThemeColor(color), translucencyStyle: appearance == .dark ? .dark : .light))),
+                contentOverBackgroundAppearance: appearance, isVibrant: false)
+        }
+        return .appearanceBased(
+            light: background(NSColor(displayP3Red: 0.99, green: 0.99, blue: 1, alpha: 0.65), .light),
+            dark: background(NSColor(displayP3Red: 0.08, green: 0.11, blue: 0.19, alpha: 0.5), .dark))
+    }()
+}
+
 extension WindowTheme {
     /// Arc's `WindowTheme.incognito`, with the values its binary builds it from: a basic colour, dark in either
     /// appearance, and the palettes of the default theme. Arc leaves its translucency style and content appearance

@@ -122,9 +122,10 @@ extension WindowTheme.Background {
         }
     }
 
-    /// Ody's own for a basic colour, which has no intensity: opaque.
+    /// A basic colour has no intensity and covers by its own alpha, as Arc's background without a theme shows.
     fileprivate var alpha: Double {
-        modifiers.map { 0.2 + 0.55 * $0.intensityFactor } ?? 1
+        if case .color(.basicColor(let basic)) = style { return basic.color.alpha }
+        return modifiers.map { 0.2 + 0.55 * $0.intensityFactor } ?? 1
     }
 }
 
