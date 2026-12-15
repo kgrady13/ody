@@ -5,23 +5,28 @@ set -euo pipefail
 # shellcheck source=lib/chromium.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/chromium.sh"
 check_only=false
+official=false
 
-case "${1:-}" in
-  -h|--help)
-    cat <<'HELP'
-Usage: scripts/build.sh [--check]
+for arg in "$@"; do
+  case "$arg" in
+    -h|--help)
+      cat <<'HELP'
+Usage: scripts/build.sh [--check] [--official]
 
 Download Chromium and its tools on the first run, link core/ as src/ody, apply chromium/patches,
 then build incrementally. --check checks prerequisites without downloading, building or changing files.
 The checkout and build output are stored in .local/chromium inside this repository.
+
+--official builds the engine that scripts/package.sh packages, from chromium/args.official.gn into out/Official
+beside the development build. Its first build takes about as long as the development build's did.
 HELP
-    exit 0
-    ;;
-  --check) check_only=true ;;
-  '') ;;
-  *) die "unknown argument: $1; use --help" ;;
-esac
-[[ $# -le 1 ]] || die "too many arguments; use --help"
+      exit 0
+      ;;
+    --check) check_only=true ;;
+    --official) official=true ;;
+    *) die "unknown argument: $arg; use --help" ;;
+  esac
+done
 
 [[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 ]] ||
   die "this setup currently supports Apple silicon Macs"
@@ -108,13 +113,30 @@ git -C src merge-base --is-ancestor "$saved_commit" HEAD ||
 link_core
 apply_patches
 cd "$chromium_src"
-mkdir -p out/Release
-if ! cmp -s "$repo_root/chromium/args.gn" out/Release/args.gn || [[ ! -f out/Release/build.ninja ]]; then
-  cp "$repo_root/chromium/args.gn" out/Release/args.gn
+out=out/Release
+args="$repo_root/chromium/args.gn"
+if "$official"; then
+  out=out/Official
+  args="$repo_root/chromium/args.official.gn"
+  # What gclient's checkout_pgo_profiles hooks run. This checkout is made without them, and gn gen fails without
+  # Chrome's profile.
+  log "Fetching Chrome's optimisation profiles"
+  python3 tools/update_pgo_profiles.py --target=mac-arm update \
+    --gs-url-base=chromium-optimization-profiles/pgo_profiles
+  python3 v8/tools/builtins-pgo/download_profiles.py download --depot-tools third_party/depot_tools \
+    --check-v8-revision --quiet
+fi
+mkdir -p "$out"
+if ! cmp -s "$args" "$out/args.gn" || [[ ! -f "$out/build.ninja" ]]; then
+  cp "$args" "$out/args.gn"
   log 'Generating build files'
-  gn gen out/Release
+  gn gen "$out"
 fi
 log 'Building Chromium at low CPU priority; later builds reuse this checkout and build output'
-nice -n 19 caffeinate -i autoninja -C out/Release chrome
-[[ -x out/Release/Chromium.app/Contents/MacOS/Chromium ]] || die "the build did not produce Chromium.app"
-log "Build complete. Launch with: $repo_root/scripts/run.sh"
+nice -n 19 caffeinate -i autoninja -C "$out" chrome
+[[ -x "$out/Chromium.app/Contents/MacOS/Chromium" ]] || die "the build did not produce Chromium.app"
+if "$official"; then
+  log "Build complete. Package with: $repo_root/scripts/package.sh <version>"
+else
+  log "Build complete. Launch with: $repo_root/scripts/run.sh"
+fi

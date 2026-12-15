@@ -1,0 +1,11 @@
+# The build that is packaged for other people, as ArcCore is built: optimised with Chrome's profile, stripped, and a
+# CHECK that Chromium has not yet made fatal reports instead of crashing. scripts/build.sh --official builds it.
+is_official_build = true
+target_cpu = "arm64"
+
+# Ody's own: the binaries are stripped, so the dSYMs beside them are what reads a crash report from another Mac.
+symbol_level = 1
+proprietary_codecs = true
+ffmpeg_branding = "Chrome"
+enable_widevine = true
+disable_fieldtrial_testing_config = true
