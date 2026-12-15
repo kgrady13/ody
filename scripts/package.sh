@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Package the app on the Chromium build as a disk image for other Macs.
 set -euo pipefail
+: "${CHROMIUM_OUT:=out/Official}"
 # shellcheck source=lib/chromium.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/chromium.sh"
 # shellcheck source=lib/bundle.sh
@@ -11,15 +12,16 @@ case "${1:-}" in
     cat <<'HELP'
 Usage: scripts/package.sh <version> [build]
 
-Build the Swift app for release, assemble Ody.app around the Chromium build and write
-.build/dist/Ody-<version>.dmg. The version is Ody's own, such as 0.1.0. The build number is what an update is
-compared by; it is the commit count unless given.
+Build the Swift app for release, assemble Ody.app around the official Chromium build (scripts/build.sh --official)
+and write .build/dist/Ody-<version>.dmg. The version is Ody's own, such as 0.1.0. The build number is what an update
+is compared by; it is the commit count unless given.
 The image is ad-hoc signed, so another Mac opens it only after Open Anyway in Privacy & Security settings.
 
 With an update key the build checks the feed for newer builds, and the update that brings other builds to this one
 is written too: .build/dist/Ody-<version>-<build>.zip and its feed, .build/dist/updates.xml.
 
 Environment:
+  CHROMIUM_OUT           The Chromium build to package. Default: out/Official; out/Release is the development build.
   ODY_UPDATE_PUBLIC_KEY  The public EdDSA key updates are verified with. Without one the build has no updater.
   ODY_UPDATE_KEY_FILE    The private key's file, to sign the update with. Default: the key in the login keychain.
   ODY_UPDATE_FEED_URL    The feed the build checks. Default: https://odybrowser.com/updates.xml
@@ -33,6 +35,8 @@ app_version="$1"
 build_number="${2:-$(git -C "$repo_root" rev-list --count HEAD)}"
 [[ "$build_number" =~ ^[0-9]+$ ]] || die "the build must be a number"
 [[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 ]] || die "this setup currently supports Apple silicon Macs"
+[[ -d "$chromium_app" ]] ||
+  die "no $chromium_app; run scripts/build.sh --official, or set CHROMIUM_OUT=out/Release for the development build"
 
 output="$repo_root/.build/dist"
 stage="$output/Ody"

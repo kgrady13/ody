@@ -8,7 +8,7 @@ is, so pages that stream AAC or H.264, or that protect what they stream, play.
 Before this the engine had Chromium's open set only: a page asking for AAC,
 H.264 or Widevine was told no, which is what stopped Spotify's web player.
 
-The flags are three lines in `chromium/args.gn`. Core subclasses Chrome's main
+The flags are three lines in `chromium/args.gn` and in `chromium/args.official.gn`. Core subclasses Chrome's main
 delegate and browser client, so Chrome's own registration of the codecs, the
 Widevine component and its key system runs as it is. Who decodes H.264 and AAC
 is Arc's choice, below, and takes a patch to Chromium, one to FFmpeg and

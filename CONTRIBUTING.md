@@ -54,14 +54,28 @@ The Chromium version and build flags are in `chromium/`.
 ## Package a build
 
 ```sh
+scripts/build.sh --official
 scripts/package.sh 0.1.0
 ```
 
-This builds the Swift app for release, assembles it around the Chromium build
-and writes `.build/dist/Ody-0.1.0.dmg` for Apple silicon Macs on macOS 14 or
-newer. The image is ad-hoc signed and not notarized, so macOS blocks its first
-launch on another Mac. After trying to open Ody once, choose **Open Anyway**
-under System Settings ▸ Privacy & Security.
+The build handed to other people runs on an official Chromium build, as Arc's
+does: optimised with Chrome's profile, stripped, and a `CHECK` that Chromium
+has not yet made fatal reports instead of crashing. `scripts/build.sh
+--official` builds it from `chromium/args.official.gn` into `out/Official`,
+beside the development build, which stays as it is. On an 18-core M5 Pro the
+first build took 84 minutes with every core busy and 22 GB of disk, and a
+rebuild after a change in `core/` took 4 minutes.
+
+The build writes `.dSYM` folders into `out/Official` and the next build
+replaces them. A crash report from a stripped build can't be read without
+them, so copy `Chromium Framework.dSYM` aside for a build you hand out.
+
+`scripts/package.sh` builds the Swift app for release, assembles it around that
+build and writes `.build/dist/Ody-0.1.0.dmg` for Apple silicon Macs on macOS 14
+or newer. `CHROMIUM_OUT=out/Release scripts/package.sh 0.1.0` packages the
+development build instead. The image is ad-hoc signed and not notarized, so
+macOS blocks its first launch on another Mac. After trying to open Ody once,
+choose **Open Anyway** under System Settings ▸ Privacy & Security.
 
 Ody keeps the key for cookies and saved passwords in the login keychain as
 `Ody Safe Storage`. An ad-hoc signed build is new to that item each time, so
