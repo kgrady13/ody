@@ -17,12 +17,14 @@ and write .build/dist/Ody-<version>.dmg. The version is Ody's own, such as 0.1.0
 is compared by; it is the commit count unless given.
 The image is ad-hoc signed, so another Mac opens it only after Open Anyway in Privacy & Security settings.
 
-With an update key the build checks the feed for newer builds, and the update that brings other builds to this one
-is written too: .build/dist/Ody-<version>-<build>.zip and its feed, .build/dist/updates.xml.
+The build checks the feed for newer builds, and the update that brings other builds to this one is written too:
+.build/dist/Ody-<version>-<build>.zip and its feed, .build/dist/updates.xml. Signing that update needs the private
+half of the update key; on a Mac without it, set ODY_UPDATE_PUBLIC_KEY to nothing to package without the updater.
 
 Environment:
   CHROMIUM_OUT           The Chromium build to package. Default: out/Official; out/Release is the development build.
-  ODY_UPDATE_PUBLIC_KEY  The public EdDSA key updates are verified with. Without one the build has no updater.
+  ODY_UPDATE_PUBLIC_KEY  The public EdDSA key updates are verified with. Default: Ody's release key. Empty: the
+                         build has no updater.
   ODY_UPDATE_KEY_FILE    The private key's file, to sign the update with. Default: the key in the login keychain.
   ODY_UPDATE_FEED_URL    The feed the build checks. Default: https://odybrowser.com/updates.xml
 HELP
@@ -43,7 +45,8 @@ stage="$output/Ody"
 bundle="$stage/Ody.app"
 image="$output/Ody-$app_version.dmg"
 # As Arc's feed at releases.arc.net/updates.xml and its Arc-<version>-<build>.zip archives.
-public_key="${ODY_UPDATE_PUBLIC_KEY:-}"
+# The release key's public half; the private one stays in the login keychain of the Mac that packages releases.
+public_key="${ODY_UPDATE_PUBLIC_KEY-eDjeBP2yYS9oZLs+pR28csRJvBvVy0/ezwVG9ave9oY=}"
 feed_url="${ODY_UPDATE_FEED_URL:-https://odybrowser.com/updates.xml}"
 archive="$output/Ody-$app_version-$build_number.zip"
 feed="$output/updates.xml"
@@ -65,7 +68,7 @@ if [[ -n "$public_key" ]]; then
   plutil -replace SUAutomaticallyUpdate -bool true "$plist"
   plutil -replace SUScheduledCheckInterval -integer 28800 "$plist"
 else
-  log "no ODY_UPDATE_PUBLIC_KEY: this build will not update itself"
+  log "ODY_UPDATE_PUBLIC_KEY is empty: this build will not update itself"
 fi
 
 # Inside out, in the order of Chromium's sign_chrome.py: the build's linker signatures alone fail strict verification.
@@ -89,7 +92,8 @@ if [[ -n "$public_key" ]]; then
   ditto -c -k --sequesterRsrc --keepParent "$bundle" "$archive"
   # Prints the enclosure's sparkle:edSignature and length attributes.
   signature="$("$repo_root/.build/swift/artifacts/sparkle/Sparkle/bin/sign_update" \
-    ${ODY_UPDATE_KEY_FILE:+--ed-key-file "$ODY_UPDATE_KEY_FILE"} "$archive")"
+    ${ODY_UPDATE_KEY_FILE:+--ed-key-file "$ODY_UPDATE_KEY_FILE"} "$archive")" ||
+    die "the update was not signed; without the private key, set ODY_UPDATE_PUBLIC_KEY= to package without the updater"
   cat > "$feed" <<FEED
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">

@@ -86,29 +86,33 @@ passwords can't be read, so sites sign you out once.
 
 ### Updates
 
-A packaged build can update itself through [Sparkle](https://sparkle-project.org),
-as Arc does. It needs the public half of an EdDSA key at packaging time:
-
-```sh
-ODY_UPDATE_PUBLIC_KEY=<public key> scripts/package.sh 0.2.0
-```
-
-Such a build checks `https://odybrowser.com/updates.xml` at launch and every
+A packaged build updates itself through [Sparkle](https://sparkle-project.org),
+as Arc does. It checks `https://odybrowser.com/updates.xml` at launch and every
 eight hours, downloads a newer build in the background and then shows the new
 version banner. **Restart and Update** installs it and relaunches; quitting
-installs it too. A build packaged without the key has no updater, and neither
-has a `scripts/run.sh` build.
+installs it too. A `scripts/run.sh` build has no updater.
 
-With the key, `package.sh` also writes the update that brings other builds to
+Updates are verified with an EdDSA key. Its public half is the default of
+`ODY_UPDATE_PUBLIC_KEY` in `scripts/package.sh`; the private half is in the
+login keychain of the Mac that packages releases and never goes into the
+repository. `package.sh` also writes the update that brings other builds to
 this one: `.build/dist/Ody-0.2.0-<build>.zip` and its feed,
 `.build/dist/updates.xml`, which expects the archive on the GitHub release
 `v0.2.0`. The archive is signed with the private key from the login keychain,
-or from the file named by `ODY_UPDATE_KEY_FILE`. A build is newer when its
-build number is higher: the commit count, or the script's second argument.
+which asks before it is used, or from the file named by `ODY_UPDATE_KEY_FILE`.
+A build is newer when its build number is higher: the commit count, or the
+script's second argument.
 
-Sparkle's `generate_keys`, in `.build/swift/artifacts/sparkle/Sparkle/bin`
-after a build, creates the key, keeps its private half in the login keychain
-and prints the public one. The private half never goes into the repository.
+On a Mac without the private half, package without the updater:
+
+```sh
+ODY_UPDATE_PUBLIC_KEY= scripts/package.sh 0.2.0
+```
+
+To try updates with a key of your own, Sparkle's `generate_keys`, in
+`.build/swift/artifacts/sparkle/Sparkle/bin` after a build, creates one, keeps
+its private half in the login keychain and prints the public one to pass as
+`ODY_UPDATE_PUBLIC_KEY`.
 
 Sparkle installs an update when the running build's key verifies the archive,
 so ad-hoc signed builds update each other. To try it, package two builds with
