@@ -361,7 +361,35 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
             .applicationVersion: version, .version: "", NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "",
         ])
     }
-    @objc func showSettings(_ sender: Any?) { settings.showWindow(nil) }
+    /// Arc's name for it, by which macOS 26 gives the menu item its gear.
+    @objc func showPreferences(_ sender: Any?) { settings.showWindow(nil) }
+    /// As Arc's: http, then https. macOS asks before it changes either.
+    @objc func setAsDefaultBrowser(_ sender: Any?) {
+        Task {
+            for scheme in ["http", "https"] {
+                try? await NSWorkspace.shared.setDefaultApplication(
+                    at: Bundle.main.bundleURL, toOpenURLsWithScheme: scheme)
+            }
+        }
+    }
+    /// As Arc's reducer: an update that is ready asks to restart, in Arc's words. Arc draws its own panel over the
+    /// key window; a sheet there is Ody's, as for its quit warning.
+    @objc func checkForUpdates(_ sender: Any?) {
+        guard softwareUpdate.availableUpdate != nil else { return softwareUpdate.checkForUpdates() }
+        let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Ody"
+        let alert = NSAlert()
+        alert.messageText = "\(name) is ready to update!"
+        alert.informativeText = "Restart required."
+        alert.addButton(withTitle: "Restart")
+        alert.addButton(withTitle: "Cancel")
+        guard let window = NSApplication.shared.keyWindow ?? NSApplication.shared.mainWindow else {
+            if alert.runModal() == .alertFirstButtonReturn { softwareUpdate.performUpdate() }
+            return
+        }
+        alert.beginSheetModal(for: window) { [softwareUpdate] response in
+            if response == .alertFirstButtonReturn { MainActor.assumeIsolated { softwareUpdate.performUpdate() } }
+        }
+    }
     func showSettingsPane(_ pane: SettingsPane, showAirTrafficControl: Bool = false) {
         settings.showPane(pane, showAirTrafficControl: showAirTrafficControl)
     }
@@ -386,6 +414,10 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
             guard !(NSApplication.shared.keyWindow?.windowController is SettingsWindowController) else { return false }
             return item.action == #selector(blankWindow(_:))
                 || !engine.incognitoDisabled
+        }
+        if item.action == #selector(checkForUpdates(_:)) {
+            item.title = softwareUpdate.checkForUpdatesMenuTitle
+            return softwareUpdate.checkForUpdatesMenuItemEnabled
         }
         if item.action == #selector(showAllLittleWindows) || item.action == #selector(closeAllLittleWindows) {
             return windows.contains { $0.model.isLittle }

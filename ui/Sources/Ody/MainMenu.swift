@@ -16,8 +16,19 @@ final class MainMenu {
             item("About \(appName)", #selector(ApplicationDelegate.showAbout(_:)))
                 .typeTravel("aboutArc", icon: "book.closed"))
         app.addItem(.separator())
-        app.addItem(item("Settings…", #selector(ApplicationDelegate.showSettings(_:)), key: ",", id: "viewPreferences"))
+        app.addItem(
+            item("Settings…", #selector(ApplicationDelegate.showPreferences(_:)), key: ",", id: "viewPreferences"))
+        // As Arc's item, whose key is one no keyboard has.
+        app.addItem(
+            item("Set as Default Browser", #selector(ApplicationDelegate.setAsDefaultBrowser(_:)), key: "♡")
+                .typeTravel("defaultBrowser", icon: "heart", triggers: ["Default Browser"]))
+        app.addItem(.separator())
         app.addItem(item("Import from Another Browser…", #selector(ApplicationDelegate.importBrowserData(_:))))
+        app.addItem(
+            item("Check for Updates…", #selector(ApplicationDelegate.checkForUpdates(_:)))
+                .typeTravel("checkForUpdates", icon: "sparkles", triggers: ["Download", "Update", "Check for Updates"]))
+        app.addItem(.separator())
+        application.servicesMenu = submenu("Services", in: app)
         app.addItem(.separator())
         app.addItem(
             item(
@@ -26,9 +37,9 @@ final class MainMenu {
             ).typeTravel("hideArc", icon: "macwindow", triggers: ["Hide \(appName)", "Hide Arc"]))
         app.addItem(
             item(
-                "Hide Others", #selector(NSApplication.hideOtherApplications(_:)), key: "h",
+                "Hide Other Windows", #selector(NSApplication.hideOtherApplications(_:)), key: "h",
                 modifiers: [.command, .option], id: "hideOthers"
-            ).typeTravel("hideOthers", icon: "macwindow", triggers: ["Hide Others", "Hide Other Windows"]))
+            ).typeTravel("hideOthers", icon: "macwindow", triggers: ["Hide Others"]))
         app.addItem(
             item("Show All", #selector(NSApplication.unhideAllApplications(_:)))
                 .typeTravel("showAll", icon: "book"))
