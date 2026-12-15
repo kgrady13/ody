@@ -194,6 +194,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
     /// As Arc: running downloads are asked about first, then the pages; a page whose `beforeunload` handler stays
     /// cancels the quit.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        softwareUpdate.applicationWasAskedToQuit()
         Task {
             guard await confirmsCancellingDownloads() else { return sender.reply(toApplicationShouldTerminate: false) }
             for window in windows {

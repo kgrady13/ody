@@ -11,7 +11,8 @@ extension SoftwareUpdaterClient {
         return SoftwareUpdaterClient(
             isDisabled: { false }, delegate: { actions },
             setupScheduledUpdateCheck: { manager.setupScheduledUpdateCheck() },
-            installAndQuit: { manager.installAndQuit() })
+            installAndQuit: { manager.installAndQuit() },
+            applicationWasAskedToQuit: { manager.applicationWasAskedToQuit() })
     }
 }
 
@@ -26,6 +27,7 @@ private final class SoftwareUpdateManager: NSObject, SPUUpdaterDelegate {
     /// Sparkle's block that installs the staged update at once and relaunches. Without it the update installs when
     /// the app quits.
     private var installAndQuitHandler: (() -> Void)?
+    private var quitFallback: Timer?
 
     init(continuation: AsyncStream<SoftwareUpdaterClient.DelegateAction>.Continuation) {
         self.continuation = continuation
@@ -36,15 +38,22 @@ private final class SoftwareUpdateManager: NSObject, SPUUpdaterDelegate {
     }
 
     /// Sparkle's helper then asks the app to quit, and in about one press in ten on Chromium it never did. Ody's
-    /// own: an app still running a second later asks itself, the way the helper would have.
+    /// own: an app that nothing has asked a second later asks itself, the way the helper would have.
     /// The timer keeps the ask out of the main queue, where a quit that waits on a page could not go on, and runs
     /// in every mode so that a quit already waiting turns it away.
     func installAndQuit() -> Bool {
         guard let installAndQuitHandler else { return false }
         installAndQuitHandler()
+        quitFallback?.invalidate()
         let timer = Timer(timeInterval: 1, repeats: false) { _ in NSRunningApplication.current.terminate() }
         RunLoop.main.add(timer, forMode: .common)
+        quitFallback = timer
         return true
+    }
+
+    func applicationWasAskedToQuit() {
+        quitFallback?.invalidate()
+        quitFallback = nil
     }
 
     /// Ody's own timing for Arc's `didDownloadUpdate`: sent once the update is staged, so the banner's button

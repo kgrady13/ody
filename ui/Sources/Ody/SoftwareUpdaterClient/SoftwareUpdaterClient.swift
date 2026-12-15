@@ -18,8 +18,9 @@ struct SoftwareUpdaterClient: Sendable {
     var delegate: @Sendable () -> AsyncStream<DelegateAction>
     var setupScheduledUpdateCheck: @MainActor @Sendable () -> Void
     var installAndQuit: @MainActor @Sendable () async -> Bool
+    var applicationWasAskedToQuit: @MainActor @Sendable () -> Void
 
     static let disabled = SoftwareUpdaterClient(
         isDisabled: { true }, delegate: { AsyncStream { $0.finish() } }, setupScheduledUpdateCheck: {},
-        installAndQuit: { false })
+        installAndQuit: { false }, applicationWasAskedToQuit: {})
 }

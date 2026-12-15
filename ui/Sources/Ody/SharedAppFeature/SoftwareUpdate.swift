@@ -35,6 +35,8 @@ final class SoftwareUpdate {
         if willSimulateRestart { relaunch() } else { Task { _ = await client.installAndQuit() } }
     }
 
+    func applicationWasAskedToQuit() { client.applicationWasAskedToQuit() }
+
     func simulateUpdateAvailable() {
         willSimulateRestart = true
         availableUpdate = AppUpdate(title: "Simulated update", bundleVersion: "0", displayVersionString: "0")
