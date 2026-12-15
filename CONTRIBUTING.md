@@ -90,7 +90,9 @@ A packaged build updates itself through [Sparkle](https://sparkle-project.org),
 as Arc does. It checks `https://odybrowser.com/updates.xml` at launch and every
 eight hours, downloads a newer build in the background and then shows the new
 version banner. **Restart and Update** installs it and relaunches; quitting
-installs it too. A `scripts/run.sh` build has no updater.
+installs it too. **Check for Updates…** in the Ody menu checks at once and
+shows what it finds in a window. A `scripts/run.sh` build has no updater, and
+its menu item is dimmed.
 
 Updates are verified with an EdDSA key. Its public half is the default of
 `ODY_UPDATE_PUBLIC_KEY` in `scripts/package.sh`; the private half is in the

@@ -449,7 +449,7 @@ Sources: Arc [2023][arc23], [2024–2026][arc24], [feature FAQ][arc-faq].
 
 | Feature | Arc | Ody |
 | --- | :---: | :---: |
-| Manually check for browser updates | ✅ | ☐ |
+| Manually check for browser updates | ✅ | ✅ |
 | Automatic browser updates | ✅ | A packaged build checks its feed, downloads and installs on quit; no unattended restart |
 | Update-available prompt and restart workflow | ✅ | The sidebar banner and its restart; no Update Complete banner |
 | Warn before quitting | ✅ | ✅ |
@@ -484,6 +484,13 @@ administrator's password first, Ody's own flow; the install after the password
 is unchecked. Checked with two test-signed builds and a local feed, on the stub
 and on the live engine; no feed is published yet.
 The Automatic Updates box changes nothing yet. [Updater](https://github.com/odybrowser/ody/pull/268)
+
+Check for Updates… in the Ody menu checks at once and answers in Arc's windows:
+up to date, or the newer version with Download, its progress and Install and
+Relaunch. Once an update is staged the item reads Update Available… and asks to
+restart; while one downloads in the background it reads Updating…. The notes
+Arc shows beside a newer version are left out. The menu itself is in Arc's
+order, with Set as Default Browser. [App menu](https://github.com/odybrowser/ody/pull/270)
 
 Sources: native Arc General/Advanced settings, [updates][arc-updates],
 [2022][arc22], [2023][arc23], [2024–2026][arc24].
