@@ -122,6 +122,8 @@ fi
 # busy at unmount. hdiutil makehybrid needs no mount but adds Finder information that breaks the signature.
 log "writing $image"
 ln -s /Applications "$stage/Applications"
+cp "$repo_root/scripts/dmg/background.png" "$stage/.background.png"
+cp "$repo_root/ui/AppIcon.icns" "$stage/.VolumeIcon.icns"
 plain="$output/plain.dmg"
 volume="$output/volume"
 trap 'hdiutil detach -quiet -force "$volume" 2>/dev/null || true; rm -f "$plain"' EXIT
@@ -129,6 +131,9 @@ megabytes="$(du -sm "$stage" | cut -f1)"
 hdiutil create -quiet -size "$((megabytes + 50))m" -fs HFS+ -volname Ody "$plain"
 hdiutil attach -quiet -nobrowse -mountpoint "$volume" "$plain"
 ditto "$stage" "$volume"
+SetFile -a C "$volume"
+PYTHONPATH="$chromium_src/third_party/ds_store/src/src:$chromium_src/third_party/mac_alias/src/src" \
+  python3 -B "$repo_root/scripts/dmg/layout.py" "$volume"
 codesign --verify --deep --strict "$volume/Ody.app"
 hdiutil detach -quiet "$volume"
 hdiutil convert -quiet "$plain" -format ULMO -o "$image"
