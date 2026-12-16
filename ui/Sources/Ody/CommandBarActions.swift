@@ -39,7 +39,8 @@ enum SettingsPane: Int, Equatable {
     case profiles = 1
     case links = 2
     case shortcuts = 3
-    case advanced = 4
+    case icon = 4
+    case advanced = 5
 }
 
 /// One command row in the command bar, matching Arc's `ASE2.TypeTravelCandidate` (tagged menu items plus built-in

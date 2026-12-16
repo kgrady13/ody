@@ -22,7 +22,7 @@ let package = Package(
                 .product(name: "Sparkle", package: "Sparkle"),
             ],
             resources: [
-                .copy("Resources/ThemeTextures"), .copy("Resources/mark-github.svg"),
+                .copy("Resources/ThemeTextures"), .copy("Resources/AppIcons"), .copy("Resources/mark-github.svg"),
                 .copy("Resources/web_content_behavior.json"), .copy("Resources/Credits.html"),
             ],
             // SwiftPM gives the executable no path to the bundle's Frameworks, where Sparkle.framework goes.

@@ -54,6 +54,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         AppAppearance.restore()
+        AppIcon.restore()
         RestoreWindowsPreference.registerAtLaunch()
         LittleBrowserPreferences.register()
         engine.setRestoresLastSession(RestoreWindowsPreference.restoresLastSession)

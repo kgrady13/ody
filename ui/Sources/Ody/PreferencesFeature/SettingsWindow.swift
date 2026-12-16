@@ -40,6 +40,7 @@ final class SettingsWindowController: NSWindowController {
                 openSettings(.extensionShortcuts, frontProfile() ?? SidebarProfile.defaultID)
             }
         }
+        add("Icon", symbol: "app.badge") { IconPreferencePane() }
         add("Advanced", symbol: "slider.horizontal.3") {
             AdvancedPreferencePane(setRestoresLastSession: engine.setRestoresLastSession) {
                 openSettings(.settings, frontProfile() ?? SidebarProfile.defaultID)
