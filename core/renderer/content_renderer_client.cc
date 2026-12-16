@@ -29,7 +29,7 @@ namespace ody {
 namespace {
 
 // As Arc's internal extension: hide Chrome promotion dialogs/banners on the
-// Chrome Web Store and replace "Chrome" with "Ody" in store action buttons.
+// Chrome Web Store and replace "Chrome" with "Arcy" in store action buttons.
 constexpr char kWebstoreHost[] = "chromewebstore.google.com";
 constexpr char kWebstoreCSS[] =
     "div[role=\"dialog\"]:has(a[href*=\"google.com/chrome\"]),\n"
@@ -38,7 +38,7 @@ constexpr char kWebstoreCSS[] =
     "  display: none !important;\n"
     "}";
 constexpr char kWebstoreScript[] = R"JS((() => {
-  const brand = 'Ody';
+  const brand = 'Arcy';
   const selector = 'div > button > span';
   const rename = (span, observe) => {
     if (span.textContent.includes('Chrome')) {
