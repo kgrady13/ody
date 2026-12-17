@@ -49,13 +49,15 @@ struct AgentPageOverlay: View {
             .agentGlow(active, in: Rectangle(), lineWidth: 6, blur: 8)
             .overlay(alignment: .bottom) {
                 if active {
+                    // Arcy's own: a tab standing on the page's bottom edge, flat where it meets the edge.
+                    let tab = UnevenRoundedRectangle(topLeadingRadius: 10, topTrailingRadius: 10, style: .continuous)
                     Label("\(activity.clientName) is working here", systemImage: "sparkles")
                         .font(.system(size: 12, weight: .medium))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(.regularMaterial, in: Capsule())
-                        .agentGlow(true, in: Capsule(), lineWidth: 1.5, blur: 2)
-                        .padding(.bottom, 14)
+                        .padding(.horizontal, 14)
+                        .padding(.top, 6)
+                        .padding(.bottom, 5)
+                        .background(.regularMaterial, in: tab)
+                        .agentGlow(true, in: tab, lineWidth: 1.5, blur: 2)
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
             }
