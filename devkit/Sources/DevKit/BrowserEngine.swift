@@ -27,7 +27,7 @@ public protocol BrowserApplication: AnyObject {
     var incognitoDisabled: Bool { get }
     /// As ADK's "Chromium Engine Version": the release of the Chromium the engine is built on, nil without one.
     var chromiumVersion: String? { get }
-    /// The browser target of the engine's DevTools protocol server, nil while it has none.
+    /// The HTTP root of the engine's DevTools protocol server, nil when it has none.
     var devToolsEndpoint: URL? { get }
     /// As ADK's `BrowserContextID`: the profile's own context, or its incognito one, which shares its preferences
     /// and extensions, reads its history and keeps nothing once its last window has closed. As ADK's download

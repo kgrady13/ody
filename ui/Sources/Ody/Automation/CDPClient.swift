@@ -29,7 +29,7 @@ final class CDPClient {
     func send(
         _ method: String, _ params: [String: Any] = [:], session: String? = nil, timeout: Duration = .seconds(30)
     ) async throws -> [String: Any] {
-        let socket = try connectedSocket()
+        let socket = try await connectedSocket()
         nextID += 1
         let id = nextID
         var message: [String: Any] = ["id": id, "method": method, "params": params]
@@ -86,12 +86,29 @@ final class CDPClient {
         return try await attach.value
     }
 
-    private func connectedSocket() throws -> URLSessionWebSocketTask {
+    private var connecting: Task<URLSessionWebSocketTask, any Error>?
+
+    private func connectedSocket() async throws -> URLSessionWebSocketTask {
         if let socket, socket.state == .running { return socket }
-        guard let url = endpoint() else {
-            throw ScriptError(
-                "the engine's DevTools server isn't listening; page control needs agent access on at launch")
-        }
+        if let connecting { return try await connecting.value }
+        let task = Task { try await connect() }
+        connecting = task
+        defer { connecting = nil }
+        return try await task.value
+    }
+
+    /// The endpoint is the server's HTTP root; its browser target's address comes from `/json/version`, which the
+    /// engine answers on its UI thread, so only ever asked for asynchronously.
+    private func connect() async throws -> URLSessionWebSocketTask {
+        let unavailable = ScriptError(
+            "the engine's DevTools server isn't listening; page control needs agent access on at launch")
+        guard let root = endpoint() else { throw unavailable }
+        var request = URLRequest(url: root.appendingPathComponent("json/version"))
+        request.timeoutInterval = 5
+        guard let (data, _) = try? await URLSession.shared.data(for: request),
+            let info = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let url = (info["webSocketDebuggerUrl"] as? String).flatMap(URL.init(string:))
+        else { throw unavailable }
         let socket = URLSession(configuration: .ephemeral).webSocketTask(with: url)
         // The default of 1 MB is less than the accessibility tree of a large page.
         socket.maximumMessageSize = 256 << 20

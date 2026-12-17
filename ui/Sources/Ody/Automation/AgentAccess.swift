@@ -24,6 +24,8 @@ final class AutomationContext {
     var page: (_ tabID: String?) -> (any Page)? = { _ in nil }
     /// A tab's ID by the browser API's string, or the frontmost window's selected tab's for nil.
     var tab: (_ tabID: String?) -> UUID? = { _ in nil }
+    /// A PNG of a tab's page from the engine, for when its view has nothing drawn.
+    var capture: (_ tabID: String?) async -> Data? = { _ in nil }
 
     func touch(_ tabID: String?) {
         AgentActivity.shared.touch(tab: tab(tabID), page: page(tabID)?.id)

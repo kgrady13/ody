@@ -26,6 +26,13 @@ extension ScriptModule {
                 NSApp.keyWindow?.contentView?.bounds.size ?? CGSize(width: 1280, height: 800))
             return page
         }
+        context.capture = { tabID in
+            guard let page = try? await page(tabID.map { [$0] } ?? []),
+                let shot = try? await page.send("Page.captureScreenshot", ["format": "png"]),
+                let base64 = shot["data"] as? String
+            else { return nil }
+            return Data(base64Encoded: base64)
+        }
         func int(_ value: Any?) -> Int? { (value as? NSNumber)?.intValue }
         func milliseconds(_ value: Any?, default fallback: Int) -> Duration {
             .milliseconds(max(int(value) ?? fallback, 0))

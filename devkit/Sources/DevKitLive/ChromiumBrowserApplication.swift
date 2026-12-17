@@ -55,24 +55,33 @@ public final class ChromiumBrowserApplication: BrowserApplication {
     private init(main: CoreMain, userDataDirectory: URL, remoteDebugging: Bool) {
         self.main = main
         dataDirectory = userDataDirectory.deletingLastPathComponent()
-        self.userDataDirectory = userDataDirectory
+        devToolsPort = remoteDebugging ? Self.freePort() : nil
         arguments =
             CommandLine.arguments + ["--user-data-dir=\(userDataDirectory.path)"]
-            + (remoteDebugging ? ["--remote-debugging-port=0"] : [])
-        // A last run's file would name a port nothing listens on.
-        try? FileManager.default.removeItem(at: userDataDirectory.appendingPathComponent("DevToolsActivePort"))
+            + (devToolsPort.map { ["--remote-debugging-port=\($0)"] } ?? [])
     }
 
-    private let userDataDirectory: URL
+    /// Chosen here: Chromium doesn't always leave `DevToolsActivePort` behind to read it back from.
+    private let devToolsPort: Int?
 
-    /// Chromium writes the port it chose and the browser target's path here once the server listens.
     public var devToolsEndpoint: URL? {
-        guard
-            let text = try? String(
-                contentsOf: userDataDirectory.appendingPathComponent("DevToolsActivePort"), encoding: .utf8),
-            case let lines = text.split(separator: "\n"), lines.count >= 2, let port = Int(lines[0])
-        else { return nil }
-        return URL(string: "ws://127.0.0.1:\(port)\(lines[1])")
+        devToolsPort.flatMap { URL(string: "http://127.0.0.1:\($0)") }
+    }
+
+    private static func freePort() -> Int? {
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { return nil }
+        defer { close(fd) }
+        var address = sockaddr_in()
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let bound = withUnsafeMutablePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(fd, $0, length) == 0 && getsockname(fd, $0, &length) == 0
+            }
+        }
+        return bound ? Int(UInt16(bigEndian: address.sin_port)) : nil
     }
 
     public func run(ready: @escaping @MainActor () -> Void) -> Int32 {

@@ -145,13 +145,27 @@ final class AutomationServer {
             let image = await withCheckedContinuation { continuation in
                 page.snapshot { continuation.resume(returning: $0) }
             }
-            guard let data = image.flatMap(Self.png) else {
+            guard let data = image.flatMap(Self.png), image.map(Self.hasContent) ?? false
+            else {
+                if let data = await context.capture(arguments["tab"] as? String) {
+                    return ([["type": "image", "data": data.base64EncodedString(), "mimeType": "image/png"]], false)
+                }
                 return text("The tab has nothing to show yet", error: true)
             }
             return ([["type": "image", "data": data.base64EncodedString(), "mimeType": "image/png"]], false)
         default:
             return text("Unknown tool \(name)", error: true)
         }
+    }
+
+    /// A view that hasn't drawn snapshots as one flat colour.
+    private static func hasContent(_ image: NSImage) -> Bool {
+        guard let bitmap = image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)), bitmap.pixelsWide > 1
+        else { return false }
+        let samples = (0..<16).map { i in
+            bitmap.colorAt(x: (i * 37) % bitmap.pixelsWide, y: (i * 53) % max(bitmap.pixelsHigh, 1))
+        }
+        return Set(samples.map { $0?.description ?? "" }).count > 1
     }
 
     /// Screenshots past 1,280 points wide cost the model more than they show it.
