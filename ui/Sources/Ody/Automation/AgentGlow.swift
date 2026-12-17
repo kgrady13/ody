@@ -2,23 +2,24 @@ import SwiftUI
 
 /// Arcy's own: the turning gradient that marks where an agent works, on a tab's card and around its page.
 private let agentColors: [Color] = [
-    Color(red: 0.49, green: 0.36, blue: 1), Color(red: 1, green: 0.36, blue: 0.66),
-    Color(red: 1, green: 0.69, blue: 0.36), Color(red: 0.36, green: 0.78, blue: 1),
-    Color(red: 0.49, green: 0.36, blue: 1),
+    Color(red: 1, green: 0.42, blue: 0.29), Color(red: 1, green: 0.69, blue: 0.36),
+    Color(red: 1, green: 0.84, blue: 0.36), Color(red: 1, green: 0.36, blue: 0.66),
+    Color(red: 1, green: 0.42, blue: 0.29),
 ]
 
 private struct AgentGlow<S: InsettableShape>: View {
     let shape: S
     let lineWidth: CGFloat
     let blur: CGFloat
+    var lineOpacity: Double = 1
 
     var body: some View {
         TimelineView(.animation) { timeline in
-            let turn = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3) / 3
+            let turn = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 4) / 4
             let gradient = AngularGradient(colors: agentColors, center: .center, angle: .degrees(turn * 360))
             ZStack {
                 shape.strokeBorder(gradient, lineWidth: lineWidth).blur(radius: blur)
-                shape.strokeBorder(gradient, lineWidth: lineWidth / 2)
+                shape.strokeBorder(gradient, lineWidth: lineWidth / 2).opacity(lineOpacity)
             }
         }
         .allowsHitTesting(false)
@@ -26,12 +27,13 @@ private struct AgentGlow<S: InsettableShape>: View {
 }
 
 extension View {
-    func agentGlow<S: InsettableShape>(_ active: Bool, in shape: S, lineWidth: CGFloat = 2, blur: CGFloat = 3)
-        -> some View
-    {
+    func agentGlow<S: InsettableShape>(
+        _ active: Bool, in shape: S, lineWidth: CGFloat = 2, blur: CGFloat = 3, lineOpacity: Double = 1
+    ) -> some View {
         overlay {
             if active {
-                AgentGlow(shape: shape, lineWidth: lineWidth, blur: blur).transition(.opacity)
+                AgentGlow(shape: shape, lineWidth: lineWidth, blur: blur, lineOpacity: lineOpacity)
+                    .transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.35), value: active)
@@ -101,17 +103,18 @@ struct AgentPageOverlay: View {
         let lineWidth: CGFloat = 6
         ZStack(alignment: .bottom) {
             if active {
-                Label("\(activity.clientName) is working here", systemImage: "sparkles")
+                Text("\(activity.clientName) is working here")
                     .font(.system(size: 12, weight: .medium))
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 6)
+                    .padding(.top, 13)
+                    .padding(.bottom, 7)
                     .onGeometryChange(for: CGSize.self, of: \.size) { label = $0 }
                     .padding(.bottom, lineWidth / 2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .background(.regularMaterial, in: AgentTab(tab: label))
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
-            Color.clear.agentGlow(active, in: AgentFrame(tab: label), lineWidth: lineWidth, blur: 8)
+            Color.clear.agentGlow(active, in: AgentFrame(tab: label), lineWidth: lineWidth, blur: 24, lineOpacity: 0.1)
         }
         .animation(.easeInOut(duration: 0.35), value: active)
         .allowsHitTesting(false)
