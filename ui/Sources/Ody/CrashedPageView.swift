@@ -46,6 +46,7 @@ struct PageContentView: View {
                 PageHostView(view: page.view, movedToWindow: movedToWindow)
                     .overlay { WebContentPlaceholderView(page: page) }
                     .overlay { StatusTextView(controller: statusText) }
+                    .overlay { AgentPageOverlay(pageID: page.id) }
             }
         }
         .onChange(of: page.statusText, initial: true) {

@@ -22,8 +22,42 @@ final class AutomationContext {
     let engine: any BrowserApplication
     /// A tab's page by the ID the browser API gives it, or the frontmost window's selected tab's for nil.
     var page: (_ tabID: String?) -> (any Page)? = { _ in nil }
+    /// A tab's ID by the browser API's string, or the frontmost window's selected tab's for nil.
+    var tab: (_ tabID: String?) -> UUID? = { _ in nil }
+
+    func touch(_ tabID: String?) {
+        AgentActivity.shared.touch(tab: tab(tabID), page: page(tabID)?.id)
+    }
 
     init(engine: any BrowserApplication) {
         self.engine = engine
+    }
+}
+
+/// Arcy's own: which tabs and pages an agent touched in the last few seconds, so the sidebar and the page can show
+/// where it works.
+@MainActor
+@Observable
+final class AgentActivity {
+    static let shared = AgentActivity()
+    private(set) var tabIDs: Set<UUID> = []
+    private(set) var pageIDs: Set<UUID> = []
+    /// The connected client's name, from its MCP `initialize`.
+    var clientName = "Agent"
+    @ObservationIgnored private var expiries: [UUID: Task<Void, Never>] = [:]
+
+    func touch(tab: UUID?, page: UUID?) {
+        if let tab, !tabIDs.contains(tab) { tabIDs.insert(tab) }
+        if let page, !pageIDs.contains(page) { pageIDs.insert(page) }
+        for id in [tab, page].compactMap({ $0 }) {
+            expiries[id]?.cancel()
+            expiries[id] = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(4))
+                guard !Task.isCancelled, let self else { return }
+                tabIDs.remove(id)
+                pageIDs.remove(id)
+                expiries[id] = nil
+            }
+        }
     }
 }

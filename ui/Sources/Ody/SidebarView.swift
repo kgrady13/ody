@@ -648,6 +648,7 @@ private struct FavoriteTile: View {
             }
         }
         .frame(width: width, height: 47)
+        .agentGlow(AgentActivity.shared.tabIDs.contains(tab.id), in: shape)
         .overlay(alignment: .topTrailing) {
             if let peek = model.peeks[tab.id] {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -1024,6 +1025,7 @@ struct TabRow: View {
                 card.strokeBorder(.yellow, style: StrokeStyle(lineWidth: 2, dash: [6, 6]))
             }
         }
+        .agentGlow(!inCard && AgentActivity.shared.tabIDs.contains(tab.id), in: card)
         .opacity(combining ? 0 : 1)
         .overlay {
             if combining, let drag {

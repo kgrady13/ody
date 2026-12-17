@@ -97,6 +97,9 @@ final class AutomationServer {
         func result(_ value: [String: Any]) -> [String: Any] { ["jsonrpc": "2.0", "id": id, "result": value] }
         switch method {
         case "initialize":
+            if let name = (params["clientInfo"] as? [String: Any])?["name"] as? String {
+                AgentActivity.shared.clientName = name.lowercased().contains("claude") ? "Claude" : name
+            }
             let requested = params["protocolVersion"] as? String ?? ""
             let known = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]
             return result([

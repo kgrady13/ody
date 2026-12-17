@@ -12,42 +12,62 @@ extension ScriptModule {
             guard let tabID else { return browser.frontWindow?.page }
             return UUID(uuidString: tabID).flatMap(browser.livePage)
         }
-        return ScriptModule(
-            handlers: [
-                "browser.windows": { _ in browser.windows() },
-                "browser.spaces": { _ in browser.store.state.spaces.map(browser.spaceData) },
-                "browser.currentSpace": { _ in try browser.spaceData(browser.currentSpace()) },
-                "browser.findSpace": { args in
-                    try browser.findSpace(args.string(0)).map(browser.spaceData) ?? NSNull()
-                },
-                "browser.switchSpace": { args in try browser.switchSpace(args.string(0)) },
-                "browser.tabs": { args in try browser.tabs(space: args.object(0)["space"] as? String) },
-                "browser.activeTab": { _ in browser.frontWindow?.selectedTab.map(browser.tabData) ?? NSNull() },
-                "browser.tab": { args in
-                    UUID(uuidString: try args.string(0)).flatMap { browser.store.state.tree.tab($0) }
-                        .map(browser.tabData) ?? NSNull()
-                },
-                "browser.open": { args in try await browser.open(args.string(0), options: args.object(1)) },
-                "browser.navigate": { args in try await browser.navigate(args.string(0), to: args.string(1)) },
-                "browser.back": { args in try browser.page(args.string(0)).goBack() },
-                "browser.forward": { args in try browser.page(args.string(0)).goForward() },
-                "browser.reload": { args in try browser.page(args.string(0)).reload() },
-                "browser.close": { args in try browser.close(args.string(0)) },
-                "browser.focus": { args in try await browser.focus(args.string(0)) },
-                "browser.load": { args in try await browser.load(args.string(0)) },
-                "browser.pin": { args in try browser.setPinned(args.string(0), true) },
-                "browser.unpin": { args in try browser.setPinned(args.string(0), false) },
-                "browser.moveTo": { args in try browser.move(args.string(0), to: args.string(1)) },
-                "browser.history": { args in
-                    await browser.history(try args.string(0), limit: args.number(1).map { Int($0) } ?? 20)
-                },
-                "browser.sleep": { args in
-                    try await Task.sleep(for: .milliseconds(max(0, args.number(0) ?? 0)))
-                    return nil
-                },
-            ],
-            prelude: prelude,
-            declarations: declarations)
+        context.tab = { tabID in
+            guard let tabID else { return browser.frontWindow?.selectedTab?.id }
+            return UUID(uuidString: tabID)
+        }
+        let handlers: [String: ScriptHandler] = [
+            "browser.windows": { _ in browser.windows() },
+            "browser.spaces": { _ in browser.store.state.spaces.map(browser.spaceData) },
+            "browser.currentSpace": { _ in try browser.spaceData(browser.currentSpace()) },
+            "browser.findSpace": { args in
+                try browser.findSpace(args.string(0)).map(browser.spaceData) ?? NSNull()
+            },
+            "browser.switchSpace": { args in try browser.switchSpace(args.string(0)) },
+            "browser.tabs": { args in try browser.tabs(space: args.object(0)["space"] as? String) },
+            "browser.activeTab": { _ in browser.frontWindow?.selectedTab.map(browser.tabData) ?? NSNull() },
+            "browser.tab": { args in
+                UUID(uuidString: try args.string(0)).flatMap { browser.store.state.tree.tab($0) }
+                    .map(browser.tabData) ?? NSNull()
+            },
+            "browser.open": { args in try await browser.open(args.string(0), options: args.object(1)) },
+            "browser.navigate": { args in try await browser.navigate(args.string(0), to: args.string(1)) },
+            "browser.back": { args in try browser.page(args.string(0)).goBack() },
+            "browser.forward": { args in try browser.page(args.string(0)).goForward() },
+            "browser.reload": { args in try browser.page(args.string(0)).reload() },
+            "browser.close": { args in try browser.close(args.string(0)) },
+            "browser.focus": { args in try await browser.focus(args.string(0)) },
+            "browser.load": { args in try await browser.load(args.string(0)) },
+            "browser.pin": { args in try browser.setPinned(args.string(0), true) },
+            "browser.unpin": { args in try browser.setPinned(args.string(0), false) },
+            "browser.moveTo": { args in try browser.move(args.string(0), to: args.string(1)) },
+            "browser.history": { args in
+                await browser.history(try args.string(0), limit: args.number(1).map { Int($0) } ?? 20)
+            },
+            "browser.sleep": { args in
+                try await Task.sleep(for: .milliseconds(max(0, args.number(0) ?? 0)))
+                return nil
+            },
+        ]
+        // The tab a call acts on shows the agent at work, before the call and again once its page exists.
+        let acting = ["navigate", "back", "forward", "reload", "close", "focus", "load", "pin", "unpin", "moveTo"]
+        var shown = handlers
+        for name in acting.map({ "browser." + $0 }) {
+            guard let handler = handlers[name] else { continue }
+            shown[name] = { args in
+                context.touch(args.optionalString(0))
+                defer { context.touch(args.optionalString(0)) }
+                return try await handler(args)
+            }
+        }
+        if let open = handlers["browser.open"] {
+            shown["browser.open"] = { args in
+                let tab = try await open(args)
+                context.touch((tab as? [String: Any])?["id"] as? String)
+                return tab
+            }
+        }
+        return ScriptModule(handlers: shown, prelude: prelude, declarations: declarations)
     }
 
     private static let prelude = """

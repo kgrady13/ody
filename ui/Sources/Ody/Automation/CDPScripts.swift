@@ -239,6 +239,21 @@ enum CDPScripts {
         })
         """#
 
+    /// Arcy's own: a ring that fades around the element an agent acts on, so the user sees where it works.
+    static let highlight = #"""
+        function () {
+          const r = this.getBoundingClientRect(), doc = this.ownerDocument;
+          const ring = doc.createElement('arcy-agent-highlight');
+          ring.style.cssText = `all: initial; position: fixed; z-index: 2147483647; pointer-events: none;
+            left: ${r.left - 4}px; top: ${r.top - 4}px; width: ${r.width + 8}px; height: ${r.height + 8}px;
+            border-radius: 8px; background: rgba(124, 92, 255, 0.08);
+            box-shadow: 0 0 0 2px rgba(124, 92, 255, 0.95), 0 0 18px 4px rgba(255, 92, 168, 0.45);
+            transition: opacity 0.6s ease; opacity: 1;`;
+          (doc.body ?? doc.documentElement).appendChild(ring);
+          setTimeout(() => { ring.style.opacity = '0'; setTimeout(() => ring.remove(), 650); }, 900);
+        }
+        """#
+
     /// Finds the one element a CSS selector names: the element, or how many matched when that isn't one.
     static let querySelector = #"""
         (selector) => {

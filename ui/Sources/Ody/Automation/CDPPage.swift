@@ -148,6 +148,7 @@ final class CDPPage {
                 try await Task.sleep(for: .milliseconds(100))
                 continue
             }
+            _ = try? await callOn(node, CDPScripts.highlight)
             return (node, (answer["x"] as? Double) ?? 0, (answer["y"] as? Double) ?? 0)
         }
     }

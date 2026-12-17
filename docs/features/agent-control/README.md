@@ -34,6 +34,15 @@ agent-browser: `tab.snapshot()` returns an accessibility tree with refs such as
 `@e3`, actions take a ref or a CSS selector and fail when the element is hidden,
 disabled or covered, and `read`, `eval` and `waitFor` round it out.
 
+## Where the agent works
+
+Arcy's own. A tab an agent touched in the last four seconds has a turning
+gradient around its sidebar card or favorite tile. Its page gets the same glow at
+its edges and a label naming the client from its MCP `initialize` ("Claude is
+working here"). Each element a click, fill, hover or select acts on gets a ring
+in the page that fades after a second; it takes no pointer events, so it
+doesn't change what the action hits.
+
 ## How it reaches pages
 
 With agent access on at launch, the app starts Chromium's DevTools protocol
