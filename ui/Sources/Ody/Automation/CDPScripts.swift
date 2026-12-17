@@ -102,6 +102,12 @@ enum CDPScripts {
         }
         """#
 
+    static let fieldValue = #"""
+        function() {
+          return this.isContentEditable ? this.innerText.replace(/\n$/, '') : String(this.value ?? '');
+        }
+        """#
+
     static let finishFill = #"""
         function(text) {
           if (!text) this.ownerDocument.execCommand('delete');

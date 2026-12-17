@@ -23,8 +23,11 @@ action:
 - `search` returns the TypeScript declarations of the `arcy` API, by section.
 - `execute` runs a script as the body of an async function in a fresh
   JavaScriptCore context whose only reach outside is `arcy`. It returns the
-  script's value and console output; a script runs for 30 s by default, and a
-  loop that never awaits is stopped after 10 s.
+  script's value and console output; a script runs for 60 s by default and up
+  to 900 s, and a loop that never awaits is stopped after 10 s. Each console
+  line also goes out as an MCP progress notification while the script runs, and
+  a timed-out script still returns its log and names the calls it was waiting
+  on.
 - `screenshot` returns a PNG of a tab, loaded in the background or not.
 
 The browser half of `arcy` works on the app's model: windows, Spaces, tabs as
@@ -32,7 +35,10 @@ favorites, pinned or unpinned, opening, focusing, loading in the background,
 pinning, moving and archiving, and history. The page half follows Vercel Labs'
 agent-browser: `tab.snapshot()` returns an accessibility tree with refs such as
 `@e3`, actions take a ref or a CSS selector and fail when the element is hidden,
-disabled or covered, and `read`, `eval` and `waitFor` round it out.
+disabled or covered, and `read`, `eval` and `waitFor` round it out. `fill`
+throws when its text didn't take, and `paste` sends a trusted paste through the
+system pasteboard, restoring what it held, for editors such as Google Sheets
+that draw their own text (Arcy's own).
 
 ## Where the agent works
 
@@ -51,8 +57,9 @@ from `/json/version` there; Chromium doesn't always leave `DevToolsActivePort`
 behind. Arcy's own user-data directory keeps it clear
 of Chrome 136's refusal on the default one. Core reports each page's target ID,
 which the page half attaches to over one browser connection. A background tab's
-page has no size, so while it is hidden it gets the window's size and focus
-emulation, cleared once the tab shows.
+page has no size, so while it is hidden it gets the window's size, and any
+hidden tab gets focus emulation so keys reach it; both clear once the tab
+shows.
 
 The same endpoint serves other CDP tools, such as agent-browser's `--cdp`,
 Playwright MCP's `--cdp-endpoint` or Chrome DevTools MCP's `--browserUrl`, at

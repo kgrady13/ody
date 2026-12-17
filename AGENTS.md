@@ -28,8 +28,8 @@ in commits or pull requests.
 
 ## Workflow
 
-Present the plan and wait for an explicit yes before writing code. Format with
-`swift format --in-place --recursive ui devkit` and clang-format from
-`.local/chromium/depot_tools` before committing. Verify on the stub and on the
-live engine with a renamed copy of the bundle, never by driving the author's
-own running Ody.
+Work ahead without waiting for a yes on the plan; flag only what needs the
+author's call. Format with `swift format --in-place --recursive ui devkit` and
+clang-format from `.local/chromium/depot_tools` before committing. Verify on
+the stub and on the live engine with a renamed copy of the bundle, never by
+driving the author's own running Ody.

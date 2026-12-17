@@ -51,13 +51,15 @@ final class ScriptRuntime {
         let isError: Bool
     }
 
-    func execute(_ code: String, timeout: TimeInterval) async -> Outcome {
+    /// `progress` gets each console line as it's logged, for a client watching a long script.
+    func execute(_ code: String, timeout: TimeInterval, progress: ((String) -> Void)? = nil) async -> Outcome {
         let context = JSContext()!
-        let logs = Logs()
+        let logs = Logs(progress: progress)
+        let calls = Calls()
         var setupError: String?
         context.exceptionHandler = { _, exception in setupError = exception?.toString() }
         Self.limitSynchronousRuns(of: context)
-        install(in: context, logs: logs)
+        install(in: context, logs: logs, calls: calls)
         for prelude in [Self.prelude] + modules.map(\.prelude) {
             context.evaluateScript(prelude)
             if let setupError { return Outcome(text: "The arcy API failed to load: \(setupError)", isError: true) }
@@ -83,13 +85,20 @@ final class ScriptRuntime {
                 """)
             Task {
                 try? await Task.sleep(for: .seconds(timeout))
-                finish.resume(Outcome(text: "Timed out after \(Int(timeout)) s", isError: true))
+                let waiting = calls.pending.isEmpty ? "" : " while waiting on " + calls.pending.joined(separator: ", ")
+                finish.resume(
+                    Outcome(
+                        text: "Timed out after \(Int(timeout)) s\(waiting). Its console output so far is below; "
+                            + "pass a longer timeout or split the work across runs.",
+                        isError: true))
             }
         }
+        // The context lives on until its promises settle; a timed-out script must not keep acting.
+        calls.ended = true
         return Outcome(text: Self.truncated(outcome.text + logs.text), isError: outcome.isError)
     }
 
-    private func install(in context: JSContext, logs: Logs) {
+    private func install(in context: JSContext, logs: Logs, calls: Calls) {
         let handlers = handlers
         let call: @convention(block) (String, String) -> JSValue = { name, json in
             let context = JSContext.current()!
@@ -98,10 +107,16 @@ final class ScriptRuntime {
                     reject?.call(withArguments: ["\(name) is not part of the arcy API"])
                     return
                 }
+                guard !calls.ended else {
+                    reject?.call(withArguments: ["the script has already ended"])
+                    return
+                }
                 let arguments =
                     (try? JSONSerialization.jsonObject(with: Data(json.utf8), options: .fragmentsAllowed)) as? [Any]
                     ?? []
+                let call = calls.begin(name)
                 Task { @MainActor in
+                    defer { calls.end(call) }
                     do {
                         let value = try await handler(arguments)
                         if let value, !(value is Void) {
@@ -193,10 +208,27 @@ final class ScriptRuntime {
 
     private final class Logs {
         private var lines: [String] = []
+        private let progress: ((String) -> Void)?
+        init(progress: ((String) -> Void)?) { self.progress = progress }
         func append(_ level: String, _ text: String) {
-            lines.append(level == "log" || level == "info" ? text : "[\(level)] \(text)")
+            let line = level == "log" || level == "info" ? text : "[\(level)] \(text)"
+            lines.append(line)
+            progress?(line)
         }
         var text: String { lines.isEmpty ? "" : "\n--- console ---\n" + lines.joined(separator: "\n") }
+    }
+
+    private final class Calls {
+        private var next = 0
+        private var running: [Int: String] = [:]
+        var ended = false
+        func begin(_ name: String) -> Int {
+            next += 1
+            running[next] = name
+            return next
+        }
+        func end(_ id: Int) { running[id] = nil }
+        var pending: [String] { running.sorted { $0.key < $1.key }.map { $0.value + "()" } }
     }
 
     private final class Finish {

@@ -81,7 +81,7 @@ final class AutomationServer {
         connection.onMessage = { [weak self, weak connection] message in
             guard let self, let connection else { return }
             Task { @MainActor in
-                if let reply = await self.reply(to: message) { connection.send(reply) }
+                if let reply = await self.reply(to: message, notify: connection.send) { connection.send(reply) }
             }
         }
         connection.onClose = { [weak self] in self?.connections[key] = nil }
@@ -91,7 +91,7 @@ final class AutomationServer {
 
     // MARK: MCP
 
-    private func reply(to message: [String: Any]) async -> [String: Any]? {
+    private func reply(to message: [String: Any], notify: @escaping ([String: Any]) -> Void) async -> [String: Any]? {
         guard let id = message["id"], let method = message["method"] as? String else { return nil }
         let params = message["params"] as? [String: Any] ?? [:]
         func result(_ value: [String: Any]) -> [String: Any] { ["jsonrpc": "2.0", "id": id, "result": value] }
@@ -117,7 +117,18 @@ final class AutomationServer {
             return result(["tools": Self.tools])
         case "tools/call":
             let arguments = params["arguments"] as? [String: Any] ?? [:]
-            let content = await call(params["name"] as? String ?? "", arguments)
+            var progress: ((String) -> Void)?
+            if let token = (params["_meta"] as? [String: Any])?["progressToken"] {
+                var count = 0
+                progress = { line in
+                    count += 1
+                    notify([
+                        "jsonrpc": "2.0", "method": "notifications/progress",
+                        "params": ["progressToken": token, "progress": count, "message": String(line.prefix(500))],
+                    ])
+                }
+            }
+            let content = await call(params["name"] as? String ?? "", arguments, progress: progress)
             return result(["content": content.items, "isError": content.isError])
         default:
             return [
@@ -126,7 +137,9 @@ final class AutomationServer {
         }
     }
 
-    private func call(_ name: String, _ arguments: [String: Any]) async -> (items: [[String: Any]], isError: Bool) {
+    private func call(_ name: String, _ arguments: [String: Any], progress: ((String) -> Void)?) async -> (
+        items: [[String: Any]], isError: Bool
+    ) {
         func text(_ value: String, error: Bool = false) -> ([[String: Any]], Bool) {
             ([["type": "text", "text": value]], error)
         }
@@ -135,8 +148,8 @@ final class AutomationServer {
             return text(runtime.search(arguments["query"] as? String ?? ""))
         case "execute":
             guard let code = arguments["code"] as? String else { return text("`code` is required", error: true) }
-            let timeout = min(max((arguments["timeout"] as? NSNumber)?.doubleValue ?? 30, 1), 300)
-            let outcome = await runtime.execute(code, timeout: timeout)
+            let timeout = min(max((arguments["timeout"] as? NSNumber)?.doubleValue ?? 60, 1), 900)
+            let outcome = await runtime.execute(code, timeout: timeout, progress: progress)
             return text(outcome.text, error: outcome.isError)
         case "screenshot":
             guard let page = context.page(arguments["tab"] as? String) else {
@@ -209,14 +222,18 @@ final class AutomationServer {
             "description":
                 "Run JavaScript against the Arcy browser, as the body of an async function with the global `arcy` "
                 + "API (read it with `search` first). `return` a JSON-able value; console.log output comes back "
-                + "too. Example: `const t = await arcy.tabs.open(\"https://example.com\"); "
+                + "too, and each console.log line is sent as a progress notification while it runs. Example: "
+                + "`const t = await arcy.tabs.open(\"https://example.com\"); "
                 + "await t.waitFor({load: true}); return await t.snapshot({interactive: true})`",
             "inputSchema": [
                 "type": "object",
                 "properties": [
                     "code": ["type": "string", "description": "The body of an async JavaScript function"],
                     "timeout": [
-                        "type": "number", "description": "Seconds before the script is abandoned; 30 by default",
+                        "type": "number",
+                        "description":
+                            "Seconds before the script is abandoned: 60 by default, up to 900. A timed-out script "
+                            + "still returns its console output, so log progress in long jobs",
                     ],
                 ],
                 "required": ["code"],

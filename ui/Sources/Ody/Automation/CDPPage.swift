@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 /// Page control of one tab's target: accessibility snapshots with refs, and input acting on refs or selectors,
@@ -9,6 +10,7 @@ final class CDPPage {
     /// The latest snapshot's refs, "e1" on, to backend DOM node IDs; each snapshot replaces them.
     private var refs: [String: Int] = [:]
     private var emulatesViewport = false
+    private var emulatesFocus = false
 
     init(client: CDPClient, targetID: String) {
         self.client = client
@@ -46,15 +48,17 @@ final class CDPPage {
         let visible = state?.first as? String == "visible"
         if visible, emulatesViewport {
             _ = try await send("Emulation.clearDeviceMetricsOverride")
-            _ = try await send("Emulation.setFocusEmulationEnabled", ["enabled": false])
             emulatesViewport = false
         } else if !visible, !emulatesViewport, (state?[1] as? NSNumber)?.intValue == 0 {
             _ = try await send(
                 "Emulation.setDeviceMetricsOverride",
                 ["width": Int(size.width), "height": Int(size.height), "deviceScaleFactor": 0, "mobile": false])
-            // Keys reach only a focused page.
-            _ = try await send("Emulation.setFocusEmulationEnabled", ["enabled": true])
             emulatesViewport = true
+        }
+        // Keys reach only a focused page, and a tab that was shown and then left keeps its size but loses focus.
+        if visible == emulatesFocus {
+            _ = try await send("Emulation.setFocusEmulationEnabled", ["enabled": !visible])
+            emulatesFocus = !visible
         }
     }
 
@@ -201,11 +205,51 @@ final class CDPPage {
         try await mouse("mouseMoved", point.x, point.y)
     }
 
-    func fill(_ target: String, _ text: String) async throws {
+    /// Answers what the field holds afterwards, which a formatting field may have changed from `text`.
+    func fill(_ target: String, _ text: String) async throws -> String {
         let node = try await actionable(target, "fill").node
-        guard try await callOn(node, CDPScripts.prepareFill, [text]) as? String != "done" else { return }
+        let before = try await callOn(node, CDPScripts.fieldValue) as? String ?? ""
+        guard try await callOn(node, CDPScripts.prepareFill, [text]) as? String != "done" else { return text }
         if !text.isEmpty { _ = try await send("Input.insertText", ["text": text]) }
         _ = try await callOn(node, CDPScripts.finishFill, [text])
+        let after = try await callOn(node, CDPScripts.fieldValue) as? String ?? ""
+        // An editor that draws its own text, as Google Docs and Sheets do, can take focus and drop the insert.
+        if after != text, after == before || (after.isEmpty && !text.isEmpty) {
+            throw ScriptError(
+                "fill of \(target) didn't take: it still holds \(Self.quote(after, limit: 80)); "
+                    + "for an editor that draws its own text, focus it and use type() or paste()")
+        }
+        return after
+    }
+
+    /// A trusted paste of `text` (and `html`, for editors that keep formatting) into the focused element, through
+    /// the system pasteboard, which gets back what it held. Arcy's own: Sheets turns pasted tab-separated lines into
+    /// a block of cells.
+    func paste(_ text: String, html: String?, into target: String?) async throws {
+        if let target {
+            let node = try await actionable(target, "focus").node
+            _ = try await callOn(node, "function() { this.focus() }")
+        }
+        let pasteboard = NSPasteboard.general
+        let saved = (pasteboard.pasteboardItems ?? []).map { item in
+            item.types.reduce(into: [NSPasteboard.PasteboardType: Data]()) { $0[$1] = item.data(forType: $1) }
+        }
+        pasteboard.clearContents()
+        pasteboard.declareTypes([.string] + (html == nil ? [] : [.html]), owner: nil)
+        pasteboard.setString(text, forType: .string)
+        if let html { pasteboard.setString(html, forType: .html) }
+        defer {
+            pasteboard.clearContents()
+            pasteboard.writeObjects(
+                saved.map { types in
+                    let item = NSPasteboardItem()
+                    for (type, data) in types { item.setData(data, forType: type) }
+                    return item
+                })
+        }
+        try await press("Meta+v")
+        // The page reads the pasteboard while it handles the key; a round trip lets that finish first.
+        _ = try await evaluate("0")
     }
 
     func type(_ text: String) async throws {

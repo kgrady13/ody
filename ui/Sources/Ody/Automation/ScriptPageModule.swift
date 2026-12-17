@@ -53,8 +53,11 @@ extension ScriptModule {
                     try args.string(1), button: opts["button"] as? String ?? "left", count: int(opts["count"]) ?? 1)
                 return nil
             },
-            "page.fill": { args in
-                try await page(args).fill(try args.string(1), try args.string(2))
+            "page.fill": { args in try await page(args).fill(try args.string(1), try args.string(2)) },
+            "page.paste": { args in
+                let opts = args.object(2)
+                try await page(args).paste(
+                    try args.string(1), html: opts["html"] as? String, into: opts["into"] as? String)
                 return nil
             },
             "page.type": { args in
@@ -111,6 +114,7 @@ extension ScriptModule {
             snapshot(opts = {}) { return __call("page.snapshot", this.id, opts) },
             click(target, opts = {}) { return __call("page.click", this.id, String(target), opts) },
             fill(target, text) { return __call("page.fill", this.id, String(target), String(text)) },
+            paste(text, opts = {}) { return __call("page.paste", this.id, String(text), opts) },
             type(text) { return __call("page.type", this.id, String(text)) },
             press(key) { return __call("page.press", this.id, String(key)) },
             hover(target) { return __call("page.hover", this.id, String(target)) },
@@ -145,8 +149,13 @@ extension ScriptModule {
           /** count: 2 for a double click. A hidden checkbox or radio is clicked through its label. */
           click(target: string, opts?: { button?: "left" | "right" | "middle"; count?: number }): Promise<void>
           /** Replaces a text field's or contenteditable's contents with text, firing input and change; "" clears.
-           *  Also sets date, time, color and range inputs. */
-          fill(target: string, text: string): Promise<void>
+           *  Also sets date, time, color and range inputs. Resolves to what the field then holds (a formatting field
+           *  may change it); throws if the text didn't take, as in editors that draw their own text. */
+          fill(target: string, text: string): Promise<string>
+          /** A real paste of text (and html, for rich editors) into the focused element, or into's element after
+           *  focusing it; the clipboard gets its contents back. In Google Sheets, select the top-left cell and paste
+           *  rows of tab-separated values to fill a block in one step. */
+          paste(text: string, opts?: { html?: string; into?: string }): Promise<void>
           /** Types into the focused element key by key, firing key events; newline is Enter. */
           type(text: string): Promise<void>
           /** One key or chord, as KeyboardEvent.key names joined by +: "Enter", "Tab", "Escape", "ArrowDown",
@@ -174,7 +183,20 @@ extension ScriptModule {
           pageURL(): Promise<string>; pageTitle(): Promise<string> }
         /** The page methods above, for the frontmost window's selected tab; url() and title() alias pageURL() and
          *  pageTitle(). */
-        arcy.page: { snapshot, click, fill, type, press, hover, select, check, scroll, read, eval, waitFor, pageURL,
-          pageTitle, url, title }
+        arcy.page: { snapshot, click, fill, paste, type, press, hover, select, check, scroll, read, eval, waitFor,
+          pageURL, pageTitle, url, title }
+
+        // # editors
+        // Rich editors such as Google Sheets, Docs and Figma draw their own text, so fill() can't reach their cells.
+        // Keys and pastes work in a background tab; there's no need to select it first.
+        // Sheets: move to a cell through the Name Box, then type or paste and confirm:
+        //   await t.fill('#t-name-box', 'B2'); await t.press('Enter')
+        //   await t.paste(['109268', '501100'].join('\n'))   // one value per row; \t between columns
+        // A paste fills a whole block in one step, which is faster and surer than typing cell by cell.
+        // Read back what you wrote before reporting it done. The sheet's CSV is the surest read:
+        //   await t.eval("fetch(location.pathname.split('/edit')[0] + '/export?format=csv&gid=' +
+        //     (location.hash.split('gid=')[1] || 0)).then(r => r.text())")
+        // Long jobs: pass execute's timeout (up to 900 s) and console.log as you go; a timed-out run still
+        // returns its log and names the call it was stuck on.
         """
 }
