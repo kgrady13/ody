@@ -673,6 +673,12 @@ void PageImpl::Stop() {
   }
 }
 
+void PageImpl::LoadIfNecessary() {
+  if (web_contents()) {
+    web_contents()->GetController().LoadIfNecessary();
+  }
+}
+
 void PageImpl::Activate() {
   if (!window_browser_ || !web_contents()) {
     return;

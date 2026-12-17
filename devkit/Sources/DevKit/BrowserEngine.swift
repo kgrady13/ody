@@ -880,6 +880,8 @@ public protocol Page: AnyObject, Observable {
     /// crashed page.
     func print()
     func stopLoading()
+    /// Starts a page restored from the last session loading, as showing it would.
+    func loadIfNecessary()
     func activate()
     /// As ADK's `performFindInPage`: never case-sensitive, scrolling to the active match, its results as `findResult`
     /// events. Empty text clears the find.

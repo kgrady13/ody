@@ -1171,6 +1171,12 @@ ODYPageDialogKind ToDialogKind(ody::Dialog::Kind kind) {
   }
 }
 
+- (void)loadIfNecessary {
+  if (_page) {
+    _page->LoadIfNecessary();
+  }
+}
+
 - (void)stopLoading {
   if (_page) {
     _page->Stop();

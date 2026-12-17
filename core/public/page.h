@@ -446,6 +446,8 @@ class Page {
   // crashed page or one outside a Browser.
   virtual void Print() = 0;
   virtual void Stop() = 0;
+  // Starts a page restored from the last session loading, as showing it would.
+  virtual void LoadIfNecessary() = 0;
   virtual void Activate() = 0;
   // As ArcCore's find: through Chrome's find tab helper, never case-sensitive,
   // scrolling to the active match. Empty text clears the find and reports no

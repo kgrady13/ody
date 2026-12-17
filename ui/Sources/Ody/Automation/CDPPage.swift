@@ -25,7 +25,14 @@ final class CDPPage {
     /// Arcy's own: a background tab's page has no size, so nothing in it lays out, hit-tests or reads. It gets the
     /// window's size until the tab shows.
     func prepareViewport(_ size: CGSize) async throws {
-        let state = try await evaluate("[document.visibilityState, innerWidth]") as? [Any]
+        // A page restored from the last session has no document until it loads; it answers once it has one.
+        var state: [Any]?
+        for attempt in 1...10 {
+            do {
+                state = try await evaluate("[document.visibilityState, innerWidth]", timeout: .seconds(2)) as? [Any]
+                break
+            } catch let error as ScriptError where attempt < 10 && error.message.contains("got no answer") {}
+        }
         let visible = state?.first as? String == "visible"
         if visible, emulatesViewport {
             _ = try await send("Emulation.clearDeviceMetricsOverride")

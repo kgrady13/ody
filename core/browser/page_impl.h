@@ -151,6 +151,7 @@ class PageImpl : public Page,
   void SavePage() override;
   void Print() override;
   void Stop() override;
+  void LoadIfNecessary() override;
   void Activate() override;
   void Find(const std::string& text, bool forward, bool find_match) override;
   void StopFinding() override;

@@ -295,6 +295,7 @@ import AppKit
     func savePage()
     func print()
     func stopLoading()
+    func loadIfNecessary()
     func activate()
     @objc(findText:forward:findMatch:) func find(_ text: String, forward: Bool, findMatch: Bool)
     func stopFinding()

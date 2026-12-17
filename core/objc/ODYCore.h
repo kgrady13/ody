@@ -364,6 +364,7 @@ typedef NS_ENUM(NSInteger, ODYStyleSheetResult) {
 - (void)savePage;
 - (void)print;
 - (void)stopLoading;
+- (void)loadIfNecessary;
 - (void)activate;
 // As ArcCore's find:forward:matchCase:findMatch:, never case-sensitive.
 - (void)findText:(NSString*)text

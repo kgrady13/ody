@@ -105,6 +105,7 @@ final class ChromiumPage: Page, MediaSession {
     func print() { page?.print() }
     func exitFullscreen() { page?.exitFullscreen() }
     func stopLoading() { page?.stopLoading() }
+    func loadIfNecessary() { page?.loadIfNecessary() }
     func activate() { page?.activate() }
     func find(_ text: String, direction: FindDirection, findMatch: Bool) {
         page?.find(text, forward: direction != .backward, findMatch: findMatch)

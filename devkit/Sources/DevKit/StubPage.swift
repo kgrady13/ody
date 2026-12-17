@@ -245,6 +245,7 @@ final class StubPage: Page, MediaSession {
     }
 
     func stopLoading() { finishLoading() }
+    func loadIfNecessary() {}
 
     /// As Chromium's tab strip: one active page per window, and only it shows its permission request.
     func activate() {

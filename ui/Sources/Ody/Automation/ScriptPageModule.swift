@@ -20,6 +20,7 @@ extension ScriptModule {
                 throw ScriptError("page control needs the Chromium engine with agent access on at launch")
             }
             context.touch(args.optionalString(0))
+            live.loadIfNecessary()
             let page = pages[targetID] ?? CDPPage(client: client, targetID: targetID)
             pages[targetID] = page
             try await page.prepareViewport(

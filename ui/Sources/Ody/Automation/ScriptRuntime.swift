@@ -163,6 +163,20 @@ final class ScriptRuntime {
         const __text = (args) => args.map((a) => typeof a === "string" ? a : __format(a)).join(" ")
         globalThis.console = Object.fromEntries(
           ["log", "info", "warn", "error", "debug"].map((level) => [level, (...args) => __log(level, __text(args))]))
+        // JavaScriptCore has no URL; enough of one for the parts scripts read.
+        globalThis.URL ??= class URL {
+          constructor(href, base) {
+            if (base && !/^[a-z][\\w+.-]*:/i.test(href)) href = String(base).replace(/[?#].*$/, '').replace(/[^/]*$/, '') + href
+            const m = /^([a-z][\\w+.-]*:)(?:\\/\\/([^/?#]*))?([^?#]*)(\\?[^#]*)?(#.*)?$/i.exec(href)
+            if (!m) throw new TypeError(`Invalid URL: ${href}`)
+            ;[this.href, this.protocol, this.host, this.pathname, this.search, this.hash] =
+              [href, m[1], m[2] || '', m[3] || '/', m[4] || '', m[5] || '']
+            this.hostname = this.host.replace(/:\\d+$/, '')
+            this.port = (/:(\\d+)$/.exec(this.host) || [])[1] || ''
+            this.origin = this.host ? `${this.protocol}//${this.host}` : 'null'
+          }
+          toString() { return this.href }
+        }
         globalThis.setTimeout = (fn, ms, ...args) => { __sleep(ms || 0).then(() => fn(...args)); return 0 }
         """
 
