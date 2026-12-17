@@ -24,21 +24,31 @@ final class CDPPage {
 
     /// Arcy's own: a background tab's page has no size, so nothing in it lays out, hit-tests or reads. It gets the
     /// window's size until the tab shows.
-    func prepareViewport(_ size: CGSize) async throws {
-        // A page restored from the last session has no document until it loads; it answers once it has one.
+    /// `awaiting` is the page's URL in the app: a page restored from the last session shows a blank document, or
+    /// none, until that loads, and a script means to act on what loads.
+    func prepareViewport(_ size: CGSize, awaiting url: URL?) async throws {
+        let blank = url == nil || url?.absoluteString == "about:blank"
         var state: [Any]?
-        for attempt in 1...10 {
+        for attempt in 1...150 {
             do {
-                state = try await evaluate("[document.visibilityState, innerWidth]", timeout: .seconds(2)) as? [Any]
-                break
-            } catch let error as ScriptError where attempt < 10 && error.message.contains("got no answer") {}
+                state =
+                    try await evaluate(
+                        "[document.visibilityState, innerWidth, location.href, document.readyState]",
+                        timeout: .seconds(2)) as? [Any]
+                if blank || attempt == 150
+                    || (state?[2] as? String != "about:blank" && state?[3] as? String != "loading")
+                {
+                    break
+                }
+                try await Task.sleep(for: .milliseconds(200))
+            } catch let error as ScriptError where attempt < 15 && error.message.contains("got no answer") {}
         }
         let visible = state?.first as? String == "visible"
         if visible, emulatesViewport {
             _ = try await send("Emulation.clearDeviceMetricsOverride")
             _ = try await send("Emulation.setFocusEmulationEnabled", ["enabled": false])
             emulatesViewport = false
-        } else if !visible, !emulatesViewport, (state?.last as? NSNumber)?.intValue == 0 {
+        } else if !visible, !emulatesViewport, (state?[1] as? NSNumber)?.intValue == 0 {
             _ = try await send(
                 "Emulation.setDeviceMetricsOverride",
                 ["width": Int(size.width), "height": Int(size.height), "deviceScaleFactor": 0, "mobile": false])

@@ -24,7 +24,8 @@ extension ScriptModule {
             let page = pages[targetID] ?? CDPPage(client: client, targetID: targetID)
             pages[targetID] = page
             try await page.prepareViewport(
-                NSApp.keyWindow?.contentView?.bounds.size ?? CGSize(width: 1280, height: 800))
+                NSApp.keyWindow?.contentView?.bounds.size ?? CGSize(width: 1280, height: 800),
+                awaiting: live.url)
             return page
         }
         context.capture = { tabID in
