@@ -46,16 +46,17 @@ doesn't change what the action hits.
 ## How it reaches pages
 
 With agent access on at launch, the app starts Chromium's DevTools protocol
-server on a free localhost port (`--remote-debugging-port=0`); Chromium writes
-the port to `DevToolsActivePort`. Arcy's own user-data directory keeps it clear
+server on a localhost port the app picks itself, and finds the browser target
+from `/json/version` there; Chromium doesn't always leave `DevToolsActivePort`
+behind. Arcy's own user-data directory keeps it clear
 of Chrome 136's refusal on the default one. Core reports each page's target ID,
 which the page half attaches to over one browser connection. A background tab's
 page has no size, so while it is hidden it gets the window's size and focus
 emulation, cleared once the tab shows.
 
 The same endpoint serves other CDP tools, such as agent-browser's `--cdp`,
-Playwright MCP's `--cdp-endpoint` or Chrome DevTools MCP's `--browserUrl`, with
-the port from `DevToolsActivePort`.
+Playwright MCP's `--cdp-endpoint` or Chrome DevTools MCP's `--browserUrl`, at
+the port `lsof -iTCP -sTCP:LISTEN -a -c Arcy` shows.
 
 ## Limits
 
