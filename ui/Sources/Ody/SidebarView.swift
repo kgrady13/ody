@@ -1097,22 +1097,13 @@ struct TabRow: View {
                 if let peek {
                     PeekBadge(favicon: peek.favicon)
                 } else if showsButton {
-                    SidebarCellButton(glyph: glyph) {
-                        if glyph == .minus {
-                            bounces += 1
-                            model.close(tab.id)
-                        } else if pinned {
-                            model.archivePinned(tab.id)
-                        } else {
-                            model.close(tab.id)
-                        }
-                    }
-                    .odyToolTip(
-                        glyph == .minus ? "Close and Keep Pinned" : "Archive this tab",
-                        shortcut: current ? model.keyBindings.state.shortcut(for: "archiveTab") : nil,
-                        delay: OdyToolTipConfiguration.controlDelay,
-                        priority: 1
-                    )
+                    SidebarCellButton(glyph: glyph) { closeButtonAction(glyph: glyph, pinned: pinned) }
+                        .odyToolTip(
+                            glyph == .minus ? "Close and Keep Pinned" : "Archive this tab",
+                            shortcut: current ? model.keyBindings.state.shortcut(for: "archiveTab") : nil,
+                            delay: OdyToolTipConfiguration.controlDelay,
+                            priority: 1
+                        )
                 }
             }
             .padding(.trailing, 6)
@@ -1143,6 +1134,10 @@ struct TabRow: View {
         )
         .sidebarDragFrame { if !inCard { drag?.rows[tab.id] = SidebarDrag.RowFrame(rect: $0, spaceID: spaceID) } }
         .onDisappear { if !inCard { drag?.rows[tab.id] = nil } }
+        // As Arc: a middle click on a row does what its ✕ or − does.
+        .onMiddleClick(isEnabled: !inCard && !renaming && drag?.entry == nil) {
+            closeButtonAction(glyph: glyph, pinned: pinned)
+        }
         .platformContextMenu(
             isEnabled: inCard
                 ? model.library != nil
@@ -1168,6 +1163,17 @@ struct TabRow: View {
             model.toggleMultiSelection(tab.id)
         } else {
             model.extendMultiSelection(to: tab.id)
+        }
+    }
+
+    private func closeButtonAction(glyph: SidebarCellButton.Glyph, pinned: Bool) {
+        if glyph == .minus {
+            bounces += 1
+            model.close(tab.id)
+        } else if pinned {
+            model.archivePinned(tab.id)
+        } else {
+            model.close(tab.id)
         }
     }
 
