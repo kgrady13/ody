@@ -38,30 +38,82 @@ extension View {
     }
 }
 
-/// Over a page an agent is driving: the glow at its edges and a label naming the agent.
+/// Arcy's own: the page's edge with a tab rising from the middle of its bottom, as one outline, so the glow runs
+/// unbroken from the frame around the label.
+private struct AgentFrame: InsettableShape {
+    var tab: CGSize
+    var inset: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let frame = rect.insetBy(dx: inset, dy: inset)
+        guard tab.width > 0 else { return Path(frame) }
+        var path = Path()
+        path.move(to: CGPoint(x: frame.minX, y: frame.minY))
+        path.addLine(to: CGPoint(x: frame.maxX, y: frame.minY))
+        path.addLine(to: CGPoint(x: frame.maxX, y: frame.maxY))
+        Self.addTabEdge(to: &path, width: tab.width + 2 * inset, height: tab.height, base: frame.maxY, midX: frame.midX)
+        path.addLine(to: CGPoint(x: frame.minX, y: frame.maxY))
+        path.closeSubpath()
+        return path
+    }
+
+    func inset(by amount: CGFloat) -> AgentFrame { AgentFrame(tab: tab, inset: inset + amount) }
+
+    static let flare: CGFloat = 8
+    static let corner: CGFloat = 10
+
+    /// From the right of the tab to its left along `base`, flaring into the base as a tab in a tab strip does.
+    static func addTabEdge(to path: inout Path, width: CGFloat, height: CGFloat, base: CGFloat, midX: CGFloat) {
+        let left = midX - width / 2, right = midX + width / 2, top = base - height
+        let corner = min(Self.corner, height / 2), flare = min(Self.flare, height / 2)
+        path.addLine(to: CGPoint(x: right + flare, y: base))
+        path.addQuadCurve(to: CGPoint(x: right, y: base - flare), control: CGPoint(x: right, y: base))
+        path.addLine(to: CGPoint(x: right, y: top + corner))
+        path.addQuadCurve(to: CGPoint(x: right - corner, y: top), control: CGPoint(x: right, y: top))
+        path.addLine(to: CGPoint(x: left + corner, y: top))
+        path.addQuadCurve(to: CGPoint(x: left, y: top + corner), control: CGPoint(x: left, y: top))
+        path.addLine(to: CGPoint(x: left, y: base - flare))
+        path.addQuadCurve(to: CGPoint(x: left - flare, y: base), control: CGPoint(x: left, y: base))
+    }
+}
+
+/// The tab's own area, flare included, in the overlay's coordinates, for the material behind the label.
+private struct AgentTab: Shape {
+    var tab: CGSize
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.maxY))
+        AgentFrame.addTabEdge(to: &path, width: tab.width, height: tab.height, base: rect.maxY, midX: rect.midX)
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Over a page an agent is driving: the glow at its edges, rising into a tab that names the agent.
 struct AgentPageOverlay: View {
     let pageID: UUID
+    @State private var label = CGSize.zero
 
     var body: some View {
         let activity = AgentActivity.shared
         let active = activity.pageIDs.contains(pageID)
-        Color.clear
-            .agentGlow(active, in: Rectangle(), lineWidth: 6, blur: 8)
-            .overlay(alignment: .bottom) {
-                if active {
-                    // Arcy's own: a tab standing on the page's bottom edge, flat where it meets the edge.
-                    let tab = UnevenRoundedRectangle(topLeadingRadius: 10, topTrailingRadius: 10, style: .continuous)
-                    Label("\(activity.clientName) is working here", systemImage: "sparkles")
-                        .font(.system(size: 12, weight: .medium))
-                        .padding(.horizontal, 14)
-                        .padding(.top, 6)
-                        .padding(.bottom, 5)
-                        .background(.regularMaterial, in: tab)
-                        .agentGlow(true, in: tab, lineWidth: 1.5, blur: 2)
-                        .transition(.opacity.combined(with: .move(edge: .bottom)))
-                }
+        let lineWidth: CGFloat = 6
+        ZStack(alignment: .bottom) {
+            if active {
+                Label("\(activity.clientName) is working here", systemImage: "sparkles")
+                    .font(.system(size: 12, weight: .medium))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
+                    .onGeometryChange(for: CGSize.self, of: \.size) { label = $0 }
+                    .padding(.bottom, lineWidth / 2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .background(.regularMaterial, in: AgentTab(tab: label))
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
-            .animation(.easeInOut(duration: 0.35), value: active)
-            .allowsHitTesting(false)
+            Color.clear.agentGlow(active, in: AgentFrame(tab: label), lineWidth: lineWidth, blur: 8)
+        }
+        .animation(.easeInOut(duration: 0.35), value: active)
+        .allowsHitTesting(false)
     }
 }
