@@ -8,7 +8,8 @@ enum AppEngine {
     static func make() -> any BrowserApplication {
         if environment("ENGINE") != "stub",
             let chromium = ChromiumBrowserApplication.bundled(
-                userDataDirectory: dataDirectory.appendingPathComponent("Chromium", isDirectory: true))
+                userDataDirectory: dataDirectory.appendingPathComponent("Chromium", isDirectory: true),
+                remoteDebugging: AgentAccess.isAllowed)
         {
             return chromium
         }

@@ -383,6 +383,9 @@ class Page {
   // for and its redirects never show here.
   virtual std::string CommittedURL() const = 0;
   virtual std::string Title() const = 0;
+  // The DevTools target ID of the page in the tab, not the tab's own target,
+  // which answers only the Target domain.
+  virtual std::string DevToolsTargetID() const = 0;
   virtual bool IsLoading() const = 0;
   virtual double LoadProgress() const = 0;
   // Chrome's session ID of the page's tab, as ArcCore's restoration data keeps

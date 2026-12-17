@@ -813,6 +813,30 @@ final class WindowModel {
         select(tab.id)
     }
 
+    /// Arcy's own, for agents: at the top of the Space's unpinned tabs, or the end of its pinned ones, with its page
+    /// made here without showing it, as the command bar's background open does.
+    func openBackgroundTab(_ url: URL, in spaceID: UUID, pinned: Bool) -> UUID {
+        let tab = makeTab(url: url)
+        store.edit { state in
+            state.insertTab(tab, atTopOf: spaceID)
+            if pinned { state.togglePin(tab.id) }
+        }
+        createdDates[tab.id] = .now
+        loadInBackground(tab.id)
+        return tab.id
+    }
+
+    /// Arcy's own, for agents: the tab's live page, wherever it is, loads `url`; a tab without one gets it here
+    /// without being shown, so no other window gives up its page.
+    func loadInBackground(_ tabID: UUID, url: URL? = nil) {
+        if let page = livePage(for: tabID) {
+            if let url { page.load(url) }
+            return
+        }
+        if let url { pendingURLs[tabID] = url }
+        ensurePage(tabID)
+    }
+
     /// As Arc's reuse of a Little window: it was opened on this very address, shows a page of its host, and that
     /// page can't go back, by its history or to the page that opened it.
     func reusesLittleWindow(for url: URL) -> Bool {

@@ -118,6 +118,7 @@ class PageImpl : public Page,
   std::string VisibleURL() const override;
   std::string CommittedURL() const override;
   std::string Title() const override;
+  std::string DevToolsTargetID() const override;
   bool IsLoading() const override;
   double LoadProgress() const override;
   int32_t GetTabSessionID() const override;

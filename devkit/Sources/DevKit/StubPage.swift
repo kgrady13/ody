@@ -17,6 +17,7 @@ final class StubPage: Page, MediaSession {
     var canGoBack: Bool { historyIndex > 0 }
     var canGoForward: Bool { historyIndex < history.count - 1 }
     let tabSessionID = StubPage.nextTabSessionID()
+    let devToolsTargetID: String? = nil
     var profileID: UUID { context.id }
     private(set) var favicon: NSImage?
     let fullscreenOrigin: String? = nil

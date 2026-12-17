@@ -27,6 +27,8 @@ public protocol BrowserApplication: AnyObject {
     var incognitoDisabled: Bool { get }
     /// As ADK's "Chromium Engine Version": the release of the Chromium the engine is built on, nil without one.
     var chromiumVersion: String? { get }
+    /// The browser target of the engine's DevTools protocol server, nil while it has none.
+    var devToolsEndpoint: URL? { get }
     /// As ADK's `BrowserContextID`: the profile's own context, or its incognito one, which shares its preferences
     /// and extensions, reads its history and keeps nothing once its last window has closed. As ADK's download
     /// manager per context, an incognito one's downloads are its own and leave the list with it.
@@ -809,6 +811,8 @@ public protocol Page: AnyObject, Observable {
     var canGoForward: Bool { get }
     /// The engine's session ID of the page's tab, kept while the page lives, as Arc's restoration data stores it.
     var tabSessionID: Int32 { get }
+    /// The tab's target in the engine's DevTools protocol server; nil on an engine without one.
+    var devToolsTargetID: String? { get }
     /// The profile whose context the page was made in, its own or its incognito one, as ADK's `BrowserContextID`.
     /// A move to another window keeps it.
     var profileID: UUID { get }

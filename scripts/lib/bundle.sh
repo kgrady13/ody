@@ -60,4 +60,7 @@ finish_bundle() {
   for resources in Ody_Ody DomainParser_DomainParser; do
     ditto "$(dirname "$executable")/$resources.bundle" "$bundle/Contents/Resources/$resources.bundle"
   done
+  # The stdio helper MCP clients launch; it relays to the app's socket.
+  cp "$(dirname "$executable")/arcy-mcp" "$bundle/Contents/MacOS/arcy-mcp"
+  sign "$bundle/Contents/MacOS/arcy-mcp"
 }

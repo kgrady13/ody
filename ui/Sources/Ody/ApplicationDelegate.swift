@@ -19,6 +19,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
     private let softwareUpdate = SoftwareUpdate(client: .live()) { ApplicationDelegate.relaunch() }
     private let spaceNamesWithMissingProfiles: [String]
     private var askingToQuit = false
+    private var automation: AutomationServer?
+    private var agentAccessObserver: (any NSObjectProtocol)?
     private var isLaunching = true
     private var pendingLinks: [URL] = []
     /// The windows AppKit asked back before the app was ready for them.
@@ -122,6 +124,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
         globalHotkey = GlobalHotkeyManager(keyBindings: store.keyBindings) { [weak self] in
             self?.createOrFocusLittleWindow(.globalHotkey, profileID: nil)
         }
+        startAutomation()
         NSApplication.shared.activate(ignoringOtherApps: true)
         // From the run loop, so the pages go on working under the alert: they run on the main queue.
         if !spaceNamesWithMissingProfiles.isEmpty {
@@ -129,6 +132,23 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
         } else if offerImport {
             importBrowserData(nil)
         }
+    }
+
+    /// Follows Settings ▸ Advanced as it changes.
+    private func startAutomation() {
+        let context = AutomationContext(engine: engine)
+        let browser = ScriptModule.browser(context, store: store) { [weak self] in self?.globalWindow(for: $0) }
+        automation = AutomationServer(
+            socketURL: AgentAccess.socketURL, context: context, modules: [browser, .page(context)])
+        updateAutomation()
+        agentAccessObserver = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.updateAutomation() } }
+    }
+
+    private func updateAutomation() {
+        guard let automation, !store.quitting, AgentAccess.isAllowed != automation.isRunning else { return }
+        if AgentAccess.isAllowed { automation.start() } else { automation.stop() }
     }
 
     /// Arc's alert, with its words and its second's wait after the windows are back.
@@ -208,6 +228,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
             store.saveSessionRestorationAndFreeze()
             for window in windows { window.model.archivePeeks() }
             store.saveAndFreeze()
+            automation?.stop()
             engine.terminate()
         }
         return .terminateLater

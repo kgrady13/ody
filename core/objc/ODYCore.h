@@ -299,6 +299,7 @@ typedef NS_ENUM(NSInteger, ODYStyleSheetResult) {
 @property(nonatomic, readonly, nullable) NSURL* url;
 @property(nonatomic, readonly, nullable) NSURL* committedURL;
 @property(nonatomic, readonly) NSString* title;
+@property(nonatomic, readonly) NSString* devToolsTargetID;
 @property(nonatomic, readonly, getter=isLoading) BOOL loading;
 @property(nonatomic, readonly) double loadProgress;
 // Chrome's session ID of the page's tab, kept while the page lives.

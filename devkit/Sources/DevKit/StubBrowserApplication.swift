@@ -10,6 +10,7 @@ public final class StubBrowserApplication: BrowserApplication {
     public let adBlocker: AdBlocker
     public let incognitoDisabled = UserDefaults.standard.integer(forKey: "IncognitoModeAvailability") == 1
     public let chromiumVersion: String? = nil
+    public let devToolsEndpoint: URL? = nil
     private let profilesFile: URL
     /// What Chromium's profile storage is to the live engine: the stub's profiles and names, kept across launches.
     private var profiles: [StubProfile] {

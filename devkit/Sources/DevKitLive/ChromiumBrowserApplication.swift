@@ -32,7 +32,8 @@ public final class ChromiumBrowserApplication: BrowserApplication {
 
     /// Loads the framework from the app bundle, or nil when the bundle has none. Call it before the process starts a
     /// second thread: PartitionAlloc installs its allocator when the framework loads.
-    public static func bundled(userDataDirectory: URL) -> ChromiumBrowserApplication? {
+    /// `remoteDebugging` starts Chromium's DevTools protocol server on a free localhost port.
+    public static func bundled(userDataDirectory: URL, remoteDebugging: Bool = false) -> ChromiumBrowserApplication? {
         guard
             let frameworks = Bundle.main.privateFrameworksURL,
             case let path = frameworks.appendingPathComponent("Chromium Framework.framework/Chromium Framework").path,
@@ -47,13 +48,31 @@ public final class ChromiumBrowserApplication: BrowserApplication {
             return nil
         }
         return ChromiumBrowserApplication(
-            main: unsafeBitCast(symbol, to: CoreMain.self), userDataDirectory: userDataDirectory)
+            main: unsafeBitCast(symbol, to: CoreMain.self), userDataDirectory: userDataDirectory,
+            remoteDebugging: remoteDebugging)
     }
 
-    private init(main: CoreMain, userDataDirectory: URL) {
+    private init(main: CoreMain, userDataDirectory: URL, remoteDebugging: Bool) {
         self.main = main
         dataDirectory = userDataDirectory.deletingLastPathComponent()
-        arguments = CommandLine.arguments + ["--user-data-dir=\(userDataDirectory.path)"]
+        self.userDataDirectory = userDataDirectory
+        arguments =
+            CommandLine.arguments + ["--user-data-dir=\(userDataDirectory.path)"]
+            + (remoteDebugging ? ["--remote-debugging-port=0"] : [])
+        // A last run's file would name a port nothing listens on.
+        try? FileManager.default.removeItem(at: userDataDirectory.appendingPathComponent("DevToolsActivePort"))
+    }
+
+    private let userDataDirectory: URL
+
+    /// Chromium writes the port it chose and the browser target's path here once the server listens.
+    public var devToolsEndpoint: URL? {
+        guard
+            let text = try? String(
+                contentsOf: userDataDirectory.appendingPathComponent("DevToolsActivePort"), encoding: .utf8),
+            case let lines = text.split(separator: "\n"), lines.count >= 2, let port = Int(lines[0])
+        else { return nil }
+        return URL(string: "ws://127.0.0.1:\(port)\(lines[1])")
     }
 
     public func run(ready: @escaping @MainActor () -> Void) -> Int32 {

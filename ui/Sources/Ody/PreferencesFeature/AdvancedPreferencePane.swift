@@ -10,6 +10,7 @@ struct AdvancedPreferencePane: View {
     @AppStorage(WindowContentGrabber.key) private var contentWindowDragging = true
     @AppStorage(ToolbarAddressLabel.fullURLPreferenceKey) private var showsFullURL = false
     @AppStorage(AutomaticPictureInPicture.key) private var autoPipDisabled = false
+    @AppStorage(AgentAccess.key) private var allowsAgents = true
 
     var body: some View {
         ScrollView {
@@ -40,11 +41,25 @@ struct AdvancedPreferencePane: View {
                         "Enable Picture in Picture when you leave a video tab", symbol: "play.square", tile: .purple,
                         isOn: inverted($autoPipDisabled))
                 }
+                section {
+                    row("Allow agents to control Arcy", symbol: "sparkles", tile: .orange, isOn: $allowsAgents)
+                    Text("Agents connect with \(Self.mcpCommand). Page control changes apply when Arcy relaunches.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.bottom, 10)
+                }
                 Button("More Settings…", action: openMoreSettings)
             }
             .padding(.horizontal, 64)
             .padding(.vertical, 20)
         }
+    }
+
+    private static var mcpCommand: String {
+        let helper = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/arcy-mcp").path
+        return "claude mcp add arcy -- " + (helper.contains(" ") ? "'\(helper)'" : helper)
     }
 
     private func section(@ViewBuilder rows: () -> some View) -> some View {

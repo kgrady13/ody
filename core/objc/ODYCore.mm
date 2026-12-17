@@ -817,6 +817,10 @@ ODYPageDialogKind ToDialogKind(ody::Dialog::Kind kind) {
   return _page ? ToNSString(_page->Title()) : @"";
 }
 
+- (NSString*)devToolsTargetID {
+  return _page ? ToNSString(_page->DevToolsTargetID()) : @"";
+}
+
 - (BOOL)isLoading {
   return _page && _page->IsLoading();
 }

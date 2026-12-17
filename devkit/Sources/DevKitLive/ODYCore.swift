@@ -251,6 +251,7 @@ import AppKit
     var url: URL? { get }
     var committedURL: URL? { get }
     var title: String { get }
+    var devToolsTargetID: String { get }
     var isLoading: Bool { get }
     var loadProgress: Double { get }
     var tabSessionID: Int32 { get }

@@ -38,6 +38,7 @@ that every online integration still works.
 - [Shortcuts](key-bindings/README.md)
 - [Space theme editor](space-theme/README.md)
 - [Undo and redo](undo/README.md)
+- [Agent control](agent-control/README.md)
 - [Copy URL](copy-url/README.md)
 - [Extensions](extensions/README.md)
 - [Picture-in-picture](picture-in-picture/README.md)

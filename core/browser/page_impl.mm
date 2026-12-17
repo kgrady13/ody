@@ -43,6 +43,7 @@
 #include "components/tabs/public/tab_interface.h"
 #include "components/url_formatter/elide_url.h"
 #include "components/viz/common/frame_sinks/copy_output_result.h"
+#include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/frame_tree_node_id.h"
 #include "content/public/browser/media_session.h"
 #include "content/public/browser/navigation_controller.h"
@@ -352,6 +353,13 @@ std::string PageImpl::CommittedURL() const {
 std::string PageImpl::Title() const {
   return web_contents() ? base::UTF16ToUTF8(web_contents()->GetTitle())
                         : std::string();
+}
+
+std::string PageImpl::DevToolsTargetID() const {
+  return web_contents()
+             ? content::DevToolsAgentHost::GetOrCreateFor(web_contents())
+                   ->GetId()
+             : std::string();
 }
 
 bool PageImpl::IsLoading() const {

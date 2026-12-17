@@ -48,6 +48,7 @@ final class ChromiumPage: Page, MediaSession {
 
     var view: NSView { hostingView }
     var tabSessionID: Int32 { page?.tabSessionID ?? -1 }
+    var devToolsTargetID: String? { page.map(\.devToolsTargetID).flatMap { $0.isEmpty ? nil : $0 } }
     let profileID: UUID
     var mediaSession: any MediaSession { self }
     var selectedText: String { page?.selectedText ?? "" }

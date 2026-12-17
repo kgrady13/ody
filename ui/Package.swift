@@ -4,7 +4,10 @@ import PackageDescription
 let package = Package(
     name: "Ody",
     platforms: [.macOS(.v14)],
-    products: [.executable(name: "Ody", targets: ["Ody"])],
+    products: [
+        .executable(name: "Ody", targets: ["Ody"]),
+        .executable(name: "arcy-mcp", targets: ["ArcyMCP"]),
+    ],
     dependencies: [
         .package(path: "../devkit"),
         // The version Arc bundles, for its public suffix list.
@@ -27,6 +30,7 @@ let package = Package(
             ],
             // SwiftPM gives the executable no path to the bundle's Frameworks, where Sparkle.framework goes.
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
-        )
+        ),
+        .executableTarget(name: "ArcyMCP"),
     ]
 )
