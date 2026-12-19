@@ -48,6 +48,18 @@ The checkout, build output and separate development profile live in
 `.local/chromium/` inside your Ody checkout. Each project keeps its own
 Chromium build, so your existing `~/chromium` setup is unaffected.
 
+### Touch ID passkeys
+
+Saving passkeys with Touch ID needs a signed app. Put a Mac development
+provisioning profile at `.local/signing/Arcy.provisionprofile` and
+`scripts/run.sh` signs with your Apple Development certificate and that profile;
+without it the build is ad-hoc signed and the passkey dialog offers only phones
+and security keys. The profile must cover this Mac and belong to the team in
+Chromium's `BRANDING` file (`MAC_TEAM_ID`, set by a patch). These passkeys stay
+on this Mac. iCloud Keychain also needs Apple to grant
+`com.apple.developer.web-browser.public-key-credential`; `run.sh` adds it once
+the profile carries it.
+
 `scripts/build.sh --check` checks prerequisites without downloading or building.
 The Chromium version and build flags are in `chromium/`.
 

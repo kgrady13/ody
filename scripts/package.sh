@@ -71,20 +71,9 @@ else
   log "ODY_UPDATE_PUBLIC_KEY is empty: this build will not update itself"
 fi
 
-# Inside out, in the order of Chromium's sign_chrome.py: the build's linker signatures alone fail strict verification.
-# Sparkle's parts go in the order its documentation signs them.
+# The build's linker signatures alone fail strict verification.
 log "signing"
-versioned="$bundle/Contents/Frameworks/Chromium Framework.framework/Versions/$version"
-for code in "$versioned"/Libraries/*.dylib "$versioned"/Helpers/*; do
-  sign "$code"
-done
-sign "$bundle/Contents/Frameworks/Chromium Framework.framework"
-sparkle="$bundle/Contents/Frameworks/Sparkle.framework"
-sign "$sparkle/Versions/B/XPCServices/Installer.xpc"
-sign --preserve-metadata=entitlements "$sparkle/Versions/B/XPCServices/Downloader.xpc"
-sign "$sparkle/Versions/B/Autoupdate"
-sign "$sparkle/Versions/B/Updater.app"
-sign "$sparkle"
+sign_nested "$bundle"
 sign "$bundle"
 
 if [[ -n "$public_key" ]]; then

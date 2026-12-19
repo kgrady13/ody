@@ -1,0 +1,19 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kgrady13 <karson@massivelyhuman.com>
+Date: Fri, 18 Dec 2026 16:18:45 -0800
+Subject: [PATCH] feat: set the mac team id so touch id can keep passkeys
+
+---
+ chrome/app/theme/chromium/BRANDING | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/chrome/app/theme/chromium/BRANDING b/chrome/app/theme/chromium/BRANDING
+index f8363d5b294fe210ebfdd18374e95b54d6ff5c17..17b4d8f2eb69b4c738266ee0277b4c5216cccecb 100644
+--- a/chrome/app/theme/chromium/BRANDING
++++ b/chrome/app/theme/chromium/BRANDING
+@@ -7,4 +7,4 @@ PRODUCT_INSTALLER_SHORTNAME=Chromium Installer
+ COPYRIGHT=Copyright @LASTCHANGE_YEAR@ The Chromium Authors. All rights reserved.
+ MAC_BUNDLE_ID=org.chromium.Chromium
+ MAC_CREATOR_CODE=Cr24
+-MAC_TEAM_ID=
++MAC_TEAM_ID=764989945Y

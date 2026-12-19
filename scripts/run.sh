@@ -72,7 +72,11 @@ else
 PLIST
 fi
 finish_bundle "$executable" "$bundle"
-sign "$bundle"
+if [[ "$mode" == live && -f "$signing_profile" ]]; then
+  sign_development "$bundle"
+else
+  sign "$bundle"
+fi
 
 [[ "${ODY_ASSEMBLE_ONLY-${OA_ASSEMBLE_ONLY:-0}}" == "1" ]] && exit 0
 data_directory="${ODY_DATA_DIRECTORY-${OA_DATA_DIRECTORY:-}}"
