@@ -58,7 +58,7 @@ diff --git a/content/browser/renderer_host/render_widget_host_view_mac.mm b/cont
 index 031d41c19c84c4af95f701b56a6c1f4dd7dfa05b..3ebc7c487074693d83e68e26e22d16cfe40808a6 100644
 --- a/content/browser/renderer_host/render_widget_host_view_mac.mm
 +++ b/content/browser/renderer_host/render_widget_host_view_mac.mm
-@@ -922,6 +922,20 @@ void SendVisibleTimeRequestToDelegatedFrameHost(
+@@ -922,6 +922,20 @@ void RenderWidgetHostViewMac::OnGestureEvent(
    }
  }
  

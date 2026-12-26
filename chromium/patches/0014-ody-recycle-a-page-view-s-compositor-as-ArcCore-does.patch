@@ -49,7 +49,7 @@ diff --git a/content/browser/renderer_host/browser_compositor_view_mac.mm b/cont
 index 4ab8a9cf166665a3dee3069e237d36788c15447a..eb8e95cf2b485f2a80da4e5baa43fe8a252a0d46 100644
 --- a/content/browser/renderer_host/browser_compositor_view_mac.mm
 +++ b/content/browser/renderer_host/browser_compositor_view_mac.mm
-@@ -50,9 +50,11 @@
+@@ -50,9 +50,11 @@ BrowserCompositorMac::BrowserCompositorMac(
      ui::AcceleratedWidgetMacNSView* accelerated_widget_mac_ns_view,
      BrowserCompositorMacClient* client,
      bool render_widget_host_is_hidden,
@@ -62,7 +62,7 @@ index 4ab8a9cf166665a3dee3069e237d36788c15447a..eb8e95cf2b485f2a80da4e5baa43fe8a
        weak_factory_(this) {
    GetBrowserCompositors().insert(this);
  
-@@ -251,7 +253,8 @@
+@@ -251,7 +253,8 @@ void BrowserCompositorMac::TransitionToState(State new_state) {
    if (state_ == HasOwnCompositor) {
      recyclable_compositor_->widget()->ResetNSView();
      recyclable_compositor_->compositor()->SetRootLayer(nullptr);
@@ -72,7 +72,7 @@ index 4ab8a9cf166665a3dee3069e237d36788c15447a..eb8e95cf2b485f2a80da4e5baa43fe8a
    }
  
    // The compositor is now detached. If this is the target state, we're done.
-@@ -272,8 +275,14 @@
+@@ -272,8 +275,14 @@ void BrowserCompositorMac::TransitionToState(State new_state) {
      state_ = UseParentLayerCompositor;
    }
    if (new_state == HasOwnCompositor) {
@@ -89,7 +89,7 @@ index 4ab8a9cf166665a3dee3069e237d36788c15447a..eb8e95cf2b485f2a80da4e5baa43fe8a
      display::ScreenInfo current = client_->GetCurrentScreenInfo();
      recyclable_compositor_->UpdateSurface(
          dfh_size_pixels_, current.device_scale_factor,
-@@ -301,10 +310,15 @@
+@@ -301,10 +310,15 @@ void BrowserCompositorMac::DisableRecyclingForShutdown() {
      BrowserCompositorMac* browser_compositor = *GetBrowserCompositors().begin();
      browser_compositor->client_->DestroyCompositorForShutdown();
    }
@@ -124,7 +124,7 @@ diff --git a/content/browser/renderer_host/render_widget_host_view_mac.mm b/cont
 index 3ebc7c487074693d83e68e26e22d16cfe40808a6..4cf7128b216a1dd0878e218c0f02ed3511daa16d 100644
 --- a/content/browser/renderer_host/render_widget_host_view_mac.mm
 +++ b/content/browser/renderer_host/render_widget_host_view_mac.mm
-@@ -253,7 +253,8 @@ void SendVisibleTimeRequestToDelegatedFrameHost(
+@@ -253,7 +253,8 @@ id RenderWidgetHostViewMac::GetAccessibilityFocusedUIElement() {
  ///////////////////////////////////////////////////////////////////////////////
  // RenderWidgetHostViewMac, public:
  
@@ -134,7 +134,7 @@ index 3ebc7c487074693d83e68e26e22d16cfe40808a6..4cf7128b216a1dd0878e218c0f02ed35
      : RenderWidgetHostViewBase(widget),
        mouse_wheel_phase_handler_(this),
        is_loading_(false),
-@@ -283,7 +284,7 @@ void SendVisibleTimeRequestToDelegatedFrameHost(
+@@ -283,7 +284,7 @@ RenderWidgetHostViewMac::RenderWidgetHostViewMac(RenderWidgetHost* widget)
    viz::FrameSinkId frame_sink_id = host()->GetFrameSinkId();
  
    browser_compositor_ = std::make_unique<BrowserCompositorMac>(
@@ -143,7 +143,7 @@ index 3ebc7c487074693d83e68e26e22d16cfe40808a6..4cf7128b216a1dd0878e218c0f02ed35
    CHECK(![GetInProcessNSView() window], base::NotFatalUntil::M152);
  
    host()->SetView(this);
-@@ -1273,6 +1274,12 @@ void CombineTextNodesAndMakeCallback(SpeechCallback callback,
+@@ -1273,6 +1274,12 @@ void RenderWidgetHostViewMac::TakeFallbackContentFrom(
      ns_view_->SetCALayerParams(ca_layer_params->CloneWithoutFence());
    browser_compositor_->TakeFallbackContentFrom(
        view_mac->browser_compositor_.get());
@@ -160,7 +160,7 @@ diff --git a/content/browser/web_contents/web_contents_view_mac.mm b/content/bro
 index 09380afc8aedd8603591262187b261c3fc0daa0b..a2546d832e2f17e5effec2ba446b57c9b1218db5 100644
 --- a/content/browser/web_contents/web_contents_view_mac.mm
 +++ b/content/browser/web_contents/web_contents_view_mac.mm
-@@ -461,7 +461,8 @@ void SetReadWritePermissionsForFile(base::File& file) {
+@@ -461,7 +461,8 @@ RenderWidgetHostViewBase* WebContentsViewMac::CreateViewForWidget(
    RenderWidgetHostViewMac* view =
        g_create_render_widget_host_view
            ? g_create_render_widget_host_view(render_widget_host)
@@ -212,7 +212,7 @@ diff --git a/ui/accelerated_widget_mac/accelerated_widget_mac.mm b/ui/accelerate
 index 46f7c5225f2b4e20e580fc371fde8bf67027fb52..8f7c93c8e202b6b005c9d840ec87c955181a482e 100644
 --- a/ui/accelerated_widget_mac/accelerated_widget_mac.mm
 +++ b/ui/accelerated_widget_mac/accelerated_widget_mac.mm
-@@ -39,11 +39,16 @@
+@@ -39,11 +39,16 @@ AcceleratedWidgetMac::~AcceleratedWidgetMac() {
  void AcceleratedWidgetMac::SetNSView(AcceleratedWidgetMacNSView* view) {
    CHECK(view && !view_, base::NotFatalUntil::M163);
    view_ = view;
@@ -230,7 +230,7 @@ index 46f7c5225f2b4e20e580fc371fde8bf67027fb52..8f7c93c8e202b6b005c9d840ec87c955
  }
  
  const gfx::CALayerParams* AcceleratedWidgetMac::GetCALayerParams() const {
-@@ -81,11 +86,10 @@
+@@ -81,11 +86,10 @@ void AcceleratedWidgetMac::SetSuspended(bool is_suspended) {
  
  void AcceleratedWidgetMac::UpdateCALayerTree(
      gfx::CALayerParams ca_layer_params) {

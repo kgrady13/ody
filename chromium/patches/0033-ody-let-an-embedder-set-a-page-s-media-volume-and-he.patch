@@ -111,10 +111,10 @@ index 41ef57c62314ba9eb8adda92934daa1f7510ae04..810f6eda509c526863fef9947ce44194
    // sinks.
    void RequestMediaRemoting() override;
 diff --git a/content/browser/web_contents/web_contents_impl.cc b/content/browser/web_contents/web_contents_impl.cc
-index 1c8fdf9a630e1e80be8a8780369e85ca3552c308..3a76108eb96b1cc999ecc1724ecbc3f98b917494 100644
+index 016a2e8b38372a826bc472988db6aa9a93447841..b8891c12d456ba2da46d801888857497654a9484 100644
 --- a/content/browser/web_contents/web_contents_impl.cc
 +++ b/content/browser/web_contents/web_contents_impl.cc
-@@ -12959,6 +12959,12 @@ void WebContentsImpl::MediaMutedStatusChanged(const MediaPlayerId& id,
+@@ -13046,6 +13046,12 @@ void WebContentsImpl::MediaMutedStatusChanged(const MediaPlayerId& id,
                               muted);
  }
  
@@ -128,7 +128,7 @@ index 1c8fdf9a630e1e80be8a8780369e85ca3552c308..3a76108eb96b1cc999ecc1724ecbc3f9
    OPTIONAL_TRACE_EVENT1("content",
                          "WebContentsImpl::SetVisibilityForChildViews",
 diff --git a/content/browser/web_contents/web_contents_impl.h b/content/browser/web_contents/web_contents_impl.h
-index 55f422d01319a8e0846d45fbd7d18a4498830475..b112e33c1104112d7882b57ad74e85c7262bf3f9 100644
+index f5cdbad7a065fc0765c59d3843236815ccb46de3..523efbe196cf446ddc45c3d08ad0d164ece7c2d0 100644
 --- a/content/browser/web_contents/web_contents_impl.h
 +++ b/content/browser/web_contents/web_contents_impl.h
 @@ -1392,6 +1392,7 @@ class CONTENT_EXPORT WebContentsImpl
@@ -209,10 +209,10 @@ index 8dcfa93038d2abd4a6f930b99e8c25ebbca07c75..2fe192daabf57ccdc454707e4f2c31b4
    // with the kind of tracks the media player has, and the type of content.
    OnMediaMetadataChanged(
 diff --git a/third_party/blink/renderer/core/html/media/html_media_element.cc b/third_party/blink/renderer/core/html/media/html_media_element.cc
-index de57919b169bfc83751e61c22c60ea5aab7ca70f..468fd48e2871a4c1c7c75b65c2f00458c0f0f492 100644
+index 9d95c6731d31983b2a59aaffb5b73d386370d704..15b5c1d1426567fb5f23b6e904ccb0dd83796817 100644
 --- a/third_party/blink/renderer/core/html/media/html_media_element.cc
 +++ b/third_party/blink/renderer/core/html/media/html_media_element.cc
-@@ -3418,6 +3418,9 @@ void HTMLMediaElement::setVolume(double vol, ExceptionState& exception_state) {
+@@ -3494,6 +3494,9 @@ void HTMLMediaElement::setVolume(double vol, ExceptionState& exception_state) {
    }
  
    volume_ = vol;
@@ -222,7 +222,7 @@ index de57919b169bfc83751e61c22c60ea5aab7ca70f..468fd48e2871a4c1c7c75b65c2f00458
  
    ScheduleNamedEvent(event_type_names::kVolumechange);
  
-@@ -5425,6 +5428,10 @@ void HTMLMediaElement::RequestMute(bool mute) {
+@@ -5518,6 +5521,10 @@ void HTMLMediaElement::RequestMute(bool mute) {
    setMuted(mute);
  }
  
@@ -234,10 +234,10 @@ index de57919b169bfc83751e61c22c60ea5aab7ca70f..468fd48e2871a4c1c7c75b65c2f00458
    if (web_media_player_)
      web_media_player_->SetVolumeMultiplier(multiplier);
 diff --git a/third_party/blink/renderer/core/html/media/html_media_element.h b/third_party/blink/renderer/core/html/media/html_media_element.h
-index dfbc60a0920cd8ad17bb91797d586312db975cc5..046d46a2eb3e6dfe14373351cbeea94229bb64f6 100644
+index 562c33e4137747ed2d35eee05c138aa403340be8..d108bac8eed076682dc22883e74f43e5653750af 100644
 --- a/third_party/blink/renderer/core/html/media/html_media_element.h
 +++ b/third_party/blink/renderer/core/html/media/html_media_element.h
-@@ -673,6 +673,7 @@ class CORE_EXPORT HTMLMediaElement
+@@ -675,6 +675,7 @@ class CORE_EXPORT HTMLMediaElement
    void RequestEnterPictureInPicture(
        const std::optional<gfx::Size>& min_size) override {}
    void RequestMute(bool mute) override;

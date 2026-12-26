@@ -8,10 +8,10 @@ Subject: [PATCH] ody: leave h.264 and aac to macos as ArcCore's ffmpeg does
  1 file changed, 19 insertions(+)
 
 diff --git a/BUILD.gn b/BUILD.gn
-index a00ce51d43a5c3353fd3cebee6bc9d06a37ab0cc..8099bbd6bc4c859b988e5cf138fd5f799f84846d 100644
+index d4a3c8f219d6756c213c06bb03967adcdc551e9d..76518adb3e8b4b5715e59a3e640a284168748834 100644
 --- a/BUILD.gn
 +++ b/BUILD.gn
-@@ -275,6 +275,25 @@ target(link_target_type, "ffmpeg_internal") {
+@@ -284,6 +284,25 @@ target(link_target_type, "ffmpeg_internal") {
      "//third_party/opus",
    ]
  

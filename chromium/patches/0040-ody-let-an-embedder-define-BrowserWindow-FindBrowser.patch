@@ -24,7 +24,7 @@ index d624e8332b1f42416baf1cecfe9c7c909f83221b..9427f2f0d36660e3f2fc2b77d7b22070
        content::WebContents* web_contents);
  
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
-index 0dabb7764594611945a317120e64a8cfa50f2751..8bb44557fd2ffdc0dccdc86976bbfb127d0d9b5e 100644
+index bac0151e6196b9606e0fd5ddd58e67f81aea6662..15486590483a3bfb27d4364ac4933451eed0b53e 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
 @@ -1183,26 +1183,6 @@ BrowserView::~BrowserView() {

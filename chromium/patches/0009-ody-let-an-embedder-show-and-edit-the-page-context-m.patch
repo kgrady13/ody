@@ -82,7 +82,7 @@ diff --git a/chrome/browser/ui/cocoa/renderer_context_menu/render_view_context_m
 index 10829d1e5930ce9f1b9deb4027b9ba7361ecb358..b7b22fc9181269db891ec67f247d17d841046c36 100644
 --- a/chrome/browser/ui/cocoa/renderer_context_menu/render_view_context_menu_mac_cocoa.mm
 +++ b/chrome/browser/ui/cocoa/renderer_context_menu/render_view_context_menu_mac_cocoa.mm
-@@ -75,10 +75,12 @@
+@@ -75,10 +75,12 @@ RenderViewContextMenuMacCocoa::~RenderViewContextMenuMacCocoa() {
  }
  
  void RenderViewContextMenuMacCocoa::Show() {
@@ -96,7 +96,7 @@ index 10829d1e5930ce9f1b9deb4027b9ba7361ecb358..b7b22fc9181269db891ec67f247d17d8
      return;
    }
  
-@@ -95,9 +97,11 @@
+@@ -95,9 +97,11 @@ void RenderViewContextMenuMacCocoa::Show() {
    NSEvent* clickEvent = ui::EventForPositioningContextMenuRelativeToWindow(
        position, [parent_view_ window]);
  

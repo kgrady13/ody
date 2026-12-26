@@ -29,7 +29,7 @@ index b0ede6d70860e8bbc9a16155b0876f3f2bbff60e..5d4d135a8977dd05b531e785953cc80f
  #include "base/base64.h"
  #include "base/mac/mac_util.h"
  #include "base/strings/sys_string_conversions.h"
-@@ -145,6 +150,65 @@ - (void)menuItemSelected:(id)sender {
+@@ -145,6 +150,65 @@ static const char kMenuWasRunCallbackKey = 0;
    _selectedMenuItemIndex = [sender tag];
  }
  
@@ -95,7 +95,7 @@ index b0ede6d70860e8bbc9a16155b0876f3f2bbff60e..5d4d135a8977dd05b531e785953cc80f
  - (void)runMenuInView:(NSView*)view
             withBounds:(NSRect)bounds
           initialIndex:(int)index {
-@@ -216,6 +280,7 @@ - (void)runMenuInView:(NSView*)view
+@@ -216,6 +280,7 @@ static const char kMenuWasRunCallbackKey = 0;
    // Therefore, set up a fake "control" view corresponding to the visual bounds
    // of the HTML element, so that if the menu needs to be repositioned, it is
    // repositioned relative to that.

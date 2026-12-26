@@ -30,7 +30,7 @@ diff --git a/content/browser/renderer_host/render_widget_host_view_mac.mm b/cont
 index 382c71ba275dccadf5425fb13b6e2b14eec7e51b..15722f605b3b763d025de395212378d0ea9c8f00 100644
 --- a/content/browser/renderer_host/render_widget_host_view_mac.mm
 +++ b/content/browser/renderer_host/render_widget_host_view_mac.mm
-@@ -123,6 +123,9 @@
+@@ -123,6 +123,9 @@ BASE_FEATURE(kThrottleResizeIpc, base::FEATURE_ENABLED_BY_DEFAULT);
  BASE_FEATURE(kRWHVMacHasFocusReturnsFalseForNonKeyWindow,
               base::FEATURE_ENABLED_BY_DEFAULT);
  
@@ -40,7 +40,7 @@ index 382c71ba275dccadf5425fb13b6e2b14eec7e51b..15722f605b3b763d025de395212378d0
  // Extract any events in `visible_time_request` that should go to the
  // DelegatedFrameHost and sends them to `delegated_frame_host`. Modifies
  // `visible_time_request` in place.
-@@ -164,10 +167,28 @@ void SendVisibleTimeRequestToDelegatedFrameHost(
+@@ -164,10 +167,28 @@ SkColor RenderWidgetHostViewMac::BrowserCompositorMacGetGutterColor() const {
    return last_frame_root_background_color_;
  }
  

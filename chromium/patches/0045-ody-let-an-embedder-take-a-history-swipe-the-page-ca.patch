@@ -32,7 +32,7 @@ index efab23b3475d2c0472369893477858a63721e124..0d2be67ba4ed420036d2232b00c377db
  @interface ChromeRenderWidgetHostViewMacDelegate () <HistorySwiperDelegate>
  
  @property(readonly) content::WebContents* webContents;
-@@ -178,11 +190,13 @@ - (BOOL)canNavigateInDirection:(history_swiper::NavigationDirection)direction
+@@ -178,11 +190,13 @@
      return NO;
    }
  
@@ -50,7 +50,7 @@ index efab23b3475d2c0472369893477858a63721e124..0d2be67ba4ed420036d2232b00c377db
  }
  
  - (void)navigateInDirection:(history_swiper::NavigationDirection)direction
-@@ -193,9 +207,16 @@ - (void)navigateInDirection:(history_swiper::NavigationDirection)direction
+@@ -193,9 +207,16 @@
    }
  
    if (direction == history_swiper::kForwards) {

@@ -90,10 +90,10 @@ index 8259a670d1dff8a8f63bbfaa84e2d8a94e93453c..f4b44fb6865459f5448842434953eb49
  std::unique_ptr<AccountChooserPrompt> CreateAccountChooserPromptView(
      CredentialManagerDialogController* controller,
 diff --git a/chrome/browser/ui/views/page_info/safety_tip_page_info_bubble_view.cc b/chrome/browser/ui/views/page_info/safety_tip_page_info_bubble_view.cc
-index 67fa89caaea6504b0b2b143b12292d32cfd837e4..f9b8997681ecef1c0a0064f7cdd30b8dc0c00214 100644
+index 7986b5103cb13b9dbd8a908d19f6ff244788cf24..d7303711fb4a0e5706b886f73dbb62c83e0c7bdb 100644
 --- a/chrome/browser/ui/views/page_info/safety_tip_page_info_bubble_view.cc
 +++ b/chrome/browser/ui/views/page_info/safety_tip_page_info_bubble_view.cc
-@@ -218,38 +218,6 @@ void SafetyTipPageInfoBubbleView::PrimaryPageChanged(content::Page& page) {
+@@ -208,38 +208,6 @@ void SafetyTipPageInfoBubbleView::PrimaryPageChanged(content::Page& page) {
    GetWidget()->CloseWithReason(views::Widget::ClosedReason::kUnspecified);
  }
  

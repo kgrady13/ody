@@ -24,7 +24,7 @@ diff --git a/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm b/co
 index 30860e09d2840d71fd4c60962c2167ec164e73f3..731d61e8e17e765c332012fafb4f6fd9ee7eba7d 100644
 --- a/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm
 +++ b/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm
-@@ -3042,12 +3042,42 @@ WebMouseEvent event(WebInputEvent::Type::kMouseUp,
+@@ -3042,12 +3042,42 @@ extern NSString* NSTextInputReplacementRangeAttributeName;
    }
  }
  
@@ -120,7 +120,7 @@ diff --git a/content/browser/renderer_host/render_widget_host_view_mac.mm b/cont
 index 4cf7128b216a1dd0878e218c0f02ed3511daa16d..382c71ba275dccadf5425fb13b6e2b14eec7e51b 100644
 --- a/content/browser/renderer_host/render_widget_host_view_mac.mm
 +++ b/content/browser/renderer_host/render_widget_host_view_mac.mm
-@@ -2540,6 +2540,16 @@ void CombineTextNodesAndMakeCallback(SpeechCallback callback,
+@@ -2540,6 +2540,16 @@ void RenderWidgetHostViewMac::OnGotFirstRectForRange(
    std::move(callback).Run(rect);
  }
  
@@ -138,7 +138,7 @@ index 4cf7128b216a1dd0878e218c0f02ed3511daa16d..382c71ba275dccadf5425fb13b6e2b14
    if (host()->delegate()) {
      host()->delegate()->ExecuteEditCommand(command, std::nullopt);
 diff --git a/content/browser/web_contents/web_contents_impl.cc b/content/browser/web_contents/web_contents_impl.cc
-index 861b89ba9b5a3f991bf72064fdc244551550998b..8a42d60820f31e1e29b42b05a113c154f584e813 100644
+index cc09f29d95d07215189fcd7f3cc9d7d4ca41f5ff..4a4992c8f39462f84884092b9d21058ee86b3822 100644
 --- a/content/browser/web_contents/web_contents_impl.cc
 +++ b/content/browser/web_contents/web_contents_impl.cc
 @@ -187,6 +187,7 @@
@@ -149,7 +149,7 @@ index 861b89ba9b5a3f991bf72064fdc244551550998b..8a42d60820f31e1e29b42b05a113c154
  #include "net/base/url_util.h"
  #include "net/http/http_util.h"
  #include "net/traffic_annotation/network_traffic_annotation.h"
-@@ -6838,6 +6839,21 @@ WebContentsImpl::GetOrCreateRootBrowserAccessibilityManager() {
+@@ -6904,6 +6905,21 @@ WebContentsImpl::GetOrCreateRootBrowserAccessibilityManager() {
    return rfh ? rfh->GetOrCreateBrowserAccessibilityManager() : nullptr;
  }
  
@@ -172,7 +172,7 @@ index 861b89ba9b5a3f991bf72064fdc244551550998b..8a42d60820f31e1e29b42b05a113c154
      const std::string& command,
      const std::optional<std::u16string>& value) {
 diff --git a/content/browser/web_contents/web_contents_impl.h b/content/browser/web_contents/web_contents_impl.h
-index 31c5a06b2260892af90c4f65b2f03f0617394a5a..bfd329b2643b4a89d49f0777162b4b11dab94dd7 100644
+index 846fffad58dae9876953d98a01da3ab25125ae6c..fee1b3adaf92d5befc5f5bf2a1950bad3c702b66 100644
 --- a/content/browser/web_contents/web_contents_impl.h
 +++ b/content/browser/web_contents/web_contents_impl.h
 @@ -1199,6 +1199,9 @@ class CONTENT_EXPORT WebContentsImpl

@@ -45,10 +45,10 @@ index 41fc9ab516043229bb4da148a60880353679700d..751e2e008d17ce7fdc5a6a8ad608901b
    // or modified the clipboard content. Called from
    // `ClipboardHostImpl::ReadAvailableTypes()` by the browser process when a
 diff --git a/content/browser/renderer_host/render_frame_host_impl.cc b/content/browser/renderer_host/render_frame_host_impl.cc
-index e1e301c646e8ca728396801d76475d8e876557c5..6b5c658d351cfcf605d2cb66ef77d9f8641b089e 100644
+index 71d681df0897272027b3e152dff023b0f1f3b308..2cd250b62010c088bb82e7cd91891b79cb8b4e0b 100644
 --- a/content/browser/renderer_host/render_frame_host_impl.cc
 +++ b/content/browser/renderer_host/render_frame_host_impl.cc
-@@ -10116,7 +10116,8 @@ void RenderFrameHostImpl::FocusedElementChanged(
+@@ -10181,7 +10181,8 @@ void RenderFrameHostImpl::FocusedElementChanged(
  
  void RenderFrameHostImpl::TextSelectionChanged(const std::u16string& text,
                                                 uint32_t offset,
@@ -58,7 +58,7 @@ index e1e301c646e8ca728396801d76475d8e876557c5..6b5c658d351cfcf605d2cb66ef77d9f8
    has_selection_ = !text.empty();
    GetRenderWidgetHost()->SelectionChanged(text, offset, range);
  
-@@ -10160,6 +10161,8 @@ void RenderFrameHostImpl::TextSelectionChanged(const std::u16string& text,
+@@ -10225,6 +10226,8 @@ void RenderFrameHostImpl::TextSelectionChanged(const std::u16string& text,
    }
  
    delegate_->TextSelectionChanged(this, selected_text);
@@ -68,10 +68,10 @@ index e1e301c646e8ca728396801d76475d8e876557c5..6b5c658d351cfcf605d2cb66ef77d9f8
  
  void RenderFrameHostImpl::DidReceiveUserActivation() {
 diff --git a/content/browser/renderer_host/render_frame_host_impl.h b/content/browser/renderer_host/render_frame_host_impl.h
-index 64e9582d847bef08c0a03ce4471cc1ef520cf804..e9b6900530ad4b9c9319e60c72ab8fdcf1a40384 100644
+index c8d9ccc3ffcb0e4311a6dac2f84f78be355cd156..e7da0511fb17a6529d62e5e3fcca46e82603827f 100644
 --- a/content/browser/renderer_host/render_frame_host_impl.h
 +++ b/content/browser/renderer_host/render_frame_host_impl.h
-@@ -2441,7 +2441,8 @@ class CONTENT_EXPORT RenderFrameHostImpl
+@@ -2453,7 +2453,8 @@ class CONTENT_EXPORT RenderFrameHostImpl
        const blink::DOMNodeIdType& editable_dom_node_id) override;
    void TextSelectionChanged(const std::u16string& text,
                              uint32_t offset,
@@ -82,10 +82,10 @@ index 64e9582d847bef08c0a03ce4471cc1ef520cf804..e9b6900530ad4b9c9319e60c72ab8fdc
        mojo::PendingRemote<blink::mojom::PopupMenuClient> popup_client,
        const gfx::Rect& bounds,
 diff --git a/content/browser/web_contents/web_contents_impl.cc b/content/browser/web_contents/web_contents_impl.cc
-index 8a42d60820f31e1e29b42b05a113c154f584e813..1c8fdf9a630e1e80be8a8780369e85ca3552c308 100644
+index 4a4992c8f39462f84884092b9d21058ee86b3822..016a2e8b38372a826bc472988db6aa9a93447841 100644
 --- a/content/browser/web_contents/web_contents_impl.cc
 +++ b/content/browser/web_contents/web_contents_impl.cc
-@@ -12737,6 +12737,16 @@ void WebContentsImpl::TextSelectionChanged(
+@@ -12824,6 +12824,16 @@ void WebContentsImpl::TextSelectionChanged(
                               render_frame_host, selected_text);
  }
  
@@ -103,7 +103,7 @@ index 8a42d60820f31e1e29b42b05a113c154f584e813..1c8fdf9a630e1e80be8a8780369e85ca
      IsClipboardPasteAllowedCallback callback,
      std::optional<ClipboardPasteData> clipboard_paste_data) {
 diff --git a/content/browser/web_contents/web_contents_impl.h b/content/browser/web_contents/web_contents_impl.h
-index bfd329b2643b4a89d49f0777162b4b11dab94dd7..55f422d01319a8e0846d45fbd7d18a4498830475 100644
+index fee1b3adaf92d5befc5f5bf2a1950bad3c702b66..f5cdbad7a065fc0765c59d3843236815ccb46de3 100644
 --- a/content/browser/web_contents/web_contents_impl.h
 +++ b/content/browser/web_contents/web_contents_impl.h
 @@ -928,6 +928,11 @@ class CONTENT_EXPORT WebContentsImpl
@@ -148,10 +148,10 @@ index 232007fea13c464a8d6b4b9978d0439c6c681436..9ea757bd1f51f51797c531ee9af8834b
    // `drop_data` has already been security-filtered and assigned its `drag_id`.
    virtual void DidStartDrag(RenderFrameHost* source_rfh,
 diff --git a/content/renderer/render_view_browsertest.cc b/content/renderer/render_view_browsertest.cc
-index 7daea7fac69a6f34c671cec7671e1398d2c0654f..91c41d7d5b95256dd290a0b4174c754efa9d23a9 100644
+index 117e1c75c1327cd09d5a45597e46b343a54bf8b5..ae3e1abc1d9ae188490f58b6308780ef4ea12fc6 100644
 --- a/content/renderer/render_view_browsertest.cc
 +++ b/content/renderer/render_view_browsertest.cc
-@@ -2576,10 +2576,11 @@ class TextSelectionChangedLocalFrameHost : public LocalFrameHostInterceptor {
+@@ -2592,10 +2592,11 @@ class TextSelectionChangedLocalFrameHost : public LocalFrameHostInterceptor {
    explicit TextSelectionChangedLocalFrameHost(
        blink::AssociatedInterfaceProvider* provider)
        : LocalFrameHostInterceptor(provider) {}
@@ -165,7 +165,7 @@ index 7daea7fac69a6f34c671cec7671e1398d2c0654f..91c41d7d5b95256dd290a0b4174c754e
  };
  }  // namespace
  
-@@ -2624,8 +2625,9 @@ TEST_F(RenderViewImplTextInputMessageOrder,
+@@ -2640,8 +2641,9 @@ TEST_F(RenderViewImplTextInputMessageOrder,
    EXPECT_CALL(*GetMessageOrderFakeRenderWidgetHost(),
                TextInputStateChanged(testing::_))
        .Times(1);
@@ -194,7 +194,7 @@ index 5a4e16326fd790e01ee79c9ae8fd1389e5792365..5acade9b15c68a18a8dc543e3ae2b3e3
    // Show a popup menu using native controls on Mac or Android.
    // The popup menu is hidden when the mojo channel is closed.
 diff --git a/third_party/blink/renderer/core/frame/local_frame.cc b/third_party/blink/renderer/core/frame/local_frame.cc
-index 64d0e9b015d1d5a96d8c40ed1f34098eb2d17490..88f80872be60c592c31f57ee2370d5a7bff7c011 100644
+index 9804aa20115da91e1f0e2cfa93387c2f52d517dc..eafa1c79304f8a6eb5b85c14eea60b33e5bdd498 100644
 --- a/third_party/blink/renderer/core/frame/local_frame.cc
 +++ b/third_party/blink/renderer/core/frame/local_frame.cc
 @@ -1957,7 +1957,8 @@ String LocalFrame::SelectedTextForClipboard() const {

@@ -117,7 +117,7 @@ index 3a77aad87eb849df89e2c539432d75a38d86bd0a..3e2c454736fec65c6a125ae1e7351eae
    // session and will have a controller associated with it.
    // Returns whether the player was added to the session and can start playing.
 diff --git a/content/browser/picture_in_picture/video_picture_in_picture_window_controller_impl.cc b/content/browser/picture_in_picture/video_picture_in_picture_window_controller_impl.cc
-index 97bcf57e6bf6baa91cf16ba4aff166df90f57703..8752b1b3db69522bb03c080bc1b3f9db247989d1 100644
+index f07ad0e7c39d2d25ea8404eaa25027d926636213..ef683fe0e5860af2c01b2b9cecc0de073d37ffb6 100644
 --- a/content/browser/picture_in_picture/video_picture_in_picture_window_controller_impl.cc
 +++ b/content/browser/picture_in_picture/video_picture_in_picture_window_controller_impl.cc
 @@ -26,6 +26,15 @@

@@ -13,7 +13,7 @@ diff --git a/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm b/co
 index 731d61e8e17e765c332012fafb4f6fd9ee7eba7d..f18cccfb03ae1b52a5db4184eff1c96675bff1f5 100644
 --- a/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm
 +++ b/content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm
-@@ -2410,6 +2410,7 @@ - (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item {
+@@ -2410,6 +2410,7 @@ static NSWindow* __weak _deferredResignKeyWindow;
        action == @selector(cut:) || action == @selector(copy:) ||
        action == @selector(centerSelectionInVisibleArea:) ||
        action == @selector(copyToFindPboard:) || action == @selector(paste:) ||
@@ -21,7 +21,7 @@ index 731d61e8e17e765c332012fafb4f6fd9ee7eba7d..f18cccfb03ae1b52a5db4184eff1c966
        action == @selector(pasteAndMatchStyle:)) {
      return isForMainFrame;
    }
-@@ -3104,6 +3105,10 @@ - (void)pasteAndMatchStyle:(id)sender {
+@@ -3104,6 +3105,10 @@ extern NSString* NSTextInputReplacementRangeAttributeName;
    _host->PasteAndMatchStyle();
  }
  
