@@ -2,6 +2,7 @@
 # Building the Swift app and assembling its bundle, for run.sh and package.sh. Source it after chromium.sh.
 
 chromium_app="$chromium_src/$chromium_out/Chromium.app"
+staged_bundle="${ARCY_STAGED_BUNDLE:-$repo_root/.local/staged/Arcy.app}"
 
 # Ad-hoc until Ody has a Developer ID: its identity goes here, with the hardened runtime and timestamp that
 # notarization asks for.
@@ -36,6 +37,9 @@ assemble_live_bundle() {
   plutil -replace CFBundleName -string Ody "$plist"
   plutil -replace CFBundleDisplayName -string Ody "$plist"
   plutil -remove CFBundleIconName "$plist"
+  # Where the app looks for a newer build of itself, by date; see scripts/stage.sh.
+  plutil -replace ArcyBuildDate -integer "$(date +%s)" "$plist"
+  plutil -replace ArcyStagedBundle -string "$staged_bundle" "$plist"
   plutil -replace LSMinimumSystemVersion -string 14.0 "$plist"
   for key in NSLocationUsageDescription NSLocationWhenInUseUsageDescription NSLocationAlwaysUsageDescription \
     NSLocationAlwaysAndWhenInUseUsageDescription; do

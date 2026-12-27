@@ -2,10 +2,10 @@ import AppKit
 import Sparkle
 
 extension SoftwareUpdaterClient {
-    /// `scripts/package.sh` writes the feed into the bundle; a `scripts/run.sh` build has none and never updates.
+    /// `scripts/package.sh` writes the feed into the bundle; a `scripts/run.sh` build has none and takes staged builds.
     @MainActor
     static func live() -> SoftwareUpdaterClient {
-        guard Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return .disabled }
+        guard Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return staged() ?? .disabled }
         let (actions, continuation) = AsyncStream.makeStream(of: DelegateAction.self)
         let manager = SoftwareUpdateManager(continuation: continuation)
         return SoftwareUpdaterClient(
