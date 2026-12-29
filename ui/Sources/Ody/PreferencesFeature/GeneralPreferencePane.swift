@@ -10,35 +10,11 @@ struct GeneralPreferencePane: View {
     @AppStorage(GlassMode.key) private var glassMode = false
     @AppStorage(GlassMode.frostKey) private var glassFrost = GlassMode.defaultFrost
     @AppStorage(GlassMode.transparencyKey) private var glassTransparency = GlassMode.defaultTransparency
-    @State private var showsUpdateInfo = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 PreferencesPaneSection {
-                    PreferenceRow(height: 36) {
-                        HStack(spacing: 4) {
-                            Text("Automatically update my Ody")
-                            Button {
-                                showsUpdateInfo.toggle()
-                            } label: {
-                                Image(systemName: "info.circle")
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel("About automatic updates")
-                            .popover(isPresented: $showsUpdateInfo) {
-                                Text("Automatic updates are unavailable in this build of Ody.")
-                                    .padding()
-                            }
-                        }
-                    } control: {
-                        Toggle("Automatically update my Ody", isOn: .constant(false))
-                            .labelsHidden()
-                            .controlSize(.mini)
-                            .disabled(true)
-                    }
-                    PreferenceRowDivider()
                     toggle("Warn before quitting", isOn: $warnsBeforeQuitting)
                     if GlassMode.isAvailable {
                         PreferenceRowDivider()
