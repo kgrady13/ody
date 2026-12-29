@@ -23,6 +23,7 @@ struct WindowSurface: View {
     var renderer = Renderer.metal
     /// The glass's corner radius in glass mode, nil outside it.
     var glass: CGFloat?
+    @AppStorage(GlassMode.frostKey) private var frost = GlassMode.defaultFrost
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.controlActiveState) private var activeState
     @Environment(\.displayScale) private var displayScale
@@ -31,8 +32,18 @@ struct WindowSurface: View {
         if #available(macOS 26, *), let glass {
             // The theme stays as a tint, so each Space keeps its colour and the sidebar's text its contrast.
             ZStack {
-                WindowGlass(cornerRadius: glass)
-                placedColors.opacity(glassTint).clipShape(RoundedRectangle(cornerRadius: glass))
+                // AppKit has no blur amount to set, so a blur of the same backdrop fades in over the glass. The shade
+                // keeps text readable where the glass is clear.
+                let shape = RoundedRectangle(cornerRadius: glass)
+                WindowGlass(cornerRadius: glass, content: content)
+                WindowMaterial(
+                    material: .fullScreenUI, blendingMode: window == nil ? .behindWindow : .withinWindow, state: .active
+                )
+                .environment(\.colorScheme, content.colorScheme)
+                .clipShape(shape)
+                .opacity(0.8 * frost)
+                shape.fill(content == .dark ? .black : .white).opacity(0.4 - 0.2 * frost)
+                placedColors.opacity((content == .dark ? 0.45 : 0.3) + 0.15 * frost).clipShape(shape)
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -41,8 +52,8 @@ struct WindowSurface: View {
         }
     }
 
-    /// Stronger in the dark, where a bright desktop would wash out light text.
-    private var glassTint: Double { colorScheme == .dark ? 0.6 : 0.35 }
+    /// A theme can put light text on a light window, so glass goes by the text and not the window.
+    private var content: WindowTheme.Appearance { background.contentOverBackgroundAppearance }
 
     private var material: some View {
         ZStack {
@@ -94,7 +105,8 @@ struct WindowSurface: View {
             let underlay = min(alpha, 0.5)
             ThemeColors(
                 style: background.style, alpha: alpha,
-                underlay: colorScheme == .dark ? .black.opacity(0.35 * underlay) : .white.opacity(underlay),
+                underlay: (glass == nil ? colorScheme : content.colorScheme) == .dark
+                    ? .black.opacity(0.35 * underlay) : .white.opacity(underlay),
                 renderer: renderer)
             texture(background.modifiers)
         }

@@ -1,8 +1,11 @@
 import SwiftUI
 
-/// Ody's own: the browser windows' background as clear Liquid Glass over the desktop, the page left solid.
+/// Ody's own: the browser windows' background as Liquid Glass over the desktop, the page left solid.
 enum GlassMode {
     static let key = "glassMode"
+    /// How frosted the glass is, from clear at 0 to heavily blurred at 1.
+    static let frostKey = "glassFrost"
+    static let defaultFrost = 0.5
     /// AppKit's own for a titled window without a toolbar, so the glass bends light along the window's edge.
     static let windowCornerRadius: CGFloat = 16
 
@@ -17,6 +20,8 @@ enum GlassMode {
 @available(macOS 26, *)
 struct WindowGlass: NSViewRepresentable {
     let cornerRadius: CGFloat
+    /// The text's over it, which the glass then darkens or lightens for, whatever the window's appearance.
+    let content: WindowTheme.Appearance
 
     func makeNSView(context: Context) -> NSGlassEffectView {
         let view = NSGlassEffectView()
@@ -26,6 +31,7 @@ struct WindowGlass: NSViewRepresentable {
 
     func updateNSView(_ view: NSGlassEffectView, context: Context) {
         view.cornerRadius = cornerRadius
+        view.appearance = NSAppearance(named: content == .dark ? .darkAqua : .aqua)
     }
 }
 

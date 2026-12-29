@@ -8,6 +8,7 @@ struct GeneralPreferencePane: View {
     let showProfiles: () -> Void
     @AppStorage(QuitWarning.key) private var warnsBeforeQuitting = QuitWarning.isOnByDefault
     @AppStorage(GlassMode.key) private var glassMode = false
+    @AppStorage(GlassMode.frostKey) private var glassFrost = GlassMode.defaultFrost
     @State private var showsUpdateInfo = false
 
     var body: some View {
@@ -41,6 +42,23 @@ struct GeneralPreferencePane: View {
                     if GlassMode.isAvailable {
                         PreferenceRowDivider()
                         toggle("Glass mode", isOn: $glassMode)
+                        if glassMode {
+                            PreferenceRowDivider()
+                            PreferenceRow(height: 36) {
+                                Text("Glass blur")
+                            } control: {
+                                Slider(value: $glassFrost, in: 0...1) {
+                                    Text("Glass blur")
+                                } minimumValueLabel: {
+                                    Text("Clear")
+                                } maximumValueLabel: {
+                                    Text("Frosted")
+                                }
+                                .labelsHidden()
+                                .controlSize(.small)
+                                .frame(width: 220)
+                            }
+                        }
                     }
                 }
                 PreferencesPaneSection {
