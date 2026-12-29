@@ -100,7 +100,7 @@ struct AgentPageOverlay: View {
     var body: some View {
         let activity = AgentActivity.shared
         let active = activity.pageIDs.contains(pageID)
-        let lineWidth: CGFloat = 6
+        let lineWidth: CGFloat = 8
         ZStack(alignment: .bottom) {
             if active {
                 Text("\(activity.clientName) is working here")
@@ -114,7 +114,7 @@ struct AgentPageOverlay: View {
                     .background(.regularMaterial, in: AgentTab(tab: label))
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
-            Color.clear.agentGlow(active, in: AgentFrame(tab: label), lineWidth: lineWidth, blur: 24, lineOpacity: 0.1)
+            Color.clear.agentGlow(active, in: AgentFrame(tab: label), lineWidth: lineWidth, blur: 12, lineOpacity: 0.6)
         }
         .animation(.easeInOut(duration: 0.35), value: active)
         .allowsHitTesting(false)
