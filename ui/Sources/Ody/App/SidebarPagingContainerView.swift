@@ -554,8 +554,12 @@ private struct NewTabRow: View {
             .padding(.leading, 6)
             .frame(height: 36)
             .background {
-                card.fill(active ? theme.selectedCard : hovering ? theme.itemFill : .clear)
-                    .shadow(color: active ? theme.selectedShadow : .clear, radius: 1, y: 1)
+                if active {
+                    SelectedCard(shape: card, fill: theme.selectedCard)
+                        .shadow(color: theme.isGlass ? .clear : theme.selectedShadow, radius: 1, y: 1)
+                } else {
+                    card.fill(hovering ? theme.itemFill : .clear)
+                }
             }
             .contentShape(card)
         }

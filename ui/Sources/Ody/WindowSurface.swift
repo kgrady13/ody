@@ -21,11 +21,30 @@ struct WindowSurface: View {
     /// sidebar's.
     var window: CGRect?
     var renderer = Renderer.metal
+    /// The glass's corner radius in glass mode, nil outside it.
+    var glass: CGFloat?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.controlActiveState) private var activeState
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
+        if #available(macOS 26, *), let glass {
+            // The theme stays as a tint, so each Space keeps its colour and the sidebar's text its contrast.
+            ZStack {
+                WindowGlass(cornerRadius: glass)
+                placedColors.opacity(glassTint).clipShape(RoundedRectangle(cornerRadius: glass))
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        } else {
+            material
+        }
+    }
+
+    /// Stronger in the dark, where a bright desktop would wash out light text.
+    private var glassTint: Double { colorScheme == .dark ? 0.6 : 0.35 }
+
+    private var material: some View {
         ZStack {
             // Once every behind-window material in a window has gone inactive, those that come back don't draw while
             // a screen share filters windows, and the page shows through the floating sidebar. One point held active
@@ -37,20 +56,24 @@ struct WindowSurface: View {
                 WindowMaterial(material: next.background.material, blendingMode: .behindWindow)
                     .opacity(next.progress)
             }
-            if let window {
-                Color.clear
-                    .overlay(alignment: .topLeading) {
-                        colors
-                            .frame(width: window.width, height: window.height)
-                            .offset(x: window.minX, y: window.minY)
-                    }
-                    .clipped()
-            } else {
-                colors
-            }
+            placedColors
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var placedColors: some View {
+        if let window {
+            Color.clear
+                .overlay(alignment: .topLeading) {
+                    colors
+                        .frame(width: window.width, height: window.height)
+                        .offset(x: window.minX, y: window.minY)
+                }
+                .clipped()
+        } else {
+            colors
+        }
     }
 
     private var colors: some View {

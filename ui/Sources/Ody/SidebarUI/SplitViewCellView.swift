@@ -79,12 +79,13 @@ struct SplitViewCellView: View {
         .frame(height: 36)
         .background {
             // As seen in Arc: a tab held on the cell to join the split lights it.
-            card.fill(
-                selected
-                    ? theme.selectedCard
-                    : drag?.target?.combine == splitID ? theme.itemHoveredFill : hovering ? theme.itemFill : .clear
-            )
-            .shadow(color: selected ? theme.selectedShadow : .clear, radius: 1, y: 1)
+            if selected {
+                SelectedCard(shape: card, fill: theme.selectedCard)
+                    .shadow(color: theme.isGlass ? .clear : theme.selectedShadow, radius: 1, y: 1)
+            } else {
+                card.fill(
+                    drag?.target?.combine == splitID ? theme.itemHoveredFill : hovering ? theme.itemFill : .clear)
+            }
         }
         .contentShape(card)
         // As measured on Arc: the split's card is 1.5 pt narrower at each side than a tab's.

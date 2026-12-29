@@ -6,6 +6,8 @@ struct BrowserWindowView: View {
     let layout: WindowLayoutController
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage(PageToolbar.key) private var showsToolbar = false
+    @AppStorage(GlassMode.key) private var glassMode = false
+    @State private var isFullScreen = false
     @State private var sidebarDrag = SidebarDrag()
 
     var body: some View {
@@ -30,7 +32,8 @@ struct BrowserWindowView: View {
             WindowDragRegion()
             SidebarDocking(locked: locked) { floats in
                 FloatingSidebarBackgroundView(
-                    background: background, next: next, windowSize: layout.size, isFloating: !locked, isPanel: floats
+                    background: background, next: next, windowSize: layout.size, isFloating: !locked, isPanel: floats,
+                    isGlass: isGlass
                 ) {
                     SidebarView(model: model, layout: layout)
                         .sidebarDragFrame { sidebarDrag.sidebarArea = $0 }
@@ -130,7 +133,17 @@ struct BrowserWindowView: View {
                 }
             }
         }
-        .background { WindowSurface(background: background, next: next) }
+        .background {
+            WindowSurface(background: background, next: next, glass: isGlass ? GlassMode.windowCornerRadius : nil)
+        }
+        .background { WindowTransparency(isTransparent: isGlass) }
+        .onAppear { isFullScreen = model.window?.styleMask.contains(.fullScreen) == true }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) {
+            if $0.object as? NSWindow === model.window { isFullScreen = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) {
+            if $0.object as? NSWindow === model.window { isFullScreen = false }
+        }
         .overlay {
             // The Archive's Peek is over the whole window. A tab's is over its page and leaves the docked sidebar
             // clear; beside the Library it goes where the card goes, Ody's own: Arc's wasn't looked at there.
@@ -176,7 +189,9 @@ struct BrowserWindowView: View {
             if none, model.commandBar == nil { model.frontPage?.activate() }
         }
         .environment(
-            \.theme, Theme(palette: theme.semanticColorPalette[appearance.colorScheme], appearance: appearance)
+            \.theme,
+            Theme(
+                palette: theme.semanticColorPalette[appearance.colorScheme], appearance: appearance, isGlass: isGlass)
         )
         .environment(\.windowColorScheme, colorScheme)
         .environment(\.windowTheme, theme)
@@ -186,6 +201,9 @@ struct BrowserWindowView: View {
         .ignoresSafeArea()
         .animation(WindowLayoutController.lockAnimation, value: locked)
     }
+
+    /// Not in full screen, where there is no desktop behind the window for the glass to show.
+    private var isGlass: Bool { glassMode && GlassMode.isAvailable && !isFullScreen }
 
     /// As measured in Arc: under a Peek over the page, the opener's card shows at 30% over the window's theme.
     private var fadesCard: Bool { model.peek != nil && !model.showingArchive }

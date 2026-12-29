@@ -629,8 +629,10 @@ private struct FavoriteTile: View {
         // As seen in Arc: the icon takes the favicon's place, and the selected tile's tint and ring follow its colour.
         let favicon = tab.icon.map(TabIconImage.image(for:)) ?? model.favicon(for: tab)
         ZStack {
-            shape.fill(selected ? theme.selectedTile : .clear)
-                .shadow(color: .black.opacity(selected ? 0.1 : 0), radius: 2, y: 1)
+            if selected {
+                SelectedCard(shape: shape, fill: theme.selectedTile)
+                    .shadow(color: .black.opacity(theme.isGlass ? 0 : 0.1), radius: 2, y: 1)
+            }
             if let favicon, selected {
                 AppTrayVisualEffect(favicon: favicon, tileWidth: width)
                     .opacity(theme.isDark ? (hovering ? 0.3 : 0.2) : (hovering ? 0.1 : 0))
@@ -749,7 +751,8 @@ private struct FavoriteSplitTile: View {
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(theme.secondaryGlyph)
             } else if selected {
-                shape.fill(theme.selectedTile).shadow(color: .black.opacity(0.1), radius: 2, y: 1)
+                SelectedCard(shape: shape, fill: theme.selectedTile)
+                    .shadow(color: .black.opacity(theme.isGlass ? 0 : 0.1), radius: 2, y: 1)
                 SplitAppTrayVisualEffect(favicons: favicons, tileWidth: width)
                     .opacity(theme.isDark ? (hovering ? 0.3 : 0.2) : (hovering ? 0.1 : 0))
                 SplitAppTrayRing(favicons: favicons, tileWidth: width)
@@ -1013,11 +1016,12 @@ struct TabRow: View {
         .padding(.trailing, showsButton || peek != nil ? 31 : 10)
         .frame(height: 36)
         .background {
-            card.fill(
-                selected
-                    ? theme.selectedCard : multiSelected ? theme.multiSelectedCard : hovering ? theme.itemFill : .clear
-            )
-            .shadow(color: selected ? theme.selectedShadow : .clear, radius: 1, y: 1)
+            if selected {
+                SelectedCard(shape: card, fill: theme.selectedCard)
+                    .shadow(color: theme.isGlass ? .clear : theme.selectedShadow, radius: 1, y: 1)
+            } else {
+                card.fill(multiSelected ? theme.multiSelectedCard : hovering ? theme.itemFill : .clear)
+            }
         }
         .overlay {
             if selected && developer {

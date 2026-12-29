@@ -7,6 +7,7 @@ struct GeneralPreferencePane: View {
     @State private var showsPreviews = false
     let showProfiles: () -> Void
     @AppStorage(QuitWarning.key) private var warnsBeforeQuitting = QuitWarning.isOnByDefault
+    @AppStorage(GlassMode.key) private var glassMode = false
     @State private var showsUpdateInfo = false
 
     var body: some View {
@@ -37,6 +38,10 @@ struct GeneralPreferencePane: View {
                     }
                     PreferenceRowDivider()
                     toggle("Warn before quitting", isOn: $warnsBeforeQuitting)
+                    if GlassMode.isAvailable {
+                        PreferenceRowDivider()
+                        toggle("Glass mode", isOn: $glassMode)
+                    }
                 }
                 PreferencesPaneSection {
                     PreferenceRow {

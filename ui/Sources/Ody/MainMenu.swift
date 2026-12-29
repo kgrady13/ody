@@ -204,6 +204,10 @@ final class MainMenu {
             item("Dark", #selector(ApplicationDelegate.setDarkAppearance(_:))).typeTravel(
                 "darkMode", icon: "moon.stars.fill", title: "Switch to Dark Mode",
                 triggers: ["Switch to Dark Mode", "Switch Dark Mode", "Dark Mode", "Night Mode"]))
+        view.addItem(
+            item("Glass Mode", #selector(ApplicationDelegate.toggleGlassMode(_:))).typeTravel(
+                "toggleGlassMode", icon: "circle.hexagongrid", title: "Toggle Glass Mode",
+                triggers: ["Glass Mode", "Liquid Glass", "Transparent", "Transparency"]))
         view.addItem(.separator())
         view.addItem(
             item("Refresh the Page", #selector(BrowserWindowController.reload(_:)), key: "r", id: "reloadPage")

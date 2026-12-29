@@ -33,29 +33,34 @@ struct Theme {
     /// Arc's loading track is fainter under a dark foreground.
     let loadingTrackOpacity: Double
     let isDark: Bool
+    let isGlass: Bool
 
     /// As measured on Arc over several themes: text takes the palette's title, and the greys and fills are black
     /// over a light theme and white over a dark one.
-    init(palette: WindowTheme.SemanticColorPalette, appearance: WindowTheme.Appearance) {
+    /// Over glass, Ody's own: stronger greys, as what is behind the window may be any colour, and a lighter card.
+    init(palette: WindowTheme.SemanticColorPalette, appearance: WindowTheme.Appearance, isGlass: Bool = false) {
         func ink(_ light: Double, _ dark: Double) -> Color {
             appearance == .dark ? .white.opacity(dark) : .black.opacity(light)
+        }
+        func text(_ light: Double, _ dark: Double) -> Color {
+            isGlass ? ink(1 - (1 - light) * 0.65, 1 - (1 - dark) * 0.65) : ink(light, dark)
         }
         foreground = palette.title.color
         maxContrast = palette.maxContrastColor.color
         cutout = palette.cutoutColor.color
         folderBackFill = palette.foregroundSecondary.color
-        icon = ink(0.57, 0.59)
+        icon = text(0.57, 0.59)
         disabledIcon = ink(0.22, 0.25)
-        addressText = ink(0.62, 0.64)
-        secondaryText = ink(0.3, 0.45)
+        addressText = text(0.62, 0.64)
+        secondaryText = text(0.3, 0.45)
         fieldFill = ink(0.04, 0.1)
         itemFill = ink(0.05, 0.1)
         itemHoveredFill = ink(0.1, 0.15)
         separator = ink(0.15, 0.15)
-        tertiaryText = ink(0.3, 0.3)
-        secondaryGlyph = ink(0.5, 0.5)
-        sectionHeaderText = ink(0.45, 0.45)
-        selectedCard = .white.opacity(appearance == .dark ? 0.2 : 0.85)
+        tertiaryText = text(0.3, 0.3)
+        secondaryGlyph = text(0.5, 0.5)
+        sectionHeaderText = text(0.45, 0.45)
+        selectedCard = .white.opacity(appearance == .dark ? 0.2 : isGlass ? 0.6 : 0.85)
         multiSelectedCard = ink(0.1, 0.1)
         selectedShadow = .black.opacity(appearance == .dark ? 0 : 0.2)
         selectedTile = .white.opacity(appearance == .dark ? 0.45 : 0.8)
@@ -68,6 +73,7 @@ struct Theme {
         bannerButtonFill = button.red == button.green && button.green == button.blue ? Self.brandBlue : button.color
         loadingTrackOpacity = appearance == .dark ? 0.46 : 0.276
         isDark = appearance == .dark
+        self.isGlass = isGlass
     }
 
     private static let brandBlue = Color(.displayP3, red: 0.192, green: 0.224, blue: 0.984)
@@ -105,6 +111,7 @@ struct Theme {
         bannerButtonFill = Self.brandBlue
         loadingTrackOpacity = 0
         isDark = false
+        isGlass = false
     }
 
     /// The system's colours, where no theme reaches: the Peek's toolbar.
@@ -146,6 +153,7 @@ struct Theme {
         bannerButtonFill = Self.brandBlue
         loadingTrackOpacity = dark ? 0.46 : 0.276
         isDark = dark
+        isGlass = false
     }
 }
 

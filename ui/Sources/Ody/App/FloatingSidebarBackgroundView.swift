@@ -16,6 +16,7 @@ struct FloatingSidebarBackgroundView<Sidebar: View>: View {
     /// Still a panel while docking, as open-arch: the background stays under the sidebar until the page has slid out
     /// from under it, while the shape goes with `isFloating`.
     let isPanel: Bool
+    let isGlass: Bool
     @ViewBuilder let sidebar: Sidebar
 
     var body: some View {
@@ -30,7 +31,8 @@ struct FloatingSidebarBackgroundView<Sidebar: View>: View {
                     // sliding under it would show.
                     WindowSurface(
                         background: background, next: next,
-                        window: CGRect(origin: CGPoint(x: -inset, y: -inset), size: windowSize)
+                        window: CGRect(origin: CGPoint(x: -inset, y: -inset), size: windowSize),
+                        glass: isGlass ? (isFloating ? Self.cornerRadius : 0) : nil
                     )
                     .transition(.identity)
                 }

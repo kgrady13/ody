@@ -417,6 +417,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
     }
     func openChromiumSettings(_ page: ChromiumSettings, in profileID: UUID) { openSettings(page, in: profileID) }
     @objc func toggleToolbar(_ sender: Any?) { PageToolbar.isShown.toggle() }
+    @objc func toggleGlassMode(_ sender: Any?) { GlassMode.isOn.toggle() }
     @objc func setAutomaticAppearance(_ sender: Any?) { AppAppearance.set(nil) }
     @objc func setLightAppearance(_ sender: Any?) { AppAppearance.set(.aqua) }
     @objc func setDarkAppearance(_ sender: Any?) { AppAppearance.set(.darkAqua) }
@@ -443,6 +444,10 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuItemVali
         }
         if item.action == #selector(showAllLittleWindows) || item.action == #selector(closeAllLittleWindows) {
             return windows.contains { $0.model.isLittle }
+        }
+        if item.action == #selector(toggleGlassMode(_:)) {
+            item.state = GlassMode.isOn ? .on : .off
+            return GlassMode.isAvailable
         }
         if item.action == #selector(toggleToolbar(_:)) {
             item.title = PageToolbar.isShown ? "Hide Toolbar" : "Show Toolbar"
