@@ -6,6 +6,9 @@ enum GlassMode {
     /// How frosted the glass is, from clear at 0 to heavily blurred at 1.
     static let frostKey = "glassFrost"
     static let defaultFrost = 0.5
+    /// How much of the desktop shows, from nearly the theme's own colours at 0 to almost untinted glass at 1.
+    static let transparencyKey = "glassTransparency"
+    static let defaultTransparency = 0.5
     /// AppKit's own for a titled window without a toolbar, so the glass bends light along the window's edge.
     static let windowCornerRadius: CGFloat = 16
 

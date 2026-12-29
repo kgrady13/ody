@@ -9,6 +9,7 @@ struct GeneralPreferencePane: View {
     @AppStorage(QuitWarning.key) private var warnsBeforeQuitting = QuitWarning.isOnByDefault
     @AppStorage(GlassMode.key) private var glassMode = false
     @AppStorage(GlassMode.frostKey) private var glassFrost = GlassMode.defaultFrost
+    @AppStorage(GlassMode.transparencyKey) private var glassTransparency = GlassMode.defaultTransparency
     @State private var showsUpdateInfo = false
 
     var body: some View {
@@ -44,20 +45,9 @@ struct GeneralPreferencePane: View {
                         toggle("Glass mode", isOn: $glassMode)
                         if glassMode {
                             PreferenceRowDivider()
-                            PreferenceRow(height: 36) {
-                                Text("Glass blur")
-                            } control: {
-                                Slider(value: $glassFrost, in: 0...1) {
-                                    Text("Glass blur")
-                                } minimumValueLabel: {
-                                    Text("Clear")
-                                } maximumValueLabel: {
-                                    Text("Frosted")
-                                }
-                                .labelsHidden()
-                                .controlSize(.small)
-                                .frame(width: 220)
-                            }
+                            slider("Glass blur", value: $glassFrost, from: "Clear", to: "Frosted")
+                            PreferenceRowDivider()
+                            slider("Glass transparency", value: $glassTransparency, from: "Less", to: "More")
                         }
                     }
                 }
@@ -138,6 +128,23 @@ struct GeneralPreferencePane: View {
                 adBlocker.setList(list, enabled: $0)
             }
         )
+    }
+
+    private func slider(_ title: String, value: Binding<Double>, from: String, to: String) -> some View {
+        PreferenceRow(height: 36) {
+            Text(title)
+        } control: {
+            Slider(value: value, in: 0...1) {
+                Text(title)
+            } minimumValueLabel: {
+                Text(from)
+            } maximumValueLabel: {
+                Text(to)
+            }
+            .labelsHidden()
+            .controlSize(.small)
+            .frame(width: 220)
+        }
     }
 
     private func toggle(_ title: String, isOn: Binding<Bool>) -> some View {

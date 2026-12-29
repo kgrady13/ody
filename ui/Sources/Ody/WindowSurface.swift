@@ -24,6 +24,7 @@ struct WindowSurface: View {
     /// The glass's corner radius in glass mode, nil outside it.
     var glass: CGFloat?
     @AppStorage(GlassMode.frostKey) private var frost = GlassMode.defaultFrost
+    @AppStorage(GlassMode.transparencyKey) private var transparency = GlassMode.defaultTransparency
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.controlActiveState) private var activeState
     @Environment(\.displayScale) private var displayScale
@@ -42,14 +43,25 @@ struct WindowSurface: View {
                 .environment(\.colorScheme, content.colorScheme)
                 .clipShape(shape)
                 .opacity(0.8 * frost)
-                shape.fill(content == .dark ? .black : .white).opacity(0.4 - 0.2 * frost)
-                placedColors.opacity((content == .dark ? 0.45 : 0.3) + 0.15 * frost).clipShape(shape)
+                shape.fill(content == .dark ? .black : .white).opacity(shadeOpacity)
+                placedColors.opacity(tintOpacity).clipShape(shape)
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         } else {
             material
         }
+    }
+
+    private var shadeOpacity: Double {
+        (0.4 - 0.2 * frost) * min(1, 2 * (1 - transparency))
+    }
+
+    private var tintOpacity: Double {
+        let middle = (content == .dark ? 0.45 : 0.3) + 0.15 * frost
+        return transparency < 0.5
+            ? 1 + (middle - 1) * 2 * transparency
+            : middle + (0.1 - middle) * (2 * transparency - 1)
     }
 
     /// A theme can put light text on a light window, so glass goes by the text and not the window.
