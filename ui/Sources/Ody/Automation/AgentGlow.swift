@@ -1,28 +1,97 @@
+import CoreImage
 import SwiftUI
 
 /// Arcy's own: the turning gradient that marks where an agent works, on a tab's card and around its page.
-private let agentColors: [Color] = [
-    Color(red: 1, green: 0.42, blue: 0.29), Color(red: 1, green: 0.69, blue: 0.36),
-    Color(red: 1, green: 0.84, blue: 0.36), Color(red: 1, green: 0.36, blue: 0.66),
-    Color(red: 1, green: 0.42, blue: 0.29),
+private let agentColors: [CGColor] = [
+    CGColor(red: 1, green: 0.42, blue: 0.29, alpha: 1), CGColor(red: 1, green: 0.69, blue: 0.36, alpha: 1),
+    CGColor(red: 1, green: 0.84, blue: 0.36, alpha: 1), CGColor(red: 1, green: 0.36, blue: 0.66, alpha: 1),
+    CGColor(red: 1, green: 0.42, blue: 0.29, alpha: 1),
 ]
 
-private struct AgentGlow<S: InsettableShape>: View {
+/// Drawn and turned by Core Animation, so the glow costs the main thread nothing per frame; redrawing a blurred
+/// SwiftUI stroke at display rate stuttered Space switches, worse over glass.
+private struct AgentGlow<S: InsettableShape>: NSViewRepresentable {
     let shape: S
     let lineWidth: CGFloat
     let blur: CGFloat
     var lineOpacity: Double = 1
 
-    var body: some View {
-        TimelineView(.animation) { timeline in
-            let turn = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 4) / 4
-            let gradient = AngularGradient(colors: agentColors, center: .center, angle: .degrees(turn * 360))
-            ZStack {
-                shape.strokeBorder(gradient, lineWidth: lineWidth).blur(radius: blur)
-                shape.strokeBorder(gradient, lineWidth: lineWidth / 2).opacity(lineOpacity)
-            }
+    func makeNSView(context: Context) -> AgentGlowView { AgentGlowView() }
+
+    func updateNSView(_ view: AgentGlowView, context: Context) {
+        let shape = shape
+        view.outline = { rect, inset in shape.inset(by: inset).path(in: rect).cgPath }
+        view.lineWidth = lineWidth
+        view.blur = blur
+        view.line.opacity = Float(lineOpacity)
+        view.needsLayout = true
+    }
+}
+
+private final class AgentGlowView: NSView {
+    var outline: ((CGRect, CGFloat) -> CGPath)?
+    var lineWidth: CGFloat = 2
+    var blur: CGFloat = 3
+    private let halo = CALayer()
+    private let glow = AgentGlowView.gradient()
+    let line = AgentGlowView.gradient()
+
+    override var isFlipped: Bool { true }
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        layerUsesCoreImageFilters = true
+        halo.addSublayer(glow)
+        layer?.addSublayer(halo)
+        layer?.addSublayer(line)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    private static func gradient() -> CAGradientLayer {
+        let layer = CAGradientLayer()
+        layer.type = .conic
+        layer.colors = agentColors
+        layer.startPoint = CGPoint(x: 0.5, y: 0.5)
+        let turn = CAKeyframeAnimation(keyPath: "endPoint")
+        turn.values = (0...72).map { step in
+            let angle = Double(step) / 72 * 2 * .pi
+            return NSValue(point: CGPoint(x: 0.5 + 0.5 * cos(angle), y: 0.5 + 0.5 * sin(angle)))
         }
-        .allowsHitTesting(false)
+        turn.duration = 4
+        turn.repeatCount = .infinity
+        turn.isRemovedOnCompletion = false
+        // Every glow turns in step, whenever it appeared.
+        turn.timeOffset = CACurrentMediaTime().truncatingRemainder(dividingBy: 4)
+        layer.add(turn, forKey: "turn")
+        let mask = CAShapeLayer()
+        mask.fillColor = nil
+        mask.strokeColor = .black
+        layer.mask = mask
+        return layer
+    }
+
+    override func layout() {
+        super.layout()
+        guard let outline else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        // The halo reaches past the view so its blur isn't cut at the edge.
+        let spill = blur * 2
+        halo.frame = bounds.insetBy(dx: -spill, dy: -spill)
+        halo.filters = blur > 0 ? [CIFilter(name: "CIGaussianBlur", parameters: [kCIInputRadiusKey: blur])!] : nil
+        glow.frame = halo.bounds
+        line.frame = bounds
+        for (layer, width, origin) in [(glow, lineWidth, CGPoint(x: spill, y: spill)), (line, lineWidth / 2, .zero)] {
+            let mask = layer.mask as! CAShapeLayer
+            mask.frame = layer.bounds
+            mask.lineWidth = width
+            mask.path = outline(CGRect(origin: origin, size: bounds.size), width / 2)
+        }
+        CATransaction.commit()
     }
 }
 
